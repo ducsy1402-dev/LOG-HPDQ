@@ -83,20 +83,20 @@ export function makeSupabaseApi() {
       const coP = Promise.all([dò("19", "voyages", "uu_tien"), dò("24", "voyages", "cau_tau"), dò("25", "voyages", "cau_gan"), dò("26", "voyage_stops", "loai"), dò("28", "voyages", "ben_phu"), dò("12", "kho_giao_dich", "ten_khu"), dò("dan", "voyages", "gear")]);
       if (phan === "kho") { // chỉ sổ kho (sau khi ghi nhập / xuất / kế hoạch kho)
         const tuNgayKho = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
-        const [khoTon, khoLo, giaoDich, khoKeHoach] = await Promise.all([
+        const [khoTon, khoLo, giaoDichAll, khoKeHoach] = await Promise.all([
           thu(sb.from("kho_ton").select("*").range(0, 9999)),
           thu(sb.from("kho_lo").select("*").range(0, 9999)),
-          fetchAll(() => sb.from("kho_giao_dich").select("*").gte("ngay", tuNgayKho).order("id")).catch(() => null),
+          fetchAll(() => sb.from("kho_giao_dich").select("*").order("id")).catch(() => null), // TOÀN BỘ sổ: tồn tính từ ngày khai tồn đầu kỳ mới nhất nên không được cắt theo số ngày
           thu(sb.from("kho_ke_hoach").select("*").order("thang").order("id").range(0, 9999)),
         ]);
-        return { khoTon, khoLo, giaoDich, khoKeHoach };
+        return { khoTon, khoLo, giaoDich: giaoDichAll && giaoDichAll.filter((g) => String(g.ngay).slice(0, 10) >= tuNgayKho), giaoDichAll, khoKeHoach };
       }
       if (nhe) {
         const [c, plans, [coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan]] = await Promise.all([phanChuyen(), plansP, coP]);
         return { ...c, plans, coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan };
       }
       const tuNgay = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
-      const [[berths, vessels, agents, khoBai], c, plans, khoTon, khoLo, giaoDich, dmCot, mucTieu, khoKeHoach, dmBang, [coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan]] = await Promise.all([
+      const [[berths, vessels, agents, khoBai], c, plans, khoTon, khoLo, giaoDichAll, dmCot, mucTieu, khoKeHoach, dmBang, [coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan]] = await Promise.all([
         Promise.all([
           sb.from("berths").select("*").order("thu_tu").then(ok),
           fetchAll(() => sb.from("vessels").select("*").order("ten")),
@@ -106,7 +106,7 @@ export function makeSupabaseApi() {
         phanChuyen(), plansP,
         thu(sb.from("kho_ton").select("*").range(0, 9999)),
         thu(sb.from("kho_lo").select("*").range(0, 9999)),
-        fetchAll(() => sb.from("kho_giao_dich").select("*").gte("ngay", tuNgay).order("id")).catch(() => null),
+        fetchAll(() => sb.from("kho_giao_dich").select("*").order("id")).catch(() => null), // TOÀN BỘ sổ kho (giaoDich = 35 ngày gần nhất lọc từ đây)
         // Cột tự thêm của danh mục (SQL 18). Chưa chạy SQL 18 thì null: ẩn chức năng thêm cột.
         thu(sb.from("danh_muc_cot").select("*").order("thu_tu")),
         // Mục tiêu sản lượng tháng (SQL 21). Chưa chạy SQL 21 thì null: Tổng quan báo cần chạy SQL.
@@ -117,7 +117,8 @@ export function makeSupabaseApi() {
         thu(sb.from("danh_muc_bang").select("*").order("bang").order("thu_tu").order("id").range(0, 9999)),
         coP,
       ]);
-      return { berths, vessels, agents, khoBai, ...c, plans, khoTon, khoLo, giaoDich, dmCot, coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan, mucTieu, khoKeHoach, dmBang };
+      const giaoDich = giaoDichAll && giaoDichAll.filter((g) => String(g.ngay).slice(0, 10) >= tuNgay);
+      return { berths, vessels, agents, khoBai, ...c, plans, khoTon, khoLo, giaoDich, giaoDichAll, dmCot, coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan, mucTieu, khoKeHoach, dmBang };
     },
     loadEvents: async (voyageId) => ok(await sb.from("voyage_events").select("*").eq("voyage_id", voyageId).order("thoi_diem")),
     loadEventsMany: async (ids) => theoVoyage(sb, "voyage_events", ids),

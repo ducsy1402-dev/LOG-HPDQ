@@ -72,7 +72,7 @@ export function makeDemoApi() {
       return clone({
         berths: db.berths, vessels: db.vessels, agents: db.agents, khoBai: db.khoBai,
         voyages: db.voyages, stops: db.stops, tien: [],
-        plans: [], khoTon: tonKho(db.giaoDich), khoLo: db.khoLo, giaoDich: db.giaoDich, dmCot: db.dmCot, coSql12: true, coCotDan: true, coSql19: true, coSql24: true, coSql25: true, coSql26: true, coSql28: true, traHang: db.traHang, mucTieu: db.mucTieu, khoKeHoach: db.khoKeHoach, dmBang: db.dmBang,
+        plans: [], khoTon: tonKho(db.giaoDich), khoLo: db.khoLo, giaoDich: db.giaoDich, giaoDichAll: db.giaoDich, dmCot: db.dmCot, coSql12: true, coCotDan: true, coSql19: true, coSql24: true, coSql25: true, coSql26: true, coSql28: true, traHang: db.traHang, mucTieu: db.mucTieu, khoKeHoach: db.khoKeHoach, dmBang: db.dmBang,
       });
     },
     // Kho

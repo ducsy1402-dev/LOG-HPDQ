@@ -9,6 +9,7 @@ import { so, r2, plain, tenThang } from "@/lib/format";
 import { khoaDiem } from "@/lib/bieuDoSanLuong";
 import { luyKe } from "@/lib/keHoachNgay";
 import { khoaKy } from "@/lib/ky";
+import { tonTheoNgayKho } from "@/lib/tonDau";
 import { useKho } from "../kho/useKho";
 import { useNhomHang } from "./useNhomHang";
 
@@ -37,15 +38,9 @@ export default function KeHoachXuatHang({ kyInfo: kyDay, homNay, c: cDay, nhom, 
     return { ...cDay, diem: diemT, khD: idx.map((i) => cDay.khD[i]) };
   }, [kyDay, cDay, thang, homNay]);
   const kho = useKho(), nhomHang = useNhomHang();
-  const [gd, setGd] = useState(null); // sổ kho từ đầu kỳ tới hôm nay
   const [sx, setSx] = useState(undefined); // tổng kế hoạch sản xuất HRC của kỳ (t); undefined: đang tải · null: chưa chạy SQL 22
   const dau = kyInfo.ngays[0];
-  // Tải TOÀN BỘ sổ kho từ đầu tới hôm nay (tồn của một ngày = cộng sổ từ đầu tới ngày đó). Tải lại khi tồn của store đổi (vừa lưu nhập / xuất / tồn đầu).
-  useEffect(() => {
-    let huy = false; setGd(null);
-    api.loadGiaoDichKhoang("1900-01-01", homNay).then((r) => { if (!huy) setGd(r || []); }).catch(() => { if (!huy) setGd([]); });
-    return () => { huy = true; };
-  }, [api, homNay, D.khoTon]);
+  const gd = D.giaoDichAll || null; // toàn bộ sổ kho (store tải cùng tồn)
   // Kế hoạch sản xuất HRC của THÁNG đang xem; tháng chưa lập thì lấy kế hoạch quý ÷ 3, rồi kế hoạch năm ÷ 12
   const lamHRC = (hang) => plain(nhomHang(hang, "")) === plain(nhom);
   useEffect(() => {
@@ -69,42 +64,9 @@ export default function KeHoachXuatHang({ kyInfo: kyDay, homNay, c: cDay, nhom, 
     for (const d of kyInfo.ngays) { const k = khoaDiem(kyInfo.buoc, d); if (!idx.has(k)) { idx.set(k, ds.length); ds.push({ dau: d, cuoi: d, ngay: 0, tuongLai: 0 }); } const o = ds[idx.get(k)]; o.cuoi = d; o.ngay++; if (d > homNay) o.tuongLai++; }
     return ds;
   }, [kyInfo, homNay]);
-  // TỒN THỰC TẾ CỦA TỪNG NGÀY = tồn HRC theo sổ kho lúc ĐẦU NGÀY đó (anh Sỹ 26/11/2026: ngày khai tồn đầu kỳ 260.628 t thì điểm của ngày đó phải hiện đúng số đã khai, không phải tồn cuối ngày
-  // sau khi trừ xuất / cộng nhập trong ngày): = mọi lượt có ngày trước ngày đó + các lượt "Tồn đầu kỳ" ghi đúng ngày đó. Nhập / xuất của ngày đó hiện từ điểm ngày hôm sau. RIÊNG hôm nay lấy tồn hiện tại
-  // (đã gồm nhập / xuất tới giờ) để khớp số "Tồn HRC hôm nay" và nối liền với đường dự báo. Tính THEO TỪNG GIAN / LÔ rồi cộng lại; gian / lô tồn ÂM tính 0 (xuất ghi ở gian / lô chưa khai tồn đầu, ghi nhầm bãi…)
-  // và được liệt kê dưới biểu đồ. Không tính ngược từ tồn hôm nay (lệch cả đường khi sổ có lượt ghi ngày tương lai).
-  const tonNgay = useMemo(() => { // Map ngày -> tồn đầu ngày (các ngày của tháng đang xem, tới hôm nay) + tồn hôm nay + gian / lô âm hôm nay
-    if (!kho || !gd) return null;
-    const ev = [], ten = new Map(), byDay = new Map();
-    for (const g of gd) {
-      if (!lamNhom(g.hang)) continue;
-      const n = String(g.ngay).slice(0, 10); if (n > homNay) continue;
-      const sl = +g.so_luong || 0, k = kho.gan(g.ten_bai, g.hang, g.ten_khu), dauKy = g.loai === "dau_ky", thuc = dauKy && g.do_thuc_te != null && g.do_thuc_te !== "" ? +g.do_thuc_te : null;
-      if (!ten.has(k)) ten.set(k, [g.ten_bai, g.ten_khu].filter(Boolean).join(" › "));
-      ev.push([n, k, g.loai === "xuat" || g.loai === "dieu_chuyen" ? -sl : sl, dauKy, thuc, +g.id || 0]);
-      if (g.loai === "dieu_chuyen" && g.den_bai) { const k2 = kho.gan(g.den_bai, g.hang, g.den_khu); if (!ten.has(k2)) ten.set(k2, [g.den_bai, g.den_khu].filter(Boolean).join(" › ")); ev.push([n, k2, sl, false, null, +g.id || 0]); }
-    }
-    for (const e of ev) { if (!byDay.has(e[0])) byDay.set(e[0], []); byDay.get(e[0]).push(e); }
-    const v = new Map(); let tong = 0; // v: tồn từng gian / lô; tong: cộng các gian / lô dương
-    // Lượt Tồn đầu kỳ kiểu ĐẶT LẠI (có số khai do_thuc_te): tồn của gian / lô từ ngày đó = đúng số khai, BỎ QUA mọi lượt ghi ngày trước đó (kể cả lượt nhập / xuất ghi bổ sung SAU khi khai mà mang ngày cũ).
-    // Lượt tồn đầu kiểu cũ (không có số khai) vẫn cộng dồn.
-    const ap = (e) => { const cu = v.get(e[1]) || 0, mo = e[4] != null ? e[4] : cu + e[2]; v.set(e[1], mo); tong += Math.max(0, mo) - Math.max(0, cu); };
-    const dauKyCua = (n) => (byDay.get(n) || []).filter((e) => e[3]).sort((a, b) => a[5] - b[5]); // khai báo tồn đầu kỳ của ngày n, theo thứ tự ghi
-    const khacCua = (n) => (byDay.get(n) || []).filter((e) => !e[3]);
-    const dau = kyInfo.ngays[0], cuoi = kyInfo.ngays[kyInfo.ngays.length - 1];
-    for (const n of [...byDay.keys()].sort()) if (n < dau) { dauKyCua(n).forEach(ap); khacCua(n).forEach(ap); } // mọi lượt trước đầu tháng
-    const m = new Map();
-    for (const d of kyInfo.ngays) {
-      if (d > homNay) break;
-      dauKyCua(d).forEach(ap); // khai báo tồn đầu kỳ của chính ngày d
-      if (d !== homNay) m.set(d, r2(tong));
-      khacCua(d).forEach(ap); // nhập / xuất / điều chuyển trong ngày
-      if (d === homNay) m.set(d, r2(tong));
-    }
-    for (const n of [...byDay.keys()].sort()) if (n > cuoi) { dauKyCua(n).forEach(ap); khacCua(n).forEach(ap); } // tháng đã qua: tiếp tới hôm nay
-    const am = [...v].filter(([, x]) => x < -0.5).map(([k, x]) => ({ ten: ten.get(k) || "(không rõ gian / lô)", ton: r2(x) })).sort((a, b) => a.ton - b.ton);
-    return { m, nay: r2(tong), am };
-  }, [kho, gd, kyInfo, homNay, nhom, D.hanghoa]); // eslint-disable-line react-hooks/exhaustive-deps
+  // TỒN THỰC TẾ CỦA TỪNG NGÀY: bộ máy chung của mọi nơi tính tồn (lib/tonDau.js › tonTheoNgayKho, cùng quy tắc và cùng hàm ghép gian / lô kho.gan với trang Khai thác kho bãi): tồn ĐẦU NGÀY,
+  // ngày khai tồn đầu kỳ hiện đúng số khai; hôm nay lấy tồn hiện tại; gian / lô tồn âm tính 0 và được liệt kê dưới biểu đồ. Dùng TOÀN BỘ sổ kho đã tải (D.giaoDichAll).
+  const tonNgay = useMemo(() => (kho && gd ? tonTheoNgayKho(gd, kho.gan, lamNhom, kyInfo.ngays, homNay) : null), [kho, gd, kyInfo, homNay, nhom, D.hanghoa]); // eslint-disable-line react-hooks/exhaustive-deps
   const tonNay = tonNgay ? tonNgay.nay : null;
   const ton = useMemo(() => (tonNgay ? diem.map((o) => (o.cuoi > homNay ? null : tonNgay.m.get(o.cuoi) ?? null)) : null), [tonNgay, diem, homNay]);
 

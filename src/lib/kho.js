@@ -5,6 +5,7 @@
 import { ngayCuaKeHoach } from "./keHoachKy";
 import { plain, DAY, so } from "./format";
 import { thangTrongKy } from "./ky";
+import { tonKhoTheoSo } from "./tonDau";
 import DM_BANG from "../data/dmBang.json";
 
 export const NGUONG_KHO = { vang: 0.85, do: 0.95, ngayCapVang: 7, ngayCapDo: 3, tonLauNgay: 60, kiemKeVang: 0.02, kiemKeDo: 0.05, ngayDayVang: 7, heSoBai: 0.8 };
@@ -128,19 +129,9 @@ export function khuVucKho(dmCot, dmBang) {
   };
 }
 
-// Gộp tồn (view kho_ton: bãi, hàng, lô, tồn) với danh mục kho bãi.
-// Mỗi cặp bãi – hàng trong sổ được xếp vào một bãi nhỏ: đúng hàng -> khu cố định nhóm cùng nhóm -> khu tự do -> không có thì "sai bãi".
-// Trả { dong: [mỗi bãi nhỏ], bai: [mỗi bãi lớn], cap: [mỗi cặp bãi – hàng có tồn], lo: [lô còn tồn], gan(bai, hang) -> khóa bãi nhỏ }
-export function tongHopKho({ khoBai = [], khoTon = [], khoLo = [], giaoDich = [], hangHoa = [], now = Date.now() }) {
-  const tonBH = new Map(), tenBH = new Map();
-  // Tồn theo (bãi, bãi nhỏ, hàng): bãi nhỏ ghi ở sổ (SQL 12, cột ten_khu); sổ cũ không ghi bãi nhỏ thì để trống và xếp theo hàng như trước
-  for (const t of khoTon) { const k = khoa(t.ten_bai, t.hang) + "|" + plain(t.ten_khu || ""); tonBH.set(k, (tonBH.get(k) || 0) + +t.ton); if (!tenBH.has(k)) tenBH.set(k, { ten_bai: t.ten_bai, hang: t.hang, ten_khu: t.ten_khu || "" }); }
-  // Tiêu thụ bình quân 30 ngày theo hàng (xuất cấp sản xuất / xuất khác) – nguyên liệu
-  const tu30 = ngayStr(now - 30 * DAY), xuat30 = new Map(); // 30 ngày gần nhất, so theo ngày (yyyy-mm-dd)
-  for (const g of giaoDich) if (g.loai === "xuat" && String(g.ngay).slice(0, 10) > tu30) xuat30.set(plain(g.hang), (xuat30.get(plain(g.hang)) || 0) + +g.so_luong);
-  const tonHang = new Map();
-  for (const t of khoTon) tonHang.set(plain(t.hang), (tonHang.get(plain(t.hang)) || 0) + +t.ton);
-
+// Ghép một lượt sổ (bãi, hàng, bãi nhỏ?) vào gian / lô: DUY NHẤT một hàm cho mọi nơi tính tồn (tồn hiện tại, biểu đồ theo ngày, tồn đầu kỳ).
+// Có ghi bãi nhỏ (đúng tên gian / lô trong bãi) thì theo đó, không thì xếp theo hàng: đúng hàng -> khu cố định nhóm cùng nhóm -> khu tự do -> "sai bãi".
+export function taoGan(khoBai = [], hangHoa = []) {
   // Xếp cặp bãi – hàng vào bãi nhỏ
   const khoaKhu = (r) => (r.id != null ? `k${r.id}` : khoa(r.ten_bai, r.hang));
   const theoTenBai = new Map();
@@ -156,12 +147,31 @@ export function tongHopKho({ khoBai = [], khoTon = [], khoLo = [], giaoDich = []
     daGan.set(k, out);
     return out;
   };
-  // gan(bãi, hàng, bãi nhỏ?) -> khóa bãi nhỏ: có ghi bãi nhỏ (đúng tên bãi nhỏ trong bãi) thì theo đó, không thì xếp theo hàng
   const gan = (bai, hang, khu) => {
     const kp = plain(khu || "");
     if (kp) { const r = (theoTenBai.get(plain(bai)) || []).find((x) => plain(tenKhu(x)) === kp); if (r) return khoaKhu(r); }
     return ganTheoHang(bai, hang);
   };
+
+  return { gan, khoaKhu, theoTenBai };
+}
+
+// Gộp tồn (view kho_ton: bãi, hàng, lô, tồn) với danh mục kho bãi.
+// Mỗi cặp bãi – hàng trong sổ được xếp vào một bãi nhỏ: đúng hàng -> khu cố định nhóm cùng nhóm -> khu tự do -> không có thì "sai bãi".
+// Trả { dong: [mỗi bãi nhỏ], bai: [mỗi bãi lớn], cap: [mỗi cặp bãi – hàng có tồn], lo: [lô còn tồn], gan(bai, hang) -> khóa bãi nhỏ }
+// giaoDichDay: TOÀN BỘ sổ kho (không chỉ 35 ngày). Có thì tồn tính lại từ sổ theo quy tắc tồn đầu kỳ ở lib/tonDau.js (số khai của ngày khai mới nhất, từ đó cộng trừ nhập / xuất) với đúng hàm gan bên dưới;
+// không có thì dùng khoTon của view kho_ton. Trả thêm khoTon (các dòng tồn đã dùng) cho nơi cần.
+export function tongHopKho({ khoBai = [], khoTon: khoTonView = [], khoLo = [], giaoDich = [], giaoDichDay = null, hangHoa = [], now = Date.now() }) {
+  const { gan, khoaKhu, theoTenBai } = taoGan(khoBai, hangHoa);
+  const khoTon = giaoDichDay ? tonKhoTheoSo(giaoDichDay, gan) : khoTonView;
+  const tonBH = new Map(), tenBH = new Map();
+  // Tồn theo (bãi, bãi nhỏ, hàng): bãi nhỏ ghi ở sổ (SQL 12, cột ten_khu); sổ cũ không ghi bãi nhỏ thì để trống và xếp theo hàng như trước
+  for (const t of khoTon) { const k = khoa(t.ten_bai, t.hang) + "|" + plain(t.ten_khu || ""); tonBH.set(k, (tonBH.get(k) || 0) + +t.ton); if (!tenBH.has(k)) tenBH.set(k, { ten_bai: t.ten_bai, hang: t.hang, ten_khu: t.ten_khu || "" }); }
+  // Tiêu thụ bình quân 30 ngày theo hàng (xuất cấp sản xuất / xuất khác) – nguyên liệu
+  const tu30 = ngayStr(now - 30 * DAY), xuat30 = new Map(); // 30 ngày gần nhất, so theo ngày (yyyy-mm-dd)
+  for (const g of giaoDich) if (g.loai === "xuat" && String(g.ngay).slice(0, 10) > tu30) xuat30.set(plain(g.hang), (xuat30.get(plain(g.hang)) || 0) + +g.so_luong);
+  const tonHang = new Map();
+  for (const t of khoTon) tonHang.set(plain(t.hang), (tonHang.get(plain(t.hang)) || 0) + +t.ton);
 
   const chuaCua = new Map();
   for (const [k, ton] of tonBH) {
@@ -213,7 +223,7 @@ export function tongHopKho({ khoBai = [], khoTon = [], khoLo = [], giaoDich = []
     const l = loMap.get(t.so_lo) || {}, ngayNhap = l.ngay_nhap || t.ngay_dau;
     return { so_lo: t.so_lo, hang: t.hang, ten_bai: t.ten_bai, ten_khu: t.ten_khu || "", ton: +t.ton, ngay_nhap: ngayNhap, tuoi: ngayNhap ? Math.floor((now - new Date(ngayNhap).getTime()) / DAY) : null, trang_thai: l.trang_thai || "san_sang", ghi_chu: l.ghi_chu || null };
   });
-  return { dong, bai, cap, lo, gan };
+  return { dong, bai, cap, lo, gan, khoTon };
 }
 
 // Bãi nhỏ sẽ nhận một hàng khi nhập vào bãi lớn (null = không bãi nhỏ nào nhận: thành hàng sai bãi)

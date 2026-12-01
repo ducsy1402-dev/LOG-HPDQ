@@ -108,7 +108,7 @@ export default function TongQuanMoi({ onMo, go, tongCanhBao }) {
     const dem = (ky, n) => { const tap = new Set(ky.ngays.slice(0, n)); const r = { nhap: 0, xuat: 0 }; for (const g of gd) if ((g.loai === "nhap" || g.loai === "xuat") && tap.has(String(g.ngay).slice(0, 10))) r[g.loai] += +g.so_luong || 0; return r; };
     const hienTai = dem(kyInfo, kyInfo.ngays.length), dauKy = dem(kyInfo, qua), truoc = dem(kyT, qua); // hienTai: cả kỳ; dauKy / truoc: cùng số ngày đã khép sổ để so sánh
     const ton = kho.dong.reduce((s, d) => s + d.ton, 0), suc = kho.bai.reduce((s, b) => s + (b.sucChua || 0), 0);
-    const tuoi = tuoiTon({ kho, khoTon: D.khoTon || [], giaoDich: gd, now: D.now });
+    const tuoi = tuoiTon({ kho, khoTon: kho.khoTon || D.khoTon || [], giaoDich: gd, now: D.now });
     const tonLau = tuoi.filter((r) => r.tuoi > NGUONG.tonLauNgay).reduce((s, r) => s + r.ton, 0);
     const capHang = new Map(); for (const d of kho.dong) if (d.loai === "nguyen_lieu" && d.ngayCap != null) capHang.set(d.hang, Math.min(capHang.get(d.hang) ?? Infinity, d.ngayCap));
     const ngayCapThap = [...capHang.values()].filter((x) => x < NGUONG.ngayCapVang).length, ngayCapDo = [...capHang.values()].filter((x) => x < NGUONG.ngayCapDo).length;

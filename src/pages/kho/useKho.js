@@ -13,7 +13,7 @@ export function useKho() {
     // Kiểu bãi theo Khai báo kho / bãi (Cố định / Tự do); bãi chưa khai báo giữ kiểu đã lưu ở từng gian / lô
     const kb = khaiBaoBai(D.dmBang);
     const khoBai = kb.size ? D.khoBai.map((r) => { const k = kb.get(khoaTenBai(r.ten_bai))?.kieu; return k ? { ...r, kieu_bai: k } : r; }) : D.khoBai;
-    const th = tongHopKho({ khoBai, khoTon: D.khoTon, khoLo: D.khoLo || [], giaoDich: D.giaoDich || [], hangHoa: hangHoa || [], now: D.now });
+    const th = tongHopKho({ khoBai, khoTon: D.khoTon, khoLo: D.khoLo || [], giaoDich: D.giaoDich || [], giaoDichDay: D.giaoDichAll || null, hangHoa: hangHoa || [], now: D.now });
     const canh = canhBaoKho(th, { voyages: D.voyages, giaoDich: D.giaoDich || [], now: D.now });
     const luuLuong = luuLuongKho(th, { giaoDich: D.giaoDich || [], voyages: D.voyages, now: D.now });
     return { ...th, canh, luuLuong, hangHoa: hangHoa || [], choTrong: (bai) => choTrongBai(th, bai) };
