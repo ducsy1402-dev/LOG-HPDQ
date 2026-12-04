@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { taoTraHang, lyDoThieu, gomTheoO, suaTayO, thayO } from "./tenHang";
+import { taoTraHang, lyDoThieu, doiVeLoai, gomTheoO, suaTayO, thayO } from "./tenHang";
 
 const HH = [
   { loai_hang: "Quặng cám Roy Hill-Úc", loai: "Quặng cám", nhom: "Quặng" },
@@ -62,5 +62,23 @@ describe("dán thay cả ô", () => {
     const r = thayO(ex, new Map([["A", 40], ["B", 10]]), "CA 1");
     expect(r.ghi).toEqual([{ ca: "CA 1", tenHang: "A", tan: 40 }, { ca: "CA 1", tenHang: "B", tan: 10 }]);
     expect(r.xoa.map((x) => `${x.ca}|${x.tenHang}`).sort()).toEqual(["CA 1|", "CA 2|A"]);
+  });
+});
+
+describe("đổi về LOẠI HÀNG cho Kế hoạch vận tải / sản xuất", () => {
+  const tra = taoTraHang(HH);
+  it("tên hàng -> loại hàng (kèm ghi chú); loại hàng giữ nguyên", () => {
+    expect(doiVeLoai(tra, "than hcc mabu")).toMatchObject({ loai: "Than nguyên liệu", ten: "Than HCC Mabu" });
+    expect(doiVeLoai(tra, "Than HCC Mabu").canh).toContain("loại hàng");
+    expect(doiVeLoai(tra, "quặng cám")).toEqual({ loai: "Quặng cám", ten: "", canh: "" });
+  });
+  it("nhóm hàng hoặc chữ lạ: giữ nguyên chữ và cảnh báo, không chặn", () => {
+    expect(doiVeLoai(tra, "Quặng")).toMatchObject({ loai: "Quặng" }); expect(doiVeLoai(tra, "Quặng").canh).toContain("nhóm hàng");
+    expect(doiVeLoai(tra, "Hàng lạ")).toMatchObject({ loai: "Hàng lạ" }); expect(doiVeLoai(tra, "Hàng lạ").canh).toContain("chưa có trong Danh mục");
+    expect(doiVeLoai(tra, "Hàng thiếu loại").canh).toContain("chưa có loại hàng");
+  });
+  it("trống hoặc chưa tải danh mục: giữ nguyên", () => {
+    expect(doiVeLoai(tra, "")).toEqual({ loai: "", ten: "", canh: "" });
+    expect(doiVeLoai(null, "HRC")).toEqual({ loai: "HRC", ten: "", canh: "" });
   });
 });

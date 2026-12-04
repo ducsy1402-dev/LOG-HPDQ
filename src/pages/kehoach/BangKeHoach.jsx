@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { ChonGo } from "@/components/ui/combobox";
 import { so, docSo, plain } from "@/lib/format";
 import { KE_HOACH, dongKeHoach, tongDong, r2, loaiKyCua } from "@/lib/keHoachTH";
-import { useNhomHang } from "../cang/useNhomHang";
 import HopPhanKho from "./HopPhanKho";
 import HopPhanXe from "./HopPhanXe";
 import HopSanXuatVT from "./HopSanXuatVT";
@@ -21,7 +20,6 @@ import HopDanKeHoach from "./HopDanKeHoach";
 // onPhanBo(huongVT): gọi sau khi phân bổ vận tải xong (chỉ kế hoạch sản xuất: bấm Tổng có thêm mục Phân bổ vận tải)
 export default function BangKeHoach({ loai, ky, nhanKy, data, kho, sua, dsHang, loaiXe, onLuu, onPhanBo }) {
   const { api, run, toast, fail } = useApp();
-  const nhomHang = useNhomHang();
   const cfg = KE_HOACH[loai], bb = cfg.boBien;
   const [pop, setPop] = useState(null); // { hang, kieu: "kho" | "bo" | "bien", neo }
   const [dan, setDan] = useState(false);
@@ -98,7 +96,7 @@ export default function BangKeHoach({ loai, ky, nhanKy, data, kho, sua, dsHang, 
         {" "}Thêm hàng đã có trong bảng thì cập nhật số của hàng đó.
       </p>
       {pop && dongPop && (loai === "san_xuat"
-        ? <HopSanXuatVT key={`v|${pop.hang}`} neo={pop.neo} onDong={() => setPop(null)} ky={ky} hang={dongPop.hang} hangVT={nhomHang(dongPop.hang, "") || dongPop.hang} tong={dongPop.tong} sua={sua} onXong={(h) => { setPop(null); onPhanBo?.(h); }} />
+        ? <HopSanXuatVT key={`v|${pop.hang}`} neo={pop.neo} onDong={() => setPop(null)} ky={ky} hang={dongPop.hang} hangVT={dongPop.hang} tong={dongPop.tong} sua={sua} onXong={(h) => { setPop(null); onPhanBo?.(h); }} />
         : pop.kieu === "kho"
         ? <HopPhanKho key={`k|${pop.hang}`} neo={pop.neo} onDong={() => setPop(null)} loai={loai} ky={ky} hang={dongPop.hang} tong={dongPop.tong} tongSua={!bb} kho={kho} khoRows={(data?.kho || []).filter((r) => r.loai === loai && plain(r.hang) === plain(dongPop.hang))} sua={sua} onLuu={onLuu} />
         : <HopPhanXe key={`x|${pop.hang}|${pop.kieu}`} neo={pop.neo} onDong={() => setPop(null)} loai={loai} ky={ky} hang={dongPop.hang} hinh={pop.kieu} dong={dongPop} xe={data?.xe || []} loaiXe={loaiXe} sua={sua} onLuu={onLuu} />)}

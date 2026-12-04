@@ -10,7 +10,7 @@ import { ngayDia } from "@/lib/keHoachNgay";
 import { Textarea } from "@/components/ui/input";
 import { ChonGo } from "@/components/ui/combobox";
 import { useThietBi } from "@/thietbi/Host";
-import { taoTraHang, lyDoThieu, NHOM_HANG_KIEN } from "@/lib/tenHang";
+import { taoTraHang, lyDoThieu, doiVeLoai, NHOM_HANG_KIEN } from "@/lib/tenHang";
 import HopDanVT from "./HopDanVT";
 
 // Dán nhanh / nhập Excel cho hai hộp của Mục tiêu sản lượng › Khai thác cảng (anh Sỹ yêu cầu 13/11/2026):
@@ -99,7 +99,10 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], onApDung, onClos
       let loaiHang = String(r.loai ?? "").trim(), hangVT = vt ? String(r.hang ?? "").trim() : "", tenHang = "", thieu = null;
       // cột hàng: cảng = cột Loại hàng / Tên hàng; vận tải thực tế = cột Loại hàng (trống = mọi hàng). Đổi về nhóm hàng; mục tiêu cảng chữ lạ giữ nguyên (đặt nhóm mới được)
       const chu = vt ? hangVT : loaiHang;
-      if (tra && chu && (!vt || tt)) {
+      if (tra && chu && vt) {
+        // Vận tải: cột hàng là LOẠI HÀNG của Danh mục (cùng Kế hoạch vận tải): tên hàng / loại hàng đổi về loại hàng, chữ lạ giữ nguyên
+        const d = doiVeLoai(tra, chu); hangVT = d.loai; tenHang = d.ten;
+      } else if (tra && chu && !vt) {
         const k = tra(chu);
         if (k.thieu.length) { if (tt) { loi.push(lyDoThieu(k, chu)); thieu = { chu, cu: k.kieu === "ten" ? { loai: k.loai, nhom: k.nhom } : null }; } }
         else { if (vt) hangVT = k.nhom; else loaiHang = k.nhom; tenHang = k.kieu === "ten" ? k.ten : ""; }
@@ -152,7 +155,7 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], onApDung, onClos
           </div>)}
         <div className="scroll-x max-h-[50vh] rounded-md border">
           <table className="tbl text-xs">
-            <thead><tr><th>Kết quả</th>{tt && <th>Ngày</th>}<th>Hướng</th><th>{vt ? "Loại xe" : "Hàng dán"}</th>{!vt && <th>Nhóm hàng</th>}{vt && <th>Đơn vị</th>}{vt && <th>Hàng dán</th>}{vt && <th>Nhóm hàng</th>}<th className="num">{tt ? "Sản lượng (t)" : "Mục tiêu (t)"}</th>{!tt && <th>Ghi chú</th>}</tr></thead>
+            <thead><tr><th>Kết quả</th>{tt && <th>Ngày</th>}<th>Hướng</th><th>{vt ? "Loại xe" : "Hàng dán"}</th>{!vt && <th>Nhóm hàng</th>}{vt && <th>Đơn vị</th>}{vt && <th>Hàng dán</th>}{vt && <th>Loại hàng</th>}<th className="num">{tt ? "Sản lượng (t)" : "Mục tiêu (t)"}</th>{!tt && <th>Ghi chú</th>}</tr></thead>
             <tbody>{kq.ds.map((x, i) => (
               <tr key={i}>
                 <td className="min-w-[160px] align-top">{x.loi.length ? x.loi.map((l, j) => <div key={j} className="flex gap-1 text-bad"><MucIcon muc="bad" className="h-3 w-3" />{l}</div>) : <span className="text-ok">Hợp lệ</span>}</td>

@@ -5,6 +5,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { MucIcon } from "@/components/common";
+import { useThietBi } from "@/thietbi/Host";
+import { taoTraHang, doiVeLoai } from "@/lib/tenHang";
 import { tachBang } from "@/lib/paste";
 import { so } from "@/lib/format";
 import { KE_HOACH, docDanKeHoach } from "@/lib/keHoachTH";
@@ -17,7 +19,20 @@ export default function HopDanKeHoach({ loai, ky, nhanKy, onClose, onLuu }) {
   const [text, setText] = useState("");
   const [bang, setBang] = useState(null);
   const doc = (t = text) => { const b = tachBang(t); if (b.length) setBang(b); };
-  const kq = useMemo(() => (bang ? docDanKeHoach(bang, loai) : null), [bang, loai]);
+  // Cột hàng nhận tên hàng / loại hàng / nhóm hàng; đổi về LOẠI HÀNG của Danh mục (chữ lạ giữ nguyên, kèm cảnh báo, không chặn); các dòng cùng loại hàng được cộng lại
+  const hanghoa = useThietBi()?.D?.hanghoa;
+  const tra = useMemo(() => (hanghoa ? taoTraHang(hanghoa) : null), [hanghoa]);
+  const kq = useMemo(() => {
+    const k = bang ? docDanKeHoach(bang, loai) : null;
+    if (!k) return k;
+    const m = new Map();
+    for (const x of k.dong) {
+      const d = doiVeLoai(tra, x.hang), key = d.loai.toLowerCase(), o = m.get(key);
+      if (o && !x.loi.length && !o.loi.length) { o.bo += x.bo; o.bien += x.bien; o.tong += x.tong; o.canh.push(`Cộng thêm một dòng cùng loại hàng`); }
+      else m.set(o ? key + "#" + m.size : key, { ...x, hang: d.loai, canh: [...x.canh, ...(d.canh ? [d.canh] : [])] });
+    }
+    return { ...k, dong: [...m.values()] };
+  }, [bang, loai, tra]);
   const soLoi = kq ? kq.dong.filter((x) => x.loi.length).length : 0;
   const luu = async () => {
     const ghi = kq.dong.map(({ hang, bo, bien, tong }) => ({ hang, bo, bien, tong }));

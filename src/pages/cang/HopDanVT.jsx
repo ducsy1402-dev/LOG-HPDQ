@@ -5,6 +5,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { MucIcon } from "@/components/common";
+import { useThietBi } from "@/thietbi/Host";
+import { taoTraHang, doiVeLoai } from "@/lib/tenHang";
 import { tachBang } from "@/lib/paste";
 import { so } from "@/lib/format";
 import { HUONG_NGAN } from "@/lib/sanLuongTT";
@@ -26,7 +28,14 @@ export default function HopDanVT({ onApDung, onClose }) {
       docBang(aoa.map((r) => r.map((c) => (typeof c === "number" ? c : String(c)))));
     } catch (e) { fail(e); }
   };
-  const kq = useMemo(() => (bang ? docBangMucTieuVT(bang) : null), [bang]);
+  // Cột hàng nhận tên hàng / loại hàng / nhóm hàng; đổi về LOẠI HÀNG của Danh mục (chữ lạ giữ nguyên, kèm cảnh báo vàng, không chặn)
+  const hanghoa = useThietBi()?.D?.hanghoa;
+  const tra = useMemo(() => (hanghoa ? taoTraHang(hanghoa) : null), [hanghoa]);
+  const kq = useMemo(() => {
+    const k = bang ? docBangMucTieuVT(bang) : null;
+    if (!k?.ds) return k;
+    return { ...k, ds: k.ds.map((x) => { const d = doiVeLoai(tra, x.hang); return { ...x, hang: d.loai, canh: [...(x.canh || []), ...(d.canh ? [d.canh] : [])] }; }) };
+  }, [bang, tra]);
   const hopLe = kq?.ds?.filter((x) => !x.loi.length) || [];
   const [luu, setLuu] = useState(false);
   // Tổng đọc được theo hướng (Hòa Phát + Thuê ngoài) để đối chiếu với file trước khi lưu; dòng trùng khóa sẽ được cộng lại
@@ -56,7 +65,7 @@ export default function HopDanVT({ onApDung, onClose }) {
       ) : kq.loiCot ? <div className="flex gap-1.5 text-sm text-bad"><MucIcon muc="bad" className="mt-0.5" />{kq.loiCot}</div> : (
         <div className="scroll-x max-h-[50vh] rounded-md border">
           <table className="tbl text-xs">
-            <thead><tr><th>Kết quả</th><th>Nhóm hàng</th><th>Hướng</th><th>Nghiệp vụ</th><th>Loại xe</th><th>ĐVT</th><th className="num">Tổng</th><th className="num">Hòa Phát</th><th className="num">Thuê ngoài</th><th>Ghi chú</th></tr></thead>
+            <thead><tr><th>Kết quả</th><th>Loại hàng</th><th>Hướng</th><th>Nghiệp vụ</th><th>Loại xe</th><th>ĐVT</th><th className="num">Tổng</th><th className="num">Hòa Phát</th><th className="num">Thuê ngoài</th><th>Ghi chú</th></tr></thead>
             <tbody>{kq.ds.map((x, i) => (
               <tr key={i}>
                 <td className="min-w-[180px] align-top">

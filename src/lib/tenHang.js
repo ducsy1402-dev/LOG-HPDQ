@@ -72,3 +72,15 @@ export function thayO(ex, chiTiet, caNgay) {
   const xoa = ex.map((r) => ({ ca: r.ca, tenHang: String(r.ten_hang ?? "").trim() })).filter((r) => !giu.has(`${r.ca}|${r.tenHang}`));
   return { xoa, ghi };
 }
+
+// Đổi chữ ở cột hàng của KẾ HOẠCH VẬN TẢI / KẾ HOẠCH SẢN XUẤT về LOẠI HÀNG của Danh mục (anh Sỹ 05/12/2026): chữ là tên hàng hoặc loại hàng thì lấy loại hàng;
+// chữ là nhóm hàng hoặc chưa có trong Danh mục thì GIỮ NGUYÊN chữ và kèm một câu cảnh báo (không chặn lưu).
+export function doiVeLoai(tra, chu) {
+  const goc = String(chu ?? "").trim();
+  if (!tra || !goc) return { loai: goc, ten: "", canh: "" };
+  const k = tra(goc);
+  if (k.loai) return { loai: k.loai, ten: k.kieu === "ten" ? k.ten : "", canh: k.kieu === "ten" && k.ten !== k.loai ? `"${goc}" là tên hàng, đổi thành loại hàng "${k.loai}"` : "" };
+  if (k.kieu === "nhom") return { loai: goc, ten: "", canh: `"${goc}" là nhóm hàng, không phải loại hàng trong Danh mục` };
+  if (k.kieu === "ten") return { loai: goc, ten: k.ten, canh: `"${goc}" chưa có loại hàng trong Danh mục › Hàng hóa` };
+  return { loai: goc, ten: "", canh: `"${goc}" chưa có trong Danh mục › Hàng hóa` };
+}

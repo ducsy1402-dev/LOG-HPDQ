@@ -79,6 +79,11 @@ export default function SanLuongTab({ nhom, thang, kyLoai = "thang", che, onLuu,
 }
 
 // Danh sách gợi ý loại hàng (cảng: nhóm hàng trong Danh mục) hoặc loại xe / đội xe (vận tải: đội xe trong Thiết bị cơ giới)
+// Danh sách gợi ý LOẠI HÀNG (cột Loại hàng của Danh mục › Hàng hóa) cho Kế hoạch vận tải / Kế hoạch sản xuất, kèm các loại hàng đã có trong bảng
+export function useLoaiHangGoiY(daCo) {
+  const tb = useThietBi()?.D;
+  return useMemo(() => [...new Set([...(tb?.hanghoa || []).map((h) => String(h.loai ?? "").trim()), ...daCo].filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")), [tb, daCo]);
+}
 export function useLoaiGoiY(nhom, daCo) {
   const { D } = useApp();
   const tb = useThietBi()?.D;
@@ -128,7 +133,7 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
   // Quý / năm: tổng mục tiêu các tháng trong kỳ theo từng dòng (để đối chiếu và chép vào mục tiêu của kỳ)
   const tongThang = useMemo(() => { const m = new Map(); for (const x of mucTieuThang) { const r = tuDb(nhom, x), k = khoaCua(r), o = m.get(k) || { huong: r.huong, loai: r.loai, donVi: r.donVi, hang: r.hang, nv: r.nv, tan: 0 }; o.tan += +r.tan || 0; m.set(k, o); } return m; }, [mucTieuThang, nhom]);
   const goiY = useLoaiGoiY(nhom, useMemo(() => [...new Set(thRows.map((r) => r.loai))], [thRows]));
-  const goiYHang = useLoaiGoiY("cang", useMemo(() => [...new Set(thRows.map((r) => r.hang).filter(Boolean))], [thRows]));
+  const goiYHang = useLoaiHangGoiY(useMemo(() => [...new Set(thRows.map((r) => r.hang).filter(Boolean))], [thRows]));
   const dsDV = dsDonVi();
   const sua = quyen.sl(nhom).datMucTieu; // đặt mục tiêu: quản lý trở lên, hoặc nhóm xuat_nhap (cảng) / van_tai (vận tải)
   const dong = useMemo(() => { const o = { ...f }; for (const k of xoa) delete o[k]; return o; }, [f, xoa]);
@@ -221,7 +226,7 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
       const num = (k) => (k ? docSo(String(dong[k]?.tan ?? "")) || 0 : 0), keys = (o) => [o.hp, o.tn, ...o.khac].filter(Boolean), gk = (o) => `${o.huong}|${plain(o.loai)}|${plain(o.hang)}`;
       const dung = new Map(); for (const o of nhomVT) dung.set(gk(o), (dung.get(gk(o)) || 0) + 1);
       const sigma = (o) => keys(o).reduce((s, k) => s + (tongThang.has(k) ? tongThang.get(k).tan : 0), 0);
-      hang.push(["Nhóm hàng", "Hướng", "Nghiệp vụ", "Loại xe", "ĐVT", "Hòa Phát (t)", "Thuê ngoài (t)", ...(kyMode ? ["Σ các tháng (t)"] : []), "Thực hiện (t)", "Đạt (%)", "Ghi chú"]);
+      hang.push(["Loại hàng", "Hướng", "Nghiệp vụ", "Loại xe", "ĐVT", "Hòa Phát (t)", "Thuê ngoài (t)", ...(kyMode ? ["Σ các tháng (t)"] : []), "Thực hiện (t)", "Đạt (%)", "Ghi chú"]);
       let tHP = 0, tTN = 0, tTT = 0, tSg = 0; const daTT = new Set();
       for (const o of nhomVT) {
         const hp = num(o.hp), tn = num(o.tn) + o.khac.reduce((s, k) => s + num(k), 0), tong = hp + tn, nhieu = dung.get(gk(o)) > 1;
@@ -232,7 +237,7 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
       }
       hang.push(["Tổng", "", "", "", "", tHP, tTN, ...(kyMode ? [tSg] : []), tTT, tHP + tTN ? Math.round((tTT / (tHP + tTN)) * 10000) / 100 : "", ""]);
     } else {
-      hang.push(["Hướng", c.nhanLoai, ...(c.coLoaiHang ? ["Nhóm hàng"] : []), "Mục tiêu (t)", ...(kyMode ? ["Σ các tháng (t)"] : []), "Thực hiện (t)", "Đạt (%)", "Ghi chú"]);
+      hang.push(["Hướng", c.nhanLoai, ...(c.coLoaiHang ? ["Loại hàng"] : []), "Mục tiêu (t)", ...(kyMode ? ["Σ các tháng (t)"] : []), "Thực hiện (t)", "Đạt (%)", "Ghi chú"]);
       for (const [huong, ten] of dsHuong) {
         const ds = Object.entries(dong).filter(([, r]) => r.huong === huong && loc(r)).sort((a, b) => (docSo(b[1].tan) || 0) - (docSo(a[1].tan) || 0) || a[1].loai.localeCompare(b[1].loai, "vi"));
         for (const [k, r] of ds) { const mt = docSo(r.tan) || 0, tt = th.get(k) || 0; hang.push([ten, r.loai, ...(c.coLoaiHang ? [r.hang || "Mọi hàng"] : []), mt, ...(kyMode ? [tongThang.has(k) ? tongThang.get(k).tan : ""] : []), tt, mt ? Math.round((tt / mt) * 10000) / 100 : "", r.ghi_chu || ""]); }
@@ -268,7 +273,7 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
                 <span className="ml-auto text-xs font-normal text-muted-foreground">{ds.length} dòng{thuH[huong] ? ` · mục tiêu ${so(mtT)} t · thực hiện ${so(thT)} t${mtT ? ` (${pct(thT / mtT)})` : ""}` : ""}</span></button>
               {!thuH[huong] && <><div className="scroll-x tfoot-cd cao-bang">
                 <table className="tbl text-xs">
-                  <thead><tr><th>{c.nhanLoai}</th>{c.coDonVi && <th>Đơn vị</th>}{c.coLoaiHang && <th>Nhóm hàng</th>}<th className="num">Mục tiêu (t)</th>{kyMode && <th className="num">Σ các tháng</th>}<th className="num">Thực hiện</th><th className="num">Đạt</th><th>Ghi chú</th>{sua && <th className="w-16" />}</tr></thead>
+                  <thead><tr><th>{c.nhanLoai}</th>{c.coDonVi && <th>Đơn vị</th>}{c.coLoaiHang && <th>Loại hàng</th>}<th className="num">Mục tiêu (t)</th>{kyMode && <th className="num">Σ các tháng</th>}<th className="num">Thực hiện</th><th className="num">Đạt</th><th>Ghi chú</th>{sua && <th className="w-16" />}</tr></thead>
                   <tbody>
                     {ds.map(([k, r]) => {
                       const mt = docSo(r.tan) || 0, tt = th.get(k) || 0, tauT = tau?.theoLoai.get(khoaLoai(huong, r.loai))?.tau;
@@ -297,7 +302,7 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
               {sua && (
                 <div className="flex flex-wrap items-center gap-2 border-t p-2">
                   <ChonGo className="min-w-[170px] flex-1" value={t.loai || ""} onChange={(x) => setThem({ ...them, [huong]: { ...t, loai: x } })} options={goiY} placeholder={`${c.nhanLoai} (chọn hoặc gõ)`} />
-                  {c.coLoaiHang && <ChonGo className="min-w-[170px] flex-1" value={t.hang || ""} onChange={(x) => setThem({ ...them, [huong]: { ...t, hang: x } })} options={goiYHang} placeholder="Nhóm hàng (để trống = mọi hàng)" />}
+                  {c.coLoaiHang && <ChonGo className="min-w-[170px] flex-1" value={t.hang || ""} onChange={(x) => setThem({ ...them, [huong]: { ...t, hang: x } })} options={goiYHang} placeholder="Loại hàng (để trống = mọi hàng)" />}
                   {c.coDonVi && <NativeSelect className="h-9 w-40" value={t.donVi || DON_VI[0][0]} onChange={(e) => setThem({ ...them, [huong]: { ...t, donVi: e.target.value } })} options={dsDV} aria-label="Đơn vị thực hiện" />}
                   <Input className="w-36 text-right tabular-nums" inputMode="decimal" value={t.tan || ""} placeholder="Khối lượng (t)" aria-label="Khối lượng mục tiêu (tấn)"
                     onChange={(e) => setThem({ ...them, [huong]: { ...t, tan: e.target.value } })} onKeyDown={(e) => e.key === "Enter" && themDong(huong)} />
@@ -414,7 +419,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   const cot = useMemo(() => cotTat.filter(loc), [cotTat, loc]); // các cột đang hiện (theo bộ lọc đội xe)
   const goiY = useLoaiGoiY(nhom, useMemo(() => cotTat.map((x) => x.loai), [cotTat]));
   const dsDV = dsDonVi();
-  const goiYHang = useLoaiGoiY("cang", useMemo(() => cotTat.map((x) => x.hang).filter(Boolean), [cotTat]));
+  const goiYHang = useLoaiHangGoiY(useMemo(() => cotTat.map((x) => x.hang).filter(Boolean), [cotTat]));
   // Chi tiết theo TÊN HÀNG của cả tháng (từ các dòng đã lưu có tên hàng): hướng · (xe, đơn vị) · nhóm · loại · tên hàng -> tổng tháng
   const hanghoa = useThietBi()?.D?.hanghoa;
   const chiTietThang = useMemo(() => {
@@ -555,7 +560,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
           <span className="text-xs text-muted-foreground">Thêm cột</span>
           <NativeSelect className="h-9 w-56" value={them.huong} onChange={(e) => setThem({ ...them, huong: e.target.value })} options={c.huong} aria-label="Hướng" />
           <ChonGo className="min-w-[170px] flex-1" value={them.loai} onChange={(x) => setThem({ ...them, loai: x })} options={goiY} placeholder={`${c.nhanLoai} (chọn hoặc gõ)`} />
-          {c.coLoaiHang && <ChonGo className="min-w-[170px] flex-1" value={them.hang} onChange={(x) => setThem({ ...them, hang: x })} options={goiYHang} placeholder="Nhóm hàng (trống = mọi hàng)" />}
+          {c.coLoaiHang && <ChonGo className="min-w-[170px] flex-1" value={them.hang} onChange={(x) => setThem({ ...them, hang: x })} options={goiYHang} placeholder="Loại hàng (trống = mọi hàng)" />}
           {c.coDonVi && <NativeSelect className="h-9 w-40" value={them.donVi} onChange={(e) => setThem({ ...them, donVi: e.target.value })} options={dsDV} aria-label="Đơn vị thực hiện" />}
           <Button size="sm" variant="outline" disabled={!them.loai.trim()} onClick={themCot}><Plus />Thêm</Button>
         </div>)}
@@ -564,8 +569,8 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
           <summary className="cursor-pointer select-none font-medium">Chi tiết theo tên hàng trong tháng ({chiTietThang.length} dòng) — các ô trên là tổng của nhóm hàng, chi tiết này lấy từ các lần dán nhanh</summary>
           <div className="scroll-x mt-2 max-h-72 rounded-md border">
             <table className="tbl">
-              <thead><tr><th>Hướng</th>{c.coDonVi && <th>Loại xe</th>}{c.coDonVi && <th>Đơn vị</th>}<th>Nhóm hàng</th><th>Loại hàng</th><th>Tên hàng</th><th className="num">Tổng tháng (t)</th></tr></thead>
-              <tbody>{chiTietThang.map((o, i) => <tr key={i}><td>{c.huong.find(([h]) => h === o.huong)?.[1] || o.huong}</td>{c.coDonVi && <td>{o.xe}</td>}{c.coDonVi && <td>{tenDonVi(o.donVi)}</td>}<td>{o.nhom || "Mọi hàng"}</td><td>{o.loai}</td><td>{o.ten}</td><td className="num tabular-nums">{so(o.tan)}</td></tr>)}</tbody>
+              <thead><tr><th>Hướng</th>{c.coDonVi && <th>Loại xe</th>}{c.coDonVi && <th>Đơn vị</th>}<th>{c.coLoaiHang ? "Loại hàng" : "Nhóm hàng"}</th>{!c.coLoaiHang && <th>Loại hàng</th>}<th>Tên hàng</th><th className="num">Tổng tháng (t)</th></tr></thead>
+              <tbody>{chiTietThang.map((o, i) => <tr key={i}><td>{c.huong.find(([h]) => h === o.huong)?.[1] || o.huong}</td>{c.coDonVi && <td>{o.xe}</td>}{c.coDonVi && <td>{tenDonVi(o.donVi)}</td>}<td>{o.nhom || "Mọi hàng"}</td>{!c.coLoaiHang && <td>{o.loai}</td>}<td>{o.ten}</td><td className="num tabular-nums">{so(o.tan)}</td></tr>)}</tbody>
             </table>
           </div>
         </details>)}
