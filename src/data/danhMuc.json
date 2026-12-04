@@ -3989,541 +3989,13 @@
   {
    "loai_hang": "Phế",
    "loai_hh": "roi",
-   "nhom": "Phế",
+   "nhom": "Phế liệu",
    "don_vi": "Tấn/m3",
    "ti_trong": 0.6,
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh Sino iron (Ma)",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.597,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He Kumba fines",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.535,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Limonit Atlas 58%Fe",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.92,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Li Sesa Goa",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.59,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Limonit BS Global",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.63,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Limonit Tắc Ái",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.467,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He Mount Gibson",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.838,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Li FB - FMG",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.89,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Li Simec low-grade",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.807,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He Yara",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.4,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng vê viên dưới cỡ",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.57,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He Spain low-grade",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.432,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He Brazil Low-grade",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.06,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Li SS-FMG",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.888,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He BRBF Vale",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.007,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He SSCJ-Vale",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.048,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng He SFHT-VALE",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.25,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Li Carina",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.991,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Roy Hill-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.892,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Tiến Bộ",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.539,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám He Fenix-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.95,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám BHP-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.912,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Newman High Grade-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.055,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám sau nghiền đập sấy",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.18,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Bắc Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.959,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Lào",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.704,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Campuchia",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.758,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám PILBARA - Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.77,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Jingbao - Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.368,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Khumani-Assmang",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.418,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cám Jimblebar-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.82,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng hồi máy bản lược",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.85,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Manhetic Sin Quyền",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.55,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Manhetic Nhật Anh",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.708,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Manhetit nội địa (Si thấp)",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.565,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng Manhetit nội địa (Si cao)",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.7,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng sau nghiền tinh (QMA nội địa)",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.01,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh Thổ Nhĩ Kỳ",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.057,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh Karara-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.504,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh (He) Samarco - Brazil",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.599,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh (He) Tacora- Canada",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.14,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh (He) Minas Rio - Brazil",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.117,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh Iron Bridge",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.578,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh Bloom Lake - Champion",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.774,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh simec (Ma)",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.228,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh YuGok-Metinvest",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.482,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh CGok-Metinvest",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.496,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng tinh (He) CON - Arcelormittal",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.935,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Phế liệu"
   },
   {
    "loai_hang": "Quặng trung hòa",
@@ -4537,39 +4009,6 @@
    "loai": "Quặng trung hòa"
   },
   {
-   "loai_hang": "Quặng trung hòa (Vê viên)",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.893,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng vê viên samarco (B2 0.5)",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.921,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng hồi thiêu kết",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.994,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Quặng hồi lò cao",
    "loai_hh": "roi",
    "nhom": "Quặng hồi",
@@ -4579,17 +4018,6 @@
    "don_trong": null,
    "ghi_chu": null,
    "loai": "Quặng hồi lò cao"
-  },
-  {
-   "loai_hang": "Quặng cỡ Hemantit Lào",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.958,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
   },
   {
    "loai_hang": "Quặng vê viên thành phẩm",
@@ -4603,28 +4031,6 @@
    "loai": "Quặng vê viên"
   },
   {
-   "loai_hang": "Quặng vê viên Citic-Trung Quốc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.189,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng vê viên Hải Dương",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.017,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Quặng thiêu kết thành phẩm",
    "loai_hh": "roi",
    "nhom": "Quặng thiêu kết",
@@ -4636,138 +4042,6 @@
    "loai": "Quặng thiêu kết"
   },
   {
-   "loai_hang": "Quặng cỡ Roy Hill-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.992,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Glencore",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.355,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Fenix-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.205,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Newman-Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.946,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ sau nghiền đập sấy",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.031,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Bắc Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.768,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Campuchia",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.346,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Khumani-Assmang",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.497,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Kumba-Nam phi",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.516,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ PILBARA - Úc",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.933,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ LOHS- Barazil",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.199,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Quặng cỡ Mauk High Grade-Peru",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.372,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Quặng cỡ Titan",
    "loai_hh": "roi",
    "nhom": "Quặng",
@@ -4776,7 +4050,7 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
+   "loai": "Quặng cỡ"
   },
   {
    "loai_hang": "Quặng Mangan",
@@ -4790,72 +4064,6 @@
    "loai": "Quặng Mangan"
   },
   {
-   "loai_hang": "Bauxite",
-   "loai_hh": "roi",
-   "nhom": "Quặng",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.733,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Vảy cán mua ngoài",
-   "loai_hh": "roi",
-   "nhom": "Vảy cán",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.23,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ thép nghiền cỡ hạt (5x20)mm",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.538,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ thép cấp phối SS10",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.77,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ thép cấp phối SS14",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.684,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ thép cấp phối SS40",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.48,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Vỉa thép 0-10mm",
    "loai_hh": "roi",
    "nhom": "Khác",
@@ -4867,213 +4075,15 @@
    "loai": "Vỉa thép 0-10mm"
   },
   {
-   "loai_hang": "Vỉa thép 10-40mm",
-   "loai_hh": "roi",
-   "nhom": "Vỉa thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.864,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Vỉa thép 40-200mm",
-   "loai_hh": "roi",
-   "nhom": "Vỉa thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.773,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ vệ sinh gầm lò thổi",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.685,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ sau ủ NM Vôi - Xi măng",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.371,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ thép sau ủ (tách lọc mê >200mm)",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.704,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ thép sau ủ (chưa tách lọc mê)",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.825,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ thép sau ủ (chưa tách lọc mê) NM.HRC2",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.717,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ lật TTG đúc phôi vuông",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.656,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ lật TTG đúc phôi tấm",
-   "loai_hh": "roi",
-   "nhom": "Xỉ thép",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.449,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ tổng hợp (Bụi từ xử lý khí thải nồi hơi nhiệt dư)",
-   "loai_hh": "roi",
-   "nhom": "Xỉ tổng hợp",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.79,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ tổng hợp (xỉ mảng gang sàn ra gang lò cao + xỉ vụn máy đúc gang)",
-   "loai_hh": "roi",
-   "nhom": "Xỉ tổng hợp",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 2.734,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ tổng hợp (xỉ mảng gang sàn ra gang lò cao + xỉ vụn máy đúc gang) LG2",
-   "loai_hh": "roi",
-   "nhom": "Xỉ tổng hợp",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.258,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ tổng hợp (Tách lọc từ VLCL phế)",
-   "loai_hh": "roi",
-   "nhom": "Xỉ tổng hợp",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.494,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bột sắt Nhật Anh Fe 66% min",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.094,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bột V 0-4mm",
-   "loai_hh": "roi",
-   "nhom": "Bột đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.593,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Bột đá V 0-3mm",
    "loai_hh": "roi",
-   "nhom": "Bột đá",
+   "nhom": "Đá",
    "don_vi": "Tấn/m3",
    "ti_trong": 1.452,
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá V 0-5mm",
-   "loai_hh": "roi",
-   "nhom": "Bột đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.443,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá vôi (10-20)mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.532,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá vôi <10mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.459,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Bột đá vôi"
   },
   {
    "loai_hang": "Đá vôi <20mm",
@@ -5084,7 +4094,7 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
+   "loai": "Đá vôi"
   },
   {
    "loai_hang": "Đá vôi <40mm",
@@ -5095,29 +4105,7 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá vôi >40mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.44,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá vôi 20-40mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.518,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Đá vôi"
   },
   {
    "loai_hang": "Đá 20-45mm",
@@ -5128,29 +4116,7 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá D 0-10mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.431,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá D 0-40mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.389,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Đá vôi"
   },
   {
    "loai_hang": "Đá 40-90mm",
@@ -5161,95 +4127,18 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Vôi nung lò quay",
-   "loai_hh": "roi",
-   "nhom": "Đá nung",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.03,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Vôi nung LVĐ",
-   "loai_hh": "roi",
-   "nhom": "Đá nung",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.09,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bột đá D 0-4mm",
-   "loai_hh": "roi",
-   "nhom": "Bột đá",
-   "don_vi": "Tấn/m4",
-   "ti_trong": 1.609,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Đá vôi"
   },
   {
    "loai_hang": "Bột đá D 0-3mm",
    "loai_hh": "roi",
-   "nhom": "Bột đá",
+   "nhom": "Đá",
    "don_vi": "Tấn/m3",
    "ti_trong": 1.465,
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Dolomit nung thành phẩm",
-   "loai_hh": "roi",
-   "nhom": "Đá nung",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.101,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bột dolomit nung 0-3mm",
-   "loai_hh": "roi",
-   "nhom": "Đá nung",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.118,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá Dolomit <10mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.657,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá Dolomit <40mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.667,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Bột đá dolomite"
   },
   {
    "loai_hang": "Đá Dolomit 20-40mm",
@@ -5260,18 +4149,7 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Dolomit 40-90mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.48,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Đá dolomite"
   },
   {
    "loai_hang": "Đá 45-100mm",
@@ -5282,51 +4160,7 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Dolomit 50-100mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.531,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá loại lò dolomite đứng",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.761,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá loại dolomite <20mm",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.623,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Đá liệu hồi của tuyến băng tải nhập đá",
-   "loai_hh": "roi",
-   "nhom": "Đá",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.54,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Đá dolomite"
   },
   {
    "loai_hang": "Xỉ hạt lò cao",
@@ -5337,18 +4171,7 @@
    "do_am": "Độ ẩm 0%",
    "don_trong": null,
    "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Xỉ hạt lò cao nghiền mịn-S95",
-   "loai_hh": "roi",
-   "nhom": "Xỉ hạt lò cao nghiền mịn S95",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.952,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
+   "loai": "Xỉ hạt lò cao"
   },
   {
    "loai_hang": "Quắc zít",
@@ -5362,578 +4185,6 @@
    "loai": "Quặng quắc zít"
   },
   {
-   "loai_hang": "Huỳnh thạch cỡ hạt 0-10mm",
-   "loai_hh": "roi",
-   "nhom": "Huỳnh thạch",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.712,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Huỳnh thạch cỡ hạt 0-2mm",
-   "loai_hh": "roi",
-   "nhom": "Huỳnh thạch",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.323,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Huỳnh thạch nhân tạo cỡ hạt 0-2mm",
-   "loai_hh": "roi",
-   "nhom": "Huỳnh thạch",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.793,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Huỳnh thạch 10-50mm",
-   "loai_hh": "roi",
-   "nhom": "Huỳnh thạch",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.747,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Huỳnh thạch 10-90mm",
-   "loai_hh": "roi",
-   "nhom": "Huỳnh thạch",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.38,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Mabu",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.645,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI SWW",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.665,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Byerwen",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.711,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Saraji",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.733,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Illawara",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.657,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC BBP",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.57,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Leer",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.629,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Semi Hard RA",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.721,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI Yarranbee",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.758,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI BA",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.724,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than UHG AS",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.835,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI Middle Mount",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.671,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI Lake Vermont",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.835,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI Jelinbah",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.766,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI AO",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.85,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI KO",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.744,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI SS Nga",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.78,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI Low Vol Nga",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.812,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI SI",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.632,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI LV KY",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.809,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than PCI T18",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.745,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Anthracite No.1",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.701,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Appin",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.72,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Semi Hard UV",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.84,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Semi Hard Viper",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.571,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Peck Down North",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.698,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Sonoma",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.82,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Riverside",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.696,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Caval Ridge",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.684,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Peak Down",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.72,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Wongawilli",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.703,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Lake Vermont",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.632,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Goonyella C",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.564,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than SHCC Nantoy",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.651,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than SHCC SAB",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.697,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Semi Hard Gregory",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.681,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Semi Hard Metropolitan",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.651,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Semi Hard Bailey",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.686,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Hard Premium Blue Creek No.7",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.627,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Hard EL",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.664,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Hard Blue Creek No.4",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.644,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Hard Premium Oak Grove",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.621,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than Hard Itmann",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.608,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cám 2A",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.723,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cám 3A",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.741,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cám nghiền",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.694,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than HCC Oaky North",
-   "loai_hh": "roi",
-   "nhom": "Than",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.669,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Than cốc <10mm",
    "loai_hh": "roi",
    "nhom": "Than cốc vụn",
@@ -5943,105 +4194,6 @@
    "don_trong": null,
    "ghi_chu": null,
    "loai": "Than cốc vụn"
-  },
-  {
-   "loai_hang": "Cốc (0-80)mm chưa qua sàng",
-   "loai_hh": "roi",
-   "nhom": "Than cốc",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.576,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Cốc (10-80)mm",
-   "loai_hh": "roi",
-   "nhom": "Than cốc",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.611,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cốc vụn 8-25mm",
-   "loai_hh": "roi",
-   "nhom": "Than cốc",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.588,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cốc vụn 10-25mm",
-   "loai_hh": "roi",
-   "nhom": "Than cốc",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.596,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cốc vụn 25-80mm",
-   "loai_hh": "roi",
-   "nhom": "Than cốc",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.609,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cốc vụn 50-80mm",
-   "loai_hh": "roi",
-   "nhom": "Than cốc",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.569,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Than cốc 0-25mm",
-   "loai_hh": "roi",
-   "nhom": "Than cốc",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.652,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Cát thạch anh, kích thước hạt 2-4mm",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.301,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bội vôi khử S HTXLKT đầu máy thiêu kết",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.559,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
   },
   {
    "loai_hang": "Bụi Cốc",
@@ -6055,193 +4207,6 @@
    "loai": "Bụi cốc"
   },
   {
-   "loai_hang": "Bụi túi vải-NMNL",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.274,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi túi vải NMLT",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.081,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi túi vải NMLG",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.996,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi tĩnh điện NMLT",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.771,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi tĩnh điện NMTKVV1",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.871,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi tĩnh điện NMTKVV2",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.942,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi tĩnh điện NMTKVV3",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.596,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi tĩnh điện NMTKVV4",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.773,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi trọng lực NMLT",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.757,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi silo ngầm NMLG",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.765,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi trọng lực NMLG (Quặng Hồi)",
-   "loai_hh": "roi",
-   "nhom": "Quặng hồi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.254,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi sàng ra gang",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.801,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi nồi hơi",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.705,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Bụi lọc bụi nghiền đập sấy (NĐS)",
-   "loai_hh": "roi",
-   "nhom": "Bụi",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.554,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Chất cải tiến bề mặt xỉ 1",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.411,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Vôi tro tại silo tro sau khi khử S",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.72,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Vảy gang thu hồi (từ S95)",
-   "loai_hh": "roi",
-   "nhom": "Vảy cán",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 4.373,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Gang Thỏi",
    "loai_hh": "roi",
    "nhom": "Gang thỏi",
@@ -6251,17 +4216,6 @@
    "don_trong": null,
    "ghi_chu": null,
    "loai": "Gang thỏi"
-  },
-  {
-   "loai_hang": "Trấu luyện kim qua nung",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.164,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
   },
   {
    "loai_hang": "Hot Briquetted Iron (HBI)",
@@ -6275,19 +4229,8 @@
    "loai": "HBI"
   },
   {
-   "loai_hang": "Thạch cao nhân tạo",
-   "loai_hh": "roi",
-   "nhom": "Thạch cao nhân tạo",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.786,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Ferro FeSi Al thấp",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 1.502,
@@ -6298,7 +4241,7 @@
   },
   {
    "loai_hang": "Ferro Silic FeSi",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 1.448,
@@ -6309,7 +4252,7 @@
   },
   {
    "loai_hang": "Ferro Mangan FeMn MC",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 3.776,
@@ -6320,7 +4263,7 @@
   },
   {
    "loai_hang": "Ferro HC-FeMn75",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 3.567,
@@ -6331,7 +4274,7 @@
   },
   {
    "loai_hang": "Ferro Crom FeCr HC",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 3.299,
@@ -6342,7 +4285,7 @@
   },
   {
    "loai_hang": "Ferro Crom FeCr LC",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 3.267,
@@ -6353,7 +4296,7 @@
   },
   {
    "loai_hang": "Ferro Phosphorus",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 2.891,
@@ -6364,7 +4307,7 @@
   },
   {
    "loai_hang": "Ferro Titanium",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 2.656,
@@ -6375,7 +4318,7 @@
   },
   {
    "loai_hang": "Ferro Boron",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 3.436,
@@ -6386,7 +4329,7 @@
   },
   {
    "loai_hang": "Ferro Vanadi FeV",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 3.088,
@@ -6396,19 +4339,8 @@
    "loai": "Hàng bao"
   },
   {
-   "loai_hang": "Silico Mangan 6517cỡ hạt 10-60mm",
-   "loai_hh": "roi",
-   "nhom": "Hàng bao",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 3.096,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Ferro Niobium",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 4.182,
@@ -6419,7 +4351,7 @@
   },
   {
    "loai_hang": "Ferro Molypdenum",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "don_vi": "Tấn/kiện",
    "ti_trong": 4.602,
@@ -6427,28 +4359,6 @@
    "don_trong": null,
    "ghi_chu": null,
    "loai": "Hàng bao"
-  },
-  {
-   "loai_hang": "Nhôm thỏi D50x50",
-   "loai_hh": "roi",
-   "nhom": "Hàng bao",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.58,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Nhôm thỏi D13, Al ≥ 95%",
-   "loai_hh": "roi",
-   "nhom": "Hàng bao",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.559,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
   },
   {
    "loai_hang": "Quazit 10-30mm",
@@ -6462,50 +4372,6 @@
    "loai": "Quặng quắc zít"
   },
   {
-   "loai_hang": "Chất tăng cacbon Carburant",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.683,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Chất tạo xỉ LDFS",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.419,
-   "do_am": "Tỷ khối có ẩm tự nhiên",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Chất bù nhiệt Si50C",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 1.263,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
-   "loai_hang": "Cặn tháp khử S",
-   "loai_hh": "roi",
-   "nhom": "Khác",
-   "don_vi": "Tấn/m3",
-   "ti_trong": 0.976,
-   "do_am": "Độ ẩm 0%",
-   "don_trong": null,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Thép cuộn HRC",
    "loai_hh": "thanh_pham",
    "nhom": "HRC",
@@ -6514,7 +4380,7 @@
    "do_am": null,
    "don_trong": 23,
    "ghi_chu": null,
-   "loai": null
+   "loai": "HRC"
   },
   {
    "loai_hang": "Thép cuộn CLC",
@@ -6561,26 +4427,15 @@
    "loai": "Phôi vuông"
   },
   {
-   "loai_hang": "Hàng bao",
-   "loai_hh": "thanh_pham",
-   "nhom": "Hàng bao",
-   "don_vi": "Tấn/bao",
-   "ti_trong": null,
-   "do_am": null,
-   "don_trong": 1.5,
-   "ghi_chu": null,
-   "loai": null
-  },
-  {
    "loai_hang": "Slab",
    "loai_hh": "thanh_pham",
-   "nhom": "Slab",
+   "nhom": "Phôi tấm",
    "don_vi": "Tấn/tấm",
    "ti_trong": null,
    "do_am": null,
    "don_trong": 25,
    "ghi_chu": null,
-   "loai": null
+   "loai": "Phôi tấm"
   },
   {
    "loai_hang": "Đá loại vôi Lò đứng",
@@ -6628,7 +4483,7 @@
   },
   {
    "loai_hang": "VTCN BP.K",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "loai": "VTCN",
    "don_vi": "Tấn/m3",
@@ -6804,7 +4659,7 @@
   },
   {
    "loai_hang": "VTCN NM.LG",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "loai": "VTCN",
    "don_vi": "Tấn/m3",
@@ -6826,7 +4681,7 @@
   },
   {
    "loai_hang": "VTCN NM.HRC2",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "loai": "VTCN",
    "don_vi": "Tấn/m3",
@@ -7046,7 +4901,7 @@
   },
   {
    "loai_hang": "VTCN NM.LC",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "loai": "VTCN",
    "don_vi": "Tấn/m3",
@@ -7057,7 +4912,7 @@
   },
   {
    "loai_hang": "VTCN NM.TKVV",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "loai": "VTCN",
    "don_vi": "Tấn/m3",
@@ -7069,7 +4924,7 @@
   {
    "loai_hang": "Xỉ cục",
    "loai_hh": "roi",
-   "nhom": "Xỉ tổng hợp",
+   "nhom": "Khác",
    "loai": "Xỉ tổng hợp",
    "don_vi": "Tấn/m3",
    "ti_trong": null,
@@ -7080,7 +4935,7 @@
   {
    "loai_hang": "Xỉ đúc",
    "loai_hh": "roi",
-   "nhom": "Xỉ tổng hợp",
+   "nhom": "Khác",
    "loai": "Xỉ tổng hợp",
    "don_vi": "Tấn/m3",
    "ti_trong": null,
@@ -7255,7 +5110,7 @@
   },
   {
    "loai_hang": "VTCN NM.HRC1",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Hàng bao",
    "loai": "VTCN",
    "don_vi": "Tấn/m3",
@@ -7398,7 +5253,7 @@
   },
   {
    "loai_hang": "Thép thanh 6m",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Thép thành phẩm",
    "loai": "Thép thanh",
    "don_vi": "Tấn/kiện",
@@ -7409,7 +5264,7 @@
   },
   {
    "loai_hang": "Thép thanh 9-14m",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Thép thành phẩm",
    "loai": "Thép thanh",
    "don_vi": "Tấn/kiện",
@@ -7420,7 +5275,7 @@
   },
   {
    "loai_hang": "Thép thanh >14m",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Thép thành phẩm",
    "loai": "Thép thanh",
    "don_vi": "Tấn/kiện",
@@ -7519,7 +5374,7 @@
   },
   {
    "loai_hang": "Phôi tấm",
-   "loai_hh": "roi",
+   "loai_hh": "thanh_pham",
    "nhom": "Phôi tấm",
    "loai": "Phôi tấm",
    "don_vi": "Tấn/m3",
