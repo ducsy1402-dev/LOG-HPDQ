@@ -71,7 +71,9 @@ export default function TimelineCa({ R, doi, onJob }) {
   const xOf = (t) => ((t - tuMs) / caMs) * CWC;
   // Bộ lọc theo NHÓM hàng (Danh mục › Hàng hóa, cột Nhóm), không theo tên hàng (anh Sỹ 17/11/2026). Dòng nhiều hàng ("A; B") khớp nếu có hàng thuộc nhóm đã chọn.
   const nhomH = useMemo(() => taoNhomHang(D.hanghoa || []), [D.hanghoa]);
-  const nhomCua = (h) => [...new Set(String(h || "").split(/[;,]/).map((x) => x.trim()).filter(Boolean).map((x) => nhomH(x, "") || x))];
+  // Bộ lọc hàng theo LOẠI HÀNG của Danh mục (cùng cột Loại hàng với Kế hoạch vận tải, anh Sỹ 05/12/2026); tên chưa có loại thì giữ nguyên tên
+  const loaiCuaTen = useMemo(() => { const m = new Map((D.hanghoa || []).map((h) => [plain(h.loai_hang), String(h.loai ?? "").trim()])); return (t) => m.get(plain(t)) || ""; }, [D.hanghoa]);
+  const nhomCua = (h) => [...new Set(String(h || "").split(/[;,]/).map((x) => x.trim()).filter(Boolean).map((x) => loaiCuaTen(x) || x))];
   const coHang = (h) => !hangF.length || nhomCua(h).some((n) => hangF.some((x) => plain(x) === plain(n)));
   const [quyNhom, setQuyNhom] = useState(false);
   const nChuaNhom = useMemo(() => tenHangChuaNhom(LD?.voyages, nhomH).length, [LD?.voyages, nhomH]);
@@ -224,7 +226,7 @@ export default function TimelineCa({ R, doi, onJob }) {
     <div className="grid gap-2">
       {quyNhom && <QuyNhomHang voyages={LD?.voyages} hanghoa={D.hanghoa} nhomHang={nhomH} onClose={() => setQuyNhom(false)} onSave={(rows) => run(() => api.upsertHangHoa(rows), `Đã quy ${rows.length} tên hàng về nhóm`)} />}
       <div className="tl-bar flex flex-wrap items-center gap-2">
-        <MultiSelect prefix="Nhóm hàng" value={hangF} onChange={setHangF} options={dsHang} className="sm" style={{ width: 170 }} />
+        <MultiSelect prefix="Loại hàng" value={hangF} onChange={setHangF} options={dsHang} className="sm" style={{ width: 170 }} />
         {canWrite && (
           <div className="khong-ttb">
             <Button size="xs" variant="outline" onClick={() => setQuyNhom(true)} title="Quy các tên hàng của chuyến tàu về nhóm hàng (Phế, Quặng, Than…) để bộ lọc gọn lại"><Layers />Quy nhóm hàng{nChuaNhom ? ` (${nChuaNhom})` : ""}</Button>
