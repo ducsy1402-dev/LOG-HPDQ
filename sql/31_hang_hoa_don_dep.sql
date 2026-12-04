@@ -6,10 +6,14 @@
 -- Kết quả cuối (một bảng): các tên được GIỮ kèm Loại hàng / Nhóm hàng đã gán, và các tên đang dùng nhưng CHƯA có trong danh mục (không tự thêm; anh thêm ở Danh mục › Hàng hóa nếu cần).
 
 do $$
+declare ok boolean;
 begin
-  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'hang_hoa' and column_name = 'loai')
-     or not exists (select 1 from public.hang_hoa where loai is not null) then
-    raise exception 'Chạy sql/30_hang_hoa_loai_hang_nhom.sql trước.';
+  select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'hang_hoa' and column_name = 'loai') into ok;
+  if ok then
+    execute 'select exists (select 1 from public.hang_hoa where loai is not null)' into ok;
+  end if;
+  if not ok then
+    raise exception 'Chưa chạy SQL 30: hãy chạy sql/30_hang_hoa_loai_hang_nhom.sql trước, rồi mới chạy file này.';
   end if;
 end $$;
 
