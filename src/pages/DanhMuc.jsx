@@ -65,6 +65,7 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
   // Cột mới của SQL 08 (xưởng, hệ số, loại hàng, đơn trọng, số lớp…): chỉ hiện khi CSDL đã có
   const coSql08 = !!D.coSql08;
   const hangMoi = (tbD?.hanghoa || []).some((h) => "loai_hh" in h);
+  const coLoai = (tbD?.hanghoa || []).some((h) => "loai" in h); // SQL 30: cột Loại hàng
   const xeMoi = (tbD?.vehicles || []).some((v) => "ten_loai" in v);
   const khoMoi = (D.khoBai || []).some((r) => "so_lop" in r);
 
@@ -100,8 +101,11 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
     return {
       ten: roi ? "Hàng rời" : "Hàng thành phẩm (hàng kiện)", khoa: "loai_hang", rows: ds, coSua: quyen.suaDmHang, ai: "quản trị", bang: "hang",
       mo: roi ? "Tỷ khối đống (tấn/m³) dùng tính sức chứa bãi nguyên liệu, tra loại hàng của chuyến tàu." : "Đơn trọng: khối lượng một kiện (cuộn, bó, tấm…).",
-      goiY: { nhom: [...new Set((tbD?.hanghoa || []).map((h) => h.nhom).filter(Boolean))] },
-      cot: [["loai_hang", "Tên hàng", "text", 230, ["ten hang", "ten hang hoa"]], ["nhom", "Loại hàng (nhóm hàng)", "text", 150, ["loai hang", "nhom hang", "loai hang (nhom hang)"]],
+      goiY: { nhom: [...new Set((tbD?.hanghoa || []).map((h) => h.nhom).filter(Boolean))], ...(coLoai ? { loai: [...new Set((tbD?.hanghoa || []).map((h) => h.loai).filter(Boolean))] } : {}) },
+      // Ba tầng: Tên hàng → Loại hàng (cột loai, SQL 30; chưa chạy SQL thì ẩn) → Nhóm hàng (cột nhom, nơi các báo cáo / kế hoạch gom theo nhóm). Tiêu đề cũ "Loại hàng (nhóm hàng)" của file import vẫn nhận là Nhóm hàng.
+      cot: [["loai_hang", "Tên hàng", "text", 230, ["ten hang", "ten hang hoa"]],
+        ...(coLoai ? [["loai", "Loại hàng", "text", 150, ["loai hang", "loai"]]] : []),
+        ["nhom", "Nhóm hàng", "text", 150, ["nhom hang", "nhom", "loai hang (nhom hang)", ...(coLoai ? [] : ["loai hang"])]],
         ...(hangMoi ? [["don_vi", "Đơn vị", "text", 90]] : []),
         roi ? ["ti_trong", "Tỷ khối đống", "so", 100, ["ty khoi dong", "ti trong", "ty khoi"]] : hangMoi ? ["don_trong", "Đơn trọng", "so", 90] : null,
         ...(hangMoi && roi ? [["do_am", "Độ ẩm", "text", 110]] : []), ["ghi_chu", "Ghi chú", "text", 220]].filter(Boolean),

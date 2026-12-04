@@ -139,7 +139,7 @@ export default function ChuyenForm({ v, onClose, onSaved }) {
           <Input className="num" inputMode="decimal" value={f.vi_tri} disabled={!f.ben_ma} onChange={(e) => datViTri(e.target.value)} placeholder="VD 230" /></Field>}
 
         <div className="col-span-2 grid gap-1.5 sm:col-span-4">
-          <div className="grid grid-cols-[minmax(0,1fr)_150px_110px_28px] gap-2 text-xs font-medium text-muted-foreground"><span>Tên hàng</span><span>Loại hàng (nhóm hàng)</span><span className="text-right">Khối lượng (t)</span><span /></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_150px_110px_28px] gap-2 text-xs font-medium text-muted-foreground"><span>Tên hàng</span><span>Nhóm hàng</span><span className="text-right">Khối lượng (t)</span><span /></div>
           {f.hang.map((h, i) => (
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_150px_110px_28px] items-center gap-2">
               <ChonGo value={h.ten} onChange={(ten) => setHang(i, { ...h, ten, ...(nhomCua(ten) ? { loai: nhomCua(ten) } : {}) })} options={dsTenHang} placeholder="Gõ để gợi ý hàng trong danh mục / chuyến cũ" />
