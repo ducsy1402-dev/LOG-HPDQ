@@ -8,9 +8,10 @@
 
 alter table public.hang_hoa add column if not exists loai text;   -- Loại hàng (tầng giữa: Tên hàng → Loại hàng → Nhóm hàng)
 
-drop table if exists pg_temp._hh_chot;
-create temp table _hh_chot (loai_hang text, loai text, nhom text, don_vi text);
-insert into _hh_chot (loai_hang, loai, nhom, don_vi) values
+drop table if exists public._tam_hh_chot;
+create table public._tam_hh_chot (loai_hang text, loai text, nhom text, don_vi text);
+alter table public._tam_hh_chot enable row level security;
+insert into _tam_hh_chot (loai_hang, loai, nhom, don_vi) values
   ('Gang Thỏi', 'Gang thỏi', 'Gang thỏi', 'Tấn/m3'),
   ('Hot Briquetted Iron (HBI)', 'HBI', 'HBI', 'Tấn/m3'),
   ('Quắc zít', 'Quặng quắc zít', 'Quặng quắc zít', 'Tấn/m3'),
@@ -133,12 +134,12 @@ update public.hang_hoa h
    set loai = c.loai, nhom = c.nhom,
        don_vi = case when coalesce(h.loai_hh, 'roi') = 'thanh_pham' then h.don_vi else coalesce(c.don_vi, h.don_vi) end,
        updated_at = now()
-  from _hh_chot c
+  from _tam_hh_chot c
  where lower(btrim(h.loai_hang)) = lower(btrim(c.loai_hang));
 
 insert into public.hang_hoa (loai_hang, loai_hh, nhom, loai, don_vi)
 select c.loai_hang, 'roi', c.nhom, c.loai, c.don_vi
-  from _hh_chot c
+  from _tam_hh_chot c
  where not exists (select 1 from public.hang_hoa h where lower(btrim(h.loai_hang)) = lower(btrim(c.loai_hang)));
 
-drop table if exists pg_temp._hh_chot;
+drop table if exists public._tam_hh_chot;

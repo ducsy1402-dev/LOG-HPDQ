@@ -3,6 +3,7 @@
 --   2) Tên hàng cũ (không có trong bảng chốt, Loại hàng còn trống): tên nào ĐANG DÙNG ở chuyến tàu (ten_hang, hang_ds) hoặc sổ kho / kế hoạch kho / hàng đang chứa của bãi / phân loại tồn / kế hoạch sản xuất
 --      thì GIỮ và gán Loại hàng (bảng gán bên dưới theo tên + nhóm cũ, Nhóm hàng đổi theo nhóm của loại đó trong bảng chốt); tên còn lại XÓA. Các dòng bị xóa được chép sang bảng hang_hoa_sao_luu_31 trước khi xóa.
 --   3) Loại "Xỉ tổng hợp" và loại "Quặng hồi tái sử dụng" chỉ thuộc nhóm "Khác" (trước đó mỗi loại nằm ở hai nhóm).
+-- Các bảng trung gian _tam_hh_* là bảng thường (SQL Editor chạy mỗi lệnh trên một kết nối khác nên bảng tạm bị mất); đã khóa quyền truy cập, dọn bằng lệnh ở cuối file.
 -- Kết quả cuối (một bảng): các tên được GIỮ kèm Loại hàng / Nhóm hàng đã gán, và các tên đang dùng nhưng CHƯA có trong danh mục (không tự thêm; anh thêm ở Danh mục › Hàng hóa nếu cần).
 
 do $$
@@ -21,12 +22,14 @@ end $$;
 update public.hang_hoa set nhom = 'Khác', updated_at = now() where loai in ('Xỉ tổng hợp', 'Quặng hồi tái sử dụng') and nhom is distinct from 'Khác';
 
 -- tên cũ hiện chưa có Loại hàng (ứng viên giữ / xóa)
-drop table if exists pg_temp._hh_cu;
-create temp table _hh_cu as select lower(btrim(loai_hang)) as ten from public.hang_hoa where loai is null;
+drop table if exists public._tam_hh_cu;
+create table public._tam_hh_cu as select lower(btrim(loai_hang)) as ten from public.hang_hoa where loai is null;
+alter table public._tam_hh_cu enable row level security;
 
 -- tên hàng ĐANG DÙNG
-drop table if exists pg_temp._hh_dung;
-create temp table _hh_dung (ten text);
+drop table if exists public._tam_hh_dung;
+create table public._tam_hh_dung (ten text);
+alter table public._tam_hh_dung enable row level security;
 do $$
 declare t record;
 begin
@@ -34,18 +37,19 @@ begin
                                  ('kh_tong_hop', 'hang'), ('kh_phan_xe', 'hang'), ('kh_phan_kho', 'hang'), ('voyages', 'ten_hang')) as v(b, c) loop
     if to_regclass('public.' || t.b) is not null
        and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = t.b and column_name = t.c) then
-      execute format('insert into _hh_dung select distinct lower(btrim(%I)) from public.%I where %I is not null', t.c, t.b, t.c);
+      execute format('insert into _tam_hh_dung select distinct lower(btrim(%I)) from public.%I where %I is not null', t.c, t.b, t.c);
     end if;
   end loop;
   if to_regclass('public.voyages') is not null then
-    insert into _hh_dung select distinct lower(btrim(e->>'ten_hang')) from public.voyages v, jsonb_array_elements(coalesce(v.hang_ds, '[]'::jsonb)) e where e->>'ten_hang' is not null;
+    insert into _tam_hh_dung select distinct lower(btrim(e->>'ten_hang')) from public.voyages v, jsonb_array_elements(coalesce(v.hang_ds, '[]'::jsonb)) e where e->>'ten_hang' is not null;
   end if;
 end $$;
 
 -- bảng gán Loại hàng / Nhóm hàng cho tên cũ
-drop table if exists pg_temp._hh_gan;
-create temp table _hh_gan (ten text, loai text, nhom text);
-insert into _hh_gan (ten, loai, nhom) values
+drop table if exists public._tam_hh_gan;
+create table public._tam_hh_gan (ten text, loai text, nhom text);
+alter table public._tam_hh_gan enable row level security;
+insert into _tam_hh_gan (ten, loai, nhom) values
   ('Phế', 'Phế liệu', 'Phế liệu'),
   ('Quặng tinh Sino iron (Ma)', 'Quặng tinh', 'Quặng'),
   ('Quặng He Kumba fines', 'Quặng cám', 'Quặng'),
@@ -258,23 +262,23 @@ insert into _hh_gan (ten, loai, nhom) values
 -- gán cho các tên cũ ĐANG DÙNG
 update public.hang_hoa h
    set loai = g.loai, nhom = g.nhom, updated_at = now()
-  from _hh_gan g
+  from _tam_hh_gan g
  where h.loai is null
    and lower(btrim(h.loai_hang)) = lower(btrim(g.ten))
-   and lower(btrim(h.loai_hang)) in (select ten from _hh_dung);
+   and lower(btrim(h.loai_hang)) in (select ten from _tam_hh_dung);
 
 -- sao lưu rồi xóa các tên cũ KHÔNG dùng
 create table if not exists public.hang_hoa_sao_luu_31 as select * from public.hang_hoa where false;
 alter table public.hang_hoa_sao_luu_31 enable row level security; -- không có chính sách: chỉ quản trị (SQL Editor) xem được
 insert into public.hang_hoa_sao_luu_31
 select h.* from public.hang_hoa h
- where lower(btrim(h.loai_hang)) in (select ten from _hh_cu)
+ where lower(btrim(h.loai_hang)) in (select ten from _tam_hh_cu)
    and h.loai is null
-   and lower(btrim(h.loai_hang)) not in (select ten from _hh_dung);
+   and lower(btrim(h.loai_hang)) not in (select ten from _tam_hh_dung);
 delete from public.hang_hoa h
- where lower(btrim(h.loai_hang)) in (select ten from _hh_cu)
+ where lower(btrim(h.loai_hang)) in (select ten from _tam_hh_cu)
    and h.loai is null
-   and lower(btrim(h.loai_hang)) not in (select ten from _hh_dung);
+   and lower(btrim(h.loai_hang)) not in (select ten from _tam_hh_dung);
 
 -- (1) hàng kiện: thép thành phẩm, phôi tấm, phôi vuông, hàng bao
 update public.hang_hoa set loai_hh = 'thanh_pham', updated_at = now()
@@ -283,9 +287,11 @@ update public.hang_hoa set loai_hh = 'thanh_pham', updated_at = now()
 -- kết quả
 select 'Giữ lại (đang dùng), đã gán loại' as thong_tin, h.loai_hang as ten_hang, h.loai as loai_hang, h.nhom as nhom_hang, h.loai_hh
   from public.hang_hoa h
- where lower(btrim(h.loai_hang)) in (select ten from _hh_cu)
+ where lower(btrim(h.loai_hang)) in (select ten from _tam_hh_cu)
 union all
 select 'Đang dùng nhưng CHƯA có trong danh mục', d.ten, null, null, null
-  from _hh_dung d
+  from _tam_hh_dung d
  where d.ten <> '' and not exists (select 1 from public.hang_hoa h where lower(btrim(h.loai_hang)) = d.ten)
  order by 1, 2;
+
+-- Sau khi xem kết quả, có thể dọn các bảng trung gian (chạy riêng): drop table if exists public._tam_hh_cu, public._tam_hh_dung, public._tam_hh_gan;
