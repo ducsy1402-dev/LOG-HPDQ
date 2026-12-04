@@ -7,7 +7,7 @@ import { chuyenDaRoi } from "@/lib/linetime";
 import { dongHang } from "@/lib/sanLuong";
 import { cangCuaChuyen, KHONG_CANG } from "@/lib/cangTrucThuoc";
 import { useNhomHang } from "../cang/useNhomHang";
-import { NHOM, tenDonVi, tuDb } from "@/lib/sanLuongTT";
+import { NHOM, tenDonVi } from "@/lib/sanLuongTT";
 import { tongTheoNhom, chuoiKy } from "@/lib/bieuDoSanLuong";
 import { MAU } from "./khung";
 import { Khung, ChuaCo, Chon, nghin } from "./khungBD";
@@ -110,22 +110,15 @@ const bo = (gt, dat, nhom) => <Chon gt={gt} dat={dat} ds={[["", "Tổng"], ...NH
 // cang / vt: dữ liệu đã tải (mục tiêu + thực tế); tdC, tdV: tienDoSanLuong (dòng tóm tắt)
 export default function BieuDoSanLuongTQ({ kyInfo, cang, vt, tdC, tdV }) {
   const [hCoCau, setHCoCau] = useState(""), [hDV, setHDV] = useState(""), [hLoai, setHLoai] = useState("nhap"), [hDoi, setHDoi] = useState(""), [dvDoi, setDvDoi] = useState("");
-  // Các biểu đồ vận tải dùng chung bộ lọc LOẠI HÀNG (cột Loại hàng của Kế hoạch vận tải, anh Sỹ 05/12/2026); Tiến độ vận tải chọn thống kê theo loại xe hoặc loại hàng
-  const [loaiVT, setLoaiVT] = useState(""), [theoVT, setTheoVT] = useState("xe");
-  const dsLoaiVT = useMemo(() => [...new Set([...(vt?.mucTieu || []), ...(vt?.mucTieuKy || []), ...(vt?.thucTe || [])].map((r) => String(tuDb("van_tai", r).hang || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")), [vt]);
-  const locHang = (x) => !loaiVT || plain(x.hang) === plain(loaiVT);
-  const chonLoaiVT = <NativeSelect className="h-6 w-32 text-[0.6875rem]" value={dsLoaiVT.includes(loaiVT) ? loaiVT : ""} onChange={(e) => setLoaiVT(e.target.value)} placeholder="Mọi loại hàng" options={dsLoaiVT} aria-label="Lọc theo loại hàng" />;
   const coCauCang = useMemo(() => [...tongTheoNhom(kyInfo, cang, "cang", (x) => x.loai, (x) => !hCoCau || x.huong === hCoCau)].map(([k, v]) => ({ name: k, value: r2(v.tt) })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value), [kyInfo, cang, hCoCau]);
-  const coCauDV = useMemo(() => [...tongTheoNhom(kyInfo, vt, "van_tai", (x) => x.donVi, (x) => (!hDV || x.huong === hDV) && locHang(x))].map(([k, v]) => ({ name: tenDonVi(k), value: r2(v.tt) })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value), [kyInfo, vt, hDV, loaiVT]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coCauDV = useMemo(() => [...tongTheoNhom(kyInfo, vt, "van_tai", (x) => x.donVi, (x) => !hDV || x.huong === hDV)].map(([k, v]) => ({ name: tenDonVi(k), value: r2(v.tt) })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value), [kyInfo, vt, hDV]);
   // Tiến độ nhập / xuất cảng: chỉ xem MỘT hướng (không có "Tổng"), trục dọc chỉ ghi loại hàng
   const theoLoai = useMemo(() => [...tongTheoNhom(kyInfo, cang, "cang", (x) => x.loai, (x) => x.huong === hLoai)].map(([k, v]) => ({ ...v, ten: k || "(chưa ghi)" })).sort((a, b) => a.ten.localeCompare(b.ten, "vi")), [kyInfo, cang, hLoai]);
   const lonDV = (x) => !dvDoi || (dvDoi === "hoa_phat" ? x.donVi === "hoa_phat" : x.donVi !== "hoa_phat"); // Thuê ngoài gồm cả số cũ theo từng nhà thầu (nt:<tên>)
-  const theoDoi = useMemo(() => [...tongTheoNhom(kyInfo, vt, "van_tai", theoVT === "hang" ? (x) => x.hang : (x) => x.loai, (x) => (!hDoi || x.huong === hDoi) && lonDV(x) && locHang(x))].map(([k, v]) => ({ ...v, ten: k || (theoVT === "hang" ? "(mọi hàng)" : "(chưa ghi)") })).sort((a, b) => b.tt - a.tt), [kyInfo, vt, hDoi, dvDoi, loaiVT, theoVT]); // eslint-disable-line react-hooks/exhaustive-deps
-  const luyKe = (du, nhom, loc2 = () => true) => NHOM[nhom].huong.map(([h]) => [h, chuoiKy(kyInfo, du, nhom, { loc: (x) => x.huong === h && loc2(x) })]);
+  const theoDoi = useMemo(() => [...tongTheoNhom(kyInfo, vt, "van_tai", (x) => x.loai, (x) => (!hDoi || x.huong === hDoi) && lonDV(x))].map(([k, v]) => ({ ...v, ten: k || "(chưa ghi)" })).sort((a, b) => b.tt - a.tt), [kyInfo, vt, hDoi, dvDoi]); // eslint-disable-line react-hooks/exhaustive-deps
+  const luyKe = (du, nhom) => NHOM[nhom].huong.map(([h]) => [h, chuoiKy(kyInfo, du, nhom, { loc: (x) => x.huong === h })]);
   const csC = useMemo(() => luyKe(cang, "cang"), [kyInfo, cang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const csV = useMemo(() => luyKe(vt, "van_tai", locHang), [kyInfo, vt, loaiVT]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Tóm tắt (kế hoạch, thực tế, đạt) của các đường lũy kế khi đang lọc loại hàng
-  const tomTatVT = useMemo(() => { const mt = csV.reduce((a, [, c]) => a + c.tongMt, 0), tt = csV.reduce((a, [, c]) => a + c.tongTt, 0); return { mt, tt, dat: mt ? tt / mt : 0 }; }, [csV]);
+  const csV = useMemo(() => luyKe(vt, "van_tai"), [kyInfo, vt]); // eslint-disable-line react-hooks/exhaustive-deps
   const tieuDe = (td) => (td ? `${nghin(td.tt)} / ${nghin(td.mt)} t · đạt ${td.mt ? pct(td.dat, 1) : "—"}${td.duBaoDat != null && !td.xong ? ` · dự báo ${pct(td.duBaoDat)}` : ""}` : "");
   return (
     <div className="grid gap-2.5">
@@ -133,7 +126,7 @@ export default function BieuDoSanLuongTQ({ kyInfo, cang, vt, tdC, tdV }) {
       <Khung cao={CAO} ten="Cơ cấu sản lượng qua Cảng" phu={`${kyInfo.nhan} · theo nhóm hàng`} bo={bo(hCoCau, setHCoCau, "cang")}>
         {coCauCang.length ? <BanhVong ds={coCauCang} /> : <ChuaCo>Chưa có sản lượng thực tế trong kỳ.</ChuaCo>}
       </Khung>
-      <Khung cao={CAO} ten="Cơ cấu sản lượng vận tải" phu="Theo đơn vị" bo={<>{chonLoaiVT}{bo(hDV, setHDV, "van_tai")}</>}>
+      <Khung cao={CAO} ten="Cơ cấu sản lượng vận tải" phu="Theo đơn vị" bo={bo(hDV, setHDV, "van_tai")}>
         {coCauDV.length ? <BanhVong ds={coCauDV} /> : <ChuaCo>Chưa có sản lượng vận tải trong kỳ.</ChuaCo>}
       </Khung>
       <CoCauTheoCang kyInfo={kyInfo} cao={CAO} />
@@ -144,16 +137,16 @@ export default function BieuDoSanLuongTQ({ kyInfo, cang, vt, tdC, tdV }) {
         <div className="mb-1 text-[0.6875rem] text-muted-foreground">{tieuDe(tdC)}</div>
         <EChart height={280} option={optLuyKe(csC)} />
       </Khung>
-      <Khung cao={CAO} ten="Lũy kế sản lượng vận tải" phu={`${kyInfo.nhan} · thực tế – kế hoạch`} bo={chonLoaiVT}>
-        <div className="mb-1 text-[0.6875rem] text-muted-foreground">{loaiVT ? tieuDe(tomTatVT) : tieuDe(tdV)}</div>
+      <Khung cao={CAO} ten="Lũy kế sản lượng vận tải" phu={`${kyInfo.nhan} · thực tế – kế hoạch`}>
+        <div className="mb-1 text-[0.6875rem] text-muted-foreground">{tieuDe(tdV)}</div>
         <EChart height={280} option={optLuyKe(csV)} />
       </Khung>
 
       <Khung cao={CAO} ten="Tiến độ Nhập/Xuất Cảng" phu={`${kyInfo.nhan} · kế hoạch – thực tế theo nhóm hàng`} bo={<Chon gt={hLoai} dat={setHLoai} ds={NHOM.cang.huong} />}>
         {theoLoai.length ? <EChart height={chieuCao(theoLoai.length)} option={optNhom(theoLoai)} /> : <ChuaCo>Chưa có kế hoạch hay số thực tế.</ChuaCo>}
       </Khung>
-      <Khung cao={CAO} ten="Tiến độ vận tải" phu={`${kyInfo.nhan} · kế hoạch – thực tế theo ${theoVT === "hang" ? "loại hàng" : "đội xe"}`}
-        bo={<><Chon gt={theoVT} dat={setTheoVT} ds={[["xe", "Loại xe"], ["hang", "Loại hàng"]]} />{chonLoaiVT}<Chon gt={hDoi} dat={setHDoi} ds={[["", "Tổng"], ...NHOM.van_tai.huong]} />
+      <Khung cao={CAO} ten="Tiến độ vận tải" phu={`${kyInfo.nhan} · kế hoạch – thực tế theo đội xe`}
+        bo={<><Chon gt={hDoi} dat={setHDoi} ds={[["", "Tổng"], ...NHOM.van_tai.huong]} />
           <NativeSelect className="h-6 w-32 text-[0.6875rem]" value={dvDoi} onChange={(e) => setDvDoi(e.target.value)} placeholder="Mọi đơn vị" options={[["hoa_phat", "Hòa Phát"], ["nha_thau", "Thuê ngoài"]]} aria-label="Lọc theo đơn vị" /></>}>
         {theoDoi.length ? <EChart height={chieuCao(theoDoi.length)} option={optNhom(theoDoi)} /> : <ChuaCo>Chưa có kế hoạch hay số thực tế vận tải.</ChuaCo>}
       </Khung>
