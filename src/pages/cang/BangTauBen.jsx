@@ -17,7 +17,7 @@ export default function BangTauBen({ chiCoTau = false }) {
   return (
     <div className="scroll-x max-h-[620px]">
       <table className="tbl">
-        <thead><tr><th>Bến</th><th>Tàu</th><th>Loại hàng</th><th>Tên hàng</th><th className="num">KL (tấn)</th><th>ATB</th><th>ETD</th><th>Trạng thái</th><th className="min-w-[160px]">Tiến độ</th></tr></thead>
+        <thead><tr><th>Bến</th><th>Tàu</th><th>Nhóm hàng</th><th>Tên hàng</th><th className="num">KL (tấn)</th><th>ATB</th><th>ETD</th><th>Trạng thái</th><th className="min-w-[160px]">Tiến độ</th></tr></thead>
         <tbody>
           {dong.map(({ b, v, dau, n }) => {
             const cs = v && chiSo(v, D.stopsOf(v.id), D.now);

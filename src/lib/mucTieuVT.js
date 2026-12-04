@@ -5,7 +5,7 @@
 import { plain, docSo } from "./format";
 import { NGHIEP_VU, docNghiepVu } from "./sanLuongTT";
 
-export const COT_DAN_VT = [["hang", "Loại hàng"], ["huong", "Hướng"], ["nv", "Nghiệp vụ"], ["loai", "Loại xe"], ["dvt", "ĐVT"], ["tong", "Tổng"], ["hp", "Hòa Phát"], ["tn", "Thuê ngoài"], ["ghi_chu", "Ghi chú"]];
+export const COT_DAN_VT = [["hang", "Nhóm hàng"], ["huong", "Hướng"], ["nv", "Nghiệp vụ"], ["loai", "Loại xe"], ["dvt", "ĐVT"], ["tong", "Tổng"], ["hp", "Hòa Phát"], ["tn", "Thuê ngoài"], ["ghi_chu", "Ghi chú"]];
 export const MAU_DAN_VT = COT_DAN_VT.map(([, t]) => t).join("\t");
 const TEN_COT = {
   hang: ["loai hang", "hang", "nhom hang", "hang hoa", "ten hang"],

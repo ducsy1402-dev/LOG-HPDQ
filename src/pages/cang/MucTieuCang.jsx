@@ -163,7 +163,7 @@ export default function MucTieuCang() {
   // Biểu đồ Kế hoạch xuất hàng HRC luôn vẽ theo NGÀY (trục hoành là ngày) dù kỳ là Tháng / Quý / Năm (anh Sỹ 21/11/2026)
   const kyNgay = useMemo(() => ({ ...kyInfo, buoc: "ngay" }), [kyInfo]);
   const cX = useMemo(() => (sanSang ? chuoi("xuat", nhomHRC, kyNgay, true) : null), [sanSang, du, khMap, kyNgay, nhomHRC]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Tiến độ theo loại hàng của hướng chọn: thực tế so mục tiêu của kỳ
+  // Tiến độ theo nhóm hàng của hướng chọn: thực tế so mục tiêu của kỳ
   const loai = useMemo(() => {
     if (!sanSang) return [];
     const m = tongTheoNhom(kyInfo, du, "cang", (x) => x.loai, (x) => x.huong === hL);
@@ -223,10 +223,10 @@ export default function MucTieuCang() {
               <div className="mt-1 grid gap-0.5 text-[0.6875rem] text-muted-foreground"><span>Nhập: <b className="text-foreground">{tomTat("nhap")}</b> · KH: {cs.nhap.nguon}</span><span>Xuất: <b className="text-foreground">{tomTat("xuat")}</b> · KH: {cs.xuat.nguon}</span></div></> : dangTai}
           </Khung>
           <Khung cao={CAO} ten="Sản lượng kế hoạch / thực tế" phu={`${kyInfo.nhan} · theo ${kyInfo.buoc === "ngay" ? "ngày" : kyInfo.buoc === "tuan" ? "tuần" : "tháng"}`}
-            bo={<><NativeSelect className="h-6 w-32 text-[0.6875rem]" value={dsNhom.includes(nhomD) ? nhomD : ""} onChange={(e) => setNhomD(e.target.value)} placeholder="Mọi loại hàng" options={dsNhom} aria-label="Lọc theo loại hàng" /><Chon gt={hD} dat={setHD} ds={HUONG} /></>}>
+            bo={<><NativeSelect className="h-6 w-32 text-[0.6875rem]" value={dsNhom.includes(nhomD) ? nhomD : ""} onChange={(e) => setNhomD(e.target.value)} placeholder="Mọi nhóm hàng" options={dsNhom} aria-label="Lọc theo nhóm hàng" /><Chon gt={hD} dat={setHD} ds={HUONG} /></>}>
             {op2 ? <><EChart height={CAO - 90} option={op2} /><div className="mt-1 text-[0.6875rem] text-muted-foreground">Thực tế {so(c2.tongTt, 0)} t · KH: {c2.nguon}</div></> : dangTai}
           </Khung>
-          <Khung cao={CAO} ten="Tiến độ theo loại hàng" phu={`${kyInfo.nhan} · thực tế so mục tiêu`} bo={<Chon gt={hL} dat={setHL} ds={HUONG} />}>
+          <Khung cao={CAO} ten="Tiến độ theo nhóm hàng" phu={`${kyInfo.nhan} · thực tế so mục tiêu`} bo={<Chon gt={hL} dat={setHL} ds={HUONG} />}>
             {loai.length ? <EChart height={Math.max(CAO - 70, 40 + loai.length * 30)} option={op3} /> : <div className="flex flex-1 items-center justify-center text-center text-xs text-muted-foreground">{!sanSang ? "Đang tải…" : "Chưa có mục tiêu hay số thực tế. Bấm Đặt mục tiêu."}</div>}
           </Khung>
         </div>)}

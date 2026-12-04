@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 import SanLuongTab from "./SanLuongTab";
 import SanXuatKeHoach from "../kehoach/SanXuatKeHoach";
 
-// Hộp Đặt mục tiêu có BỐN mục (anh Sỹ 20/11/2026), theo thứ tự: Kế hoạch nhập Cảng · Kế hoạch xuất Cảng (mục tiêu cảng theo loại hàng, hai hướng của bảng cũ) · Kế hoạch sản xuất (bảng Tên hàng · Tổng, trước là tab của Kế hoạch tổng hợp › Kế hoạch dài hạn) · Kế hoạch vận tải (= bảng Mục tiêu vận tải, trước nằm ở Thiết bị cơ giới › Kế hoạch dài hạn).
+// Hộp Đặt mục tiêu có BỐN mục (anh Sỹ 20/11/2026), theo thứ tự: Kế hoạch nhập Cảng · Kế hoạch xuất Cảng (mục tiêu cảng theo nhóm hàng, hai hướng của bảng cũ) · Kế hoạch sản xuất (bảng Tên hàng · Tổng, trước là tab của Kế hoạch tổng hợp › Kế hoạch dài hạn) · Kế hoạch vận tải (= bảng Mục tiêu vận tải, trước nằm ở Thiết bị cơ giới › Kế hoạch dài hạn).
 // Sản lượng thực tế có hai mục: Cảng nhập / xuất và Vận tải (bảng thực tế vận tải cũng chuyển từ Thiết bị cơ giới sang).
 // Hai hộp của trang Mục tiêu sản lượng › Khai thác cảng, dùng lại các bảng cũ (SanLuongTab) nhưng mỗi hộp chỉ một bảng:
-//   Đặt mục tiêu: mục tiêu sản lượng nhập / xuất theo loại hàng, theo THÁNG / QUÝ / NĂM (quản lý trở lên sửa; quý / năm nhập riêng, SQL 10);
+//   Đặt mục tiêu: mục tiêu sản lượng nhập / xuất theo nhóm hàng, theo THÁNG / QUÝ / NĂM (quản lý trở lên sửa; quý / năm nhập riêng, SQL 10);
 //   Sản lượng thực tế: nhập sản lượng nhập / xuất thực tế theo ngày, mỗi ngày một dòng (nhập liệu trở lên).
 const luu = (k, v) => { try { localStorage.setItem(k, v); } catch { /* bỏ qua */ } };
 const doc = (k, mac) => { try { return localStorage.getItem(k) || mac; } catch { return mac; } };
@@ -33,7 +33,7 @@ export function HopDatMucTieu({ thang0, onClose, onLuu }) {
   const phanBo = (huongVT) => { setLocDau(huongVT); setLanVT((n) => n + 1); setMuc("van_tai"); }; // sau khi phân bổ vận tải: chuyển sang mục Kế hoạch vận tải (tab Phục vụ cảng / Phục vụ sản xuất)
   const [muc, setMuc] = useState("nhap"); // nhap | xuat | van_tai | san_xuat; các bảng mục tiêu luôn được dựng sẵn, chỉ ẩn / hiện, để chuyển mục không mất số đang gõ
   return (
-    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Kế hoạch dài hạn" description="Kế hoạch nhập Cảng, kế hoạch xuất Cảng (theo loại hàng), kế hoạch sản xuất và kế hoạch vận tải (loại xe, Hòa Phát / Thuê ngoài) của tháng, quý hoặc năm. Chỉ Quản lý / Quản trị đặt mục tiêu.">
+    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Kế hoạch dài hạn" description="Kế hoạch nhập Cảng, kế hoạch xuất Cảng (theo nhóm hàng), kế hoạch sản xuất và kế hoạch vận tải (loại xe, Hòa Phát / Thuê ngoài) của tháng, quý hoặc năm. Chỉ Quản lý / Quản trị đặt mục tiêu.">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <MucTab muc={muc} setMuc={setMuc} ds={[["nhap", "Kế hoạch nhập Cảng"], ["xuat", "Kế hoạch xuất Cảng"], ["san_xuat", "Kế hoạch sản xuất"], ["van_tai", "Kế hoạch vận tải"]]} />
         <div className="ml-auto flex flex-wrap items-center gap-2">

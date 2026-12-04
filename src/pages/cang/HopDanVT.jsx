@@ -56,7 +56,7 @@ export default function HopDanVT({ onApDung, onClose }) {
       ) : kq.loiCot ? <div className="flex gap-1.5 text-sm text-bad"><MucIcon muc="bad" className="mt-0.5" />{kq.loiCot}</div> : (
         <div className="scroll-x max-h-[50vh] rounded-md border">
           <table className="tbl text-xs">
-            <thead><tr><th>Kết quả</th><th>Loại hàng</th><th>Hướng</th><th>Nghiệp vụ</th><th>Loại xe</th><th>ĐVT</th><th className="num">Tổng</th><th className="num">Hòa Phát</th><th className="num">Thuê ngoài</th><th>Ghi chú</th></tr></thead>
+            <thead><tr><th>Kết quả</th><th>Nhóm hàng</th><th>Hướng</th><th>Nghiệp vụ</th><th>Loại xe</th><th>ĐVT</th><th className="num">Tổng</th><th className="num">Hòa Phát</th><th className="num">Thuê ngoài</th><th>Ghi chú</th></tr></thead>
             <tbody>{kq.ds.map((x, i) => (
               <tr key={i}>
                 <td className="min-w-[180px] align-top">

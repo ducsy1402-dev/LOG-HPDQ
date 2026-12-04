@@ -24,7 +24,7 @@ import { tenBen, noiHaiBen } from "./BangTauBen";
 //     màu thanh theo trạng thái tàu; mỗi ngày tàu ở bến là một ô hiện số tấn kế hoạch của tàu trong ngày đó.
 //   • Bấm một ô của tàu, hoặc ô Kế hoạch nhập / Kế hoạch xuất ở dưới cùng, thì hiện HỘP NHỎ liệt kê các tàu đang làm hàng ngày đó (ô Kế hoạch nhập / xuất: chỉ tàu hướng đó)
 //     với ô nhập số tấn cho từng tàu; gõ xong số tổng hiện ngay ra các ô bên ngoài (dòng Kế hoạch nhập / xuất cộng theo ngày).
-//   • Nhập liệu trở lên sửa được; bấm Lưu kế hoạch mới ghi. Lọc hướng / loại hàng áp cho cả dòng cộng; thực nhập / xuất lấy từ bảng Sản lượng thực tế.
+//   • Nhập liệu trở lên sửa được; bấm Lưu kế hoạch mới ghi. Lọc hướng / nhóm hàng áp cho cả dòng cộng; thực nhập / xuất lấy từ bảng Sản lượng thực tế.
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const fmt = (n) => (n ? soGon(n) : "");
 const gio = (t) => (t ? new Date(t).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
@@ -264,7 +264,7 @@ export default function HopKeHoachNgay({ thang0, onClose, onLuu, nhung, tiepTheo
     setPop({ ngay: n, huong: "xuat", vid: v.id });
   };
 
-  // Lọc theo loại hàng: bên (nhập / xuất) không có tàu nào ứng với loại hàng đó thì ẩn dòng cộng của bên đó (anh Sỹ 17/11/2026)
+  // Lọc theo nhóm hàng: bên (nhập / xuất) không có tàu nào ứng với loại hàng đó thì ẩn dòng cộng của bên đó (anh Sỹ 17/11/2026)
   const coTauBen = (h) => loc2.some((x) => hDua(x.v) === h);
   const dongTong = [["nhap", "Kế hoạch nhập", "Thực nhập"], ["xuat", "Kế hoạch xuất", "Thực xuất"]].filter(([h]) => (!loc.huong || loc.huong === h) && (!loc.nhom || coTauBen(h)));
   const W = hien.length * CW;
@@ -348,7 +348,7 @@ export default function HopKeHoachNgay({ thang0, onClose, onLuu, nhung, tiepTheo
           <div className="flex flex-wrap items-center gap-2">
             <NativeSelect className="h-7 w-44 text-xs" value={thang} onChange={(e) => { if (kDirty.length && !confirm("Có số chưa lưu. Bỏ thay đổi để chuyển tháng?")) return; setThang(e.target.value); }} aria-label="Tháng"
               options={Array.from({ length: 13 }, (_, i) => congThang(thangCua(D.now), i - 6)).map((x) => [x, tenThang(x) + (x === thangCua(D.now) ? " (này)" : "")])} />
-            <NativeSelect className="h-7 w-40 text-xs" value={loc.nhom} onChange={(e) => { setPop(null); setLoc({ ...loc, nhom: e.target.value }); }} placeholder="Tất cả loại hàng" options={dsNhom} aria-label="Lọc theo loại hàng" />
+            <NativeSelect className="h-7 w-40 text-xs" value={loc.nhom} onChange={(e) => { setPop(null); setLoc({ ...loc, nhom: e.target.value }); }} placeholder="Tất cả nhóm hàng" options={dsNhom} aria-label="Lọc theo nhóm hàng" />
             <NativeSelect className="h-7 w-32 text-xs" value={loc.huong} onChange={(e) => { setPop(null); const h = e.target.value; setLoc({ huong: h, nhom: loc.nhom && nhomCuaHuong(h).some((n) => plain(n) === plain(loc.nhom)) ? loc.nhom : "" }); }} placeholder="Nhập + xuất" options={[["nhap", "Hàng nhập"], ["xuat", "Hàng xuất"]]} aria-label="Lọc theo hướng" />
             <Button size="xs" variant={gon ? "secondary" : "outline"} className={cn(gon && "text-primary")} aria-pressed={gon} title="Thanh tàu thấp, xem được nhiều tàu hơn"
               onClick={() => { setPop(null); setGon(!gon); try { localStorage.setItem("lg-khn-gon", gon ? "0" : "1"); } catch { /* bỏ qua */ } }}><Rows4 />Gọn</Button>

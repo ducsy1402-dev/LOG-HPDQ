@@ -39,7 +39,7 @@ export default function BangMucTieuVT({ ds, dong, th, dangSua, batSua, kyMode, t
     <div className="rounded-md border">
       <div className="scroll-x tfoot-cd cao-bang">
         <table className="tbl text-xs">
-          <thead><tr><th>Loại hàng</th><th>Hướng</th><th>Nghiệp vụ</th><th>Loại xe</th><th>ĐVT</th><th className="num">Hòa Phát</th><th className="num">Thuê ngoài</th>
+          <thead><tr><th>Nhóm hàng</th><th>Hướng</th><th>Nghiệp vụ</th><th>Loại xe</th><th>ĐVT</th><th className="num">Hòa Phát</th><th className="num">Thuê ngoài</th>
             {kyMode && <th className="num">Σ các tháng</th>}<th className="num">Thực hiện</th><th className="num">Đạt</th><th>Ghi chú</th>{sua && <th className="w-16" />}</tr></thead>
           <tbody>
             {ds.map((o) => {
@@ -67,7 +67,7 @@ export default function BangMucTieuVT({ ds, dong, th, dangSua, batSua, kyMode, t
       </div>
       {sua && (
         <div className="flex flex-wrap items-center gap-2 border-t p-2">
-          <ChonGo className="min-w-[170px] flex-1" value={them.hang || ""} onChange={(x) => setThem({ ...them, hang: x })} options={goiYHang} placeholder="Loại hàng (để trống = mọi hàng)" />
+          <ChonGo className="min-w-[170px] flex-1" value={them.hang || ""} onChange={(x) => setThem({ ...them, hang: x })} options={goiYHang} placeholder="Nhóm hàng (để trống = mọi hàng)" />
           <NativeSelect className="h-9 w-56" value={them.huong || c.huong[0][0]} onChange={(e) => setThem({ ...them, huong: e.target.value })} options={c.huong.map(([h, t]) => [h, `${HUONG_NGAN[h]} · ${t}`])} aria-label="Hướng" />
           <NativeSelect className="h-9 w-44" value={them.nv || ""} onChange={(e) => setThem({ ...them, nv: e.target.value })} placeholder="Nghiệp vụ (tùy chọn)" options={NGHIEP_VU} aria-label="Nghiệp vụ" />
           <ChonGo className="min-w-[150px] flex-1" value={them.loai || ""} onChange={(x) => setThem({ ...them, loai: x })} options={goiY} placeholder="Loại xe (chọn hoặc gõ)" />

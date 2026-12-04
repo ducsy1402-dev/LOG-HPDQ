@@ -12,7 +12,7 @@ export const tenDonVi = (k) => (k === "hoa_phat" ? "Hòa Phát" : k === "nha_tha
 export const dsDonVi = () => DON_VI.map(([k, ten]) => [k, ten]);
 export const NHOM = {
   cang: {
-    ten: "Mục tiêu khai thác cảng", huong: [["nhap", "Hàng nhập"], ["xuat", "Hàng xuất"]], nhanLoai: "Loại hàng", coDonVi: false, coLoaiHang: false,
+    ten: "Mục tiêu khai thác cảng", huong: [["nhap", "Hàng nhập"], ["xuat", "Hàng xuất"]], nhanLoai: "Nhóm hàng", coDonVi: false, coLoaiHang: false,
     bangMT: "muc_tieu_san_luong", bangTT: "san_luong_cang", cotLoai: "loai_hang",
   },
   van_tai: {

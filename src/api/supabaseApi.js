@@ -155,7 +155,9 @@ export function makeSupabaseApi() {
         sb.from(c.bangTT).select("*").gte("ngay", thang + "-01").lt("ngay", congThang(thang, 1) + "-01").order("ngay").range(0, 9999),
       ]);
       if (mt.error || tt.error) return null;
-      return { mucTieu: mt.data, thucTe: tt.data };
+      // coTenHang: bảng thực tế đã có cột ten_hang (SQL 32) -> web lưu thêm tên hàng gốc khi dán nhanh
+      const coTenHang = tt.data.length ? "ten_hang" in tt.data[0] : !(await sb.from(c.bangTT).select("ten_hang").limit(1)).error;
+      return { mucTieu: mt.data, thucTe: tt.data, coTenHang };
     },
     // rows: [{ thang, huong, loai, donVi, tan, ghi_chu }]; tan = null thì xóa dòng đó
     async saveMucTieuNhom(nhom, rows) {
@@ -176,12 +178,14 @@ export function makeSupabaseApi() {
       await song([...rows.filter((x) => x.tan == null).map((r) => async () => ok(await sb.from("muc_tieu_ky").delete().eq("nhom", nhom).eq("ky", r.thang).eq("huong", r.huong).eq("loai", r.loai).eq("don_vi", r.donVi || "").eq("loai_hang", r.hang || "").eq("nghiep_vu", r.nv || ""))),
         ghi.length && (async () => ok(await sb.from("muc_tieu_ky").upsert(ghi, { onConflict: "nhom,ky,huong,loai,don_vi,loai_hang,nghiep_vu" })))]);
     },
-    // rows: [{ ngay, ca, huong, loai, donVi, tan }]; tan = null thì xóa số của ô đó
+    // rows: [{ ngay, ca, huong, loai, donVi, tan, tenHang? }]; tan = null thì xóa dòng đó. Có trường tenHang (SQL 32) thì khóa dòng gồm cả tên hàng gốc ("" = ghi chung cả nhóm)
     async saveThucTe(nhom, rows) {
-      const c = NHOM[nhom], lien = (q, r) => (nhom === "van_tai" ? q.eq("loai_xe", r.loai).eq("don_vi", r.donVi).eq("loai_hang", r.hang || "") : q.eq("loai_hang", r.loai));
-      const ghi = rows.filter((x) => x.tan != null).map((r) => ({ ngay: r.ngay, ca: r.ca, huong: r.huong, ...(nhom === "van_tai" ? { loai_xe: r.loai, don_vi: r.donVi, loai_hang: r.hang || "" } : { loai_hang: r.loai }), tan: r.tan, updated_at: now() }));
+      const c = NHOM[nhom], coTH = rows.some((r) => "tenHang" in r);
+      const lien = (q, r) => { const x = nhom === "van_tai" ? q.eq("loai_xe", r.loai).eq("don_vi", r.donVi).eq("loai_hang", r.hang || "") : q.eq("loai_hang", r.loai); return coTH ? x.eq("ten_hang", r.tenHang || "") : x; };
+      const ghi = rows.filter((x) => x.tan != null).map((r) => ({ ngay: r.ngay, ca: r.ca, huong: r.huong, ...(nhom === "van_tai" ? { loai_xe: r.loai, don_vi: r.donVi, loai_hang: r.hang || "" } : { loai_hang: r.loai }), ...(coTH ? { ten_hang: r.tenHang || "" } : {}), tan: r.tan, updated_at: now() }));
+      const khoa = (nhom === "van_tai" ? "ngay,ca,huong,loai_xe,don_vi,loai_hang" : "ngay,ca,huong,loai_hang") + (coTH ? ",ten_hang" : "");
       await song([...rows.filter((x) => x.tan == null).map((r) => async () => ok(await lien(sb.from(c.bangTT).delete().eq("ngay", r.ngay).eq("ca", r.ca).eq("huong", r.huong), r))),
-        ...chunk(ghi, 300).map((g) => async () => ok(await sb.from(c.bangTT).upsert(g, { onConflict: nhom === "van_tai" ? "ngay,ca,huong,loai_xe,don_vi,loai_hang" : "ngay,ca,huong,loai_hang" })))]);
+        ...chunk(ghi, 300).map((g) => async () => ok(await sb.from(c.bangTT).upsert(g, { onConflict: khoa })))]);
     },
     // Kế hoạch tổng hợp (SQL 22): xuất bán, sản xuất, nhập mua của một KỲ (ky = '2026-11' | '2026-Q4' | '2026'). Trả { th, xe, kho }; null = chưa chạy SQL 22
     async docKeHoachTH(ky) {

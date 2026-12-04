@@ -14,7 +14,7 @@ import { Khung, ChuaCo, Chon, nghin } from "./khungBD";
 
 // Mảng Sản lượng của Tổng quan (anh Sỹ chốt 11/2026, đổi tên và bố cục 22/11/2026): 7 biểu đồ, mỗi biểu đồ một khung CỐ ĐỊNH chiều cao (CAO), dài thì cuộn trong khung:
 //   Hàng cơ cấu: Cơ cấu sản lượng qua Cảng (loại hàng) · Cơ cấu sản lượng vận tải (theo đơn vị) · Cơ cấu sản lượng theo đơn vị Cảng (cảng trực thuộc)
-//   Tiến độ Nhập/Xuất Cảng (xem từng hướng, theo loại hàng) · Tiến độ vận tải (theo đội xe, lọc hướng và đơn vị) · Lũy kế sản lượng qua Cảng · Lũy kế sản lượng vận tải
+//   Tiến độ Nhập/Xuất Cảng (xem từng hướng, theo nhóm hàng) · Tiến độ vận tải (theo đội xe, lọc hướng và đơn vị) · Lũy kế sản lượng qua Cảng · Lũy kế sản lượng vận tải
 //   Cơ cấu theo đơn vị Cảng tính từ KL các chuyến tàu đã rời bến trong kỳ, cảng = cột "Cảng trực thuộc" của bến chuyến cập (Danh mục › Cầu bến › Danh sách bến).
 export const CAO = 350;
 const base = { grid: { left: 4, right: 10, top: 30, bottom: 0, containLabel: true }, legend: { top: 0, itemWidth: 12, itemHeight: 6, icon: "roundRect", textStyle: { fontSize: 10 } } };
@@ -97,7 +97,7 @@ export function CoCauTheoCang({ kyInfo, cao }) {
   const r = useTheoCang(kyInfo, h, loai);
   return (
     <Khung cao={cao} ten="Cơ cấu sản lượng theo đơn vị Cảng" phu={`${kyInfo.nhan} · KL các chuyến tàu đã rời bến`}
-      bo={<><NativeSelect className="h-6 w-36 text-[0.6875rem]" value={r?.dsLoai.includes(loai) ? loai : ""} onChange={(e) => setLoai(e.target.value)} placeholder="Mọi loại hàng" options={r?.dsLoai || []} aria-label="Lọc theo loại hàng" /><Chon gt={h} dat={setH} ds={[["", "Tổng"], ["nhap", "Nhập"], ["xuat", "Xuất"]]} /></>}>
+      bo={<><NativeSelect className="h-6 w-36 text-[0.6875rem]" value={r?.dsLoai.includes(loai) ? loai : ""} onChange={(e) => setLoai(e.target.value)} placeholder="Mọi nhóm hàng" options={r?.dsLoai || []} aria-label="Lọc theo nhóm hàng" /><Chon gt={h} dat={setH} ds={[["", "Tổng"], ["nhap", "Nhập"], ["xuat", "Xuất"]]} /></>}>
       {r == null ? CHUA_CO_CANG : r.ds.length ? <BanhVong ds={r.ds.map((o) => ({ name: o.ten, value: r2(o.tong) }))} cao={Math.max(150, cao - 120)} /> : <ChuaCo>Chưa có chuyến tàu nào đã rời bến trong kỳ{loai ? ` với loại hàng ${loai}` : ""}.</ChuaCo>}
       <div className="mt-1 text-[0.6875rem] leading-snug text-muted-foreground">Khối lượng lấy từ <b>khối lượng hàng của các chuyến tàu đã có ATD</b> (chưa ghi ATD mà đã qua ETD thì tính theo ETD), tính vào kỳ theo ngày rời bến; cảng theo bến tàu cập (Danh mục › Cầu bến). Tạm thời, vì chưa nhập khối lượng thực tế theo từng chuyến.</div>
     </Khung>
@@ -123,7 +123,7 @@ export default function BieuDoSanLuongTQ({ kyInfo, cang, vt, tdC, tdV }) {
   return (
     <div className="grid gap-2.5">
       <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))]">
-      <Khung cao={CAO} ten="Cơ cấu sản lượng qua Cảng" phu={`${kyInfo.nhan} · theo loại hàng`} bo={bo(hCoCau, setHCoCau, "cang")}>
+      <Khung cao={CAO} ten="Cơ cấu sản lượng qua Cảng" phu={`${kyInfo.nhan} · theo nhóm hàng`} bo={bo(hCoCau, setHCoCau, "cang")}>
         {coCauCang.length ? <BanhVong ds={coCauCang} /> : <ChuaCo>Chưa có sản lượng thực tế trong kỳ.</ChuaCo>}
       </Khung>
       <Khung cao={CAO} ten="Cơ cấu sản lượng vận tải" phu="Theo đơn vị" bo={bo(hDV, setHDV, "van_tai")}>
@@ -142,7 +142,7 @@ export default function BieuDoSanLuongTQ({ kyInfo, cang, vt, tdC, tdV }) {
         <EChart height={280} option={optLuyKe(csV)} />
       </Khung>
 
-      <Khung cao={CAO} ten="Tiến độ Nhập/Xuất Cảng" phu={`${kyInfo.nhan} · kế hoạch – thực tế theo loại hàng`} bo={<Chon gt={hLoai} dat={setHLoai} ds={NHOM.cang.huong} />}>
+      <Khung cao={CAO} ten="Tiến độ Nhập/Xuất Cảng" phu={`${kyInfo.nhan} · kế hoạch – thực tế theo nhóm hàng`} bo={<Chon gt={hLoai} dat={setHLoai} ds={NHOM.cang.huong} />}>
         {theoLoai.length ? <EChart height={chieuCao(theoLoai.length)} option={optNhom(theoLoai)} /> : <ChuaCo>Chưa có kế hoạch hay số thực tế.</ChuaCo>}
       </Khung>
       <Khung cao={CAO} ten="Tiến độ vận tải" phu={`${kyInfo.nhan} · kế hoạch – thực tế theo đội xe`}

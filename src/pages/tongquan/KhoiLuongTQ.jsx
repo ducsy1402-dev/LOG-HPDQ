@@ -79,9 +79,9 @@ export function HopKhoiLuong({ onClose, go }) {
   const doiLoai = (l) => { setLoai(l); datKy(l, khoaKy(l, D.now)); };
   const tenK = TEN_LOAI_KY[loai].toLowerCase();
   const [tab, setTab] = useState("thang");
-  const [huong, setHuong] = useState(""); // lọc hàng nhập / xuất cho tab Theo loại hàng và Theo bến
+  const [huong, setHuong] = useState(""); // lọc hàng nhập / xuất cho tab Theo nhóm hàng và Theo bến
   const dsHuong = useMemo(() => k.ds.filter((v) => !huong || (huong === "xuat") === (v.huong === "xuat")), [k.ds, huong]);
-  // Theo loại hàng: chỉ các loại hàng có trong bảng Mục tiêu sản lượng (đúng hướng đang lọc; cả hai hướng thì cộng lại)
+  // Theo nhóm hàng: chỉ các loại hàng có trong bảng Mục tiêu sản lượng (đúng hướng đang lọc; cả hai hướng thì cộng lại)
   const dongLoai = useMemo(() => {
     const m = new Map();
     for (const r of k.theoLoai.values()) {
@@ -106,7 +106,7 @@ export function HopKhoiLuong({ onClose, go }) {
         <div className="flex flex-wrap items-center gap-2">
           <TabsList>
             <TabsTrigger value="thang">Theo {tenK}</TabsTrigger>
-            <TabsTrigger value="hang">Theo loại hàng</TabsTrigger>
+            <TabsTrigger value="hang">Theo nhóm hàng</TabsTrigger>
             <TabsTrigger value="ben">Theo bến</TabsTrigger>
           </TabsList>
           <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -127,7 +127,7 @@ export function HopKhoiLuong({ onClose, go }) {
             <Dong ten="Kho nhập / xuất (sổ kho)">{k.kho ? `${so(k.kho.nhap)} / ${so(k.kho.xuat)} t` : "—"}{loai !== "thang" && k.kho ? <span className="block text-[0.6875rem] text-muted-foreground">sổ kho chỉ tải 35 ngày gần nhất</span> : null}</Dong>
         </div>
         <TabsContent value="thang"><TheoKy loai={loai} khoa={khoa} /></TabsContent>
-        <TabsContent value="hang"><TheoNhom rows={dongLoai} trong={`Chưa đặt mục tiêu${huong ? ` hàng ${huong === "xuat" ? "xuất" : "nhập"}` : ""} cho loại hàng nào trong kỳ này. Biểu đồ chỉ hiện các loại hàng có trong Mục tiêu sản lượng.`} /></TabsContent>
+        <TabsContent value="hang"><TheoNhom rows={dongLoai} trong={`Chưa đặt mục tiêu${huong ? ` hàng ${huong === "xuat" ? "xuất" : "nhập"}` : ""} cho nhóm hàng nào trong kỳ này. Biểu đồ chỉ hiện các loại hàng có trong Mục tiêu sản lượng.`} /></TabsContent>
         <TabsContent value="ben"><TheoNhom rows={dongBen} trong="Không có chuyến trong kỳ này." /></TabsContent>
       </Tabs>
     </HopTQ>

@@ -138,7 +138,7 @@ export function makeDemoApi() {
     async docSanLuongThang(nhom, thang) {
       await wait(60);
       const c = NHOM[nhom], mt = nhom === "cang" ? db.mucTieu : db.mucTieuVanTai, tt = nhom === "cang" ? db.sanLuongCang : db.sanLuongVanTai;
-      return clone({ mucTieu: mt.filter((x) => x.thang === thang), thucTe: tt.filter((x) => x.ngay >= thang + "-01" && x.ngay < congThang(thang, 1) + "-01") });
+      return clone({ mucTieu: mt.filter((x) => x.thang === thang), thucTe: tt.filter((x) => x.ngay >= thang + "-01" && x.ngay < congThang(thang, 1) + "-01"), coTenHang: true });
     },
     async saveMucTieuNhom(nhom, rows) {
       can("quan_ly"); await wait();
@@ -164,8 +164,9 @@ export function makeDemoApi() {
       const kho = (r) => khoaDong(r.huong, r.loai, r.donVi, r.hang, r.nv);
       const bang = nhom === "cang" ? "sanLuongCang" : "sanLuongVanTai";
       for (const r of rows) {
-        db[bang] = db[bang].filter((x) => !(x.ngay === r.ngay && x.ca === r.ca && kho(tuDb(nhom, x)) === kho(r)));
-        if (r.tan != null) db[bang].push({ ngay: r.ngay, ca: r.ca, huong: r.huong, ...(nhom === "van_tai" ? { loai_xe: r.loai, don_vi: r.donVi, loai_hang: r.hang || "" } : { loai_hang: r.loai }), tan: r.tan, updated_at: new Date().toISOString() });
+        const coTH = "tenHang" in r; // có tên hàng gốc (SQL 32): khóa dòng gồm cả tên hàng
+        db[bang] = db[bang].filter((x) => !(x.ngay === r.ngay && x.ca === r.ca && kho(tuDb(nhom, x)) === kho(r) && (!coTH || String(x.ten_hang ?? "") === (r.tenHang || ""))));
+        if (r.tan != null) db[bang].push({ ngay: r.ngay, ca: r.ca, huong: r.huong, ...(nhom === "van_tai" ? { loai_xe: r.loai, don_vi: r.donVi, loai_hang: r.hang || "" } : { loai_hang: r.loai }), ten_hang: coTH ? r.tenHang || "" : "", tan: r.tan, updated_at: new Date().toISOString() });
       }
     },
     // Kế hoạch sản lượng theo ngày, theo chuyến tàu (SQL 13): dữ liệu mẫu trong bộ nhớ
