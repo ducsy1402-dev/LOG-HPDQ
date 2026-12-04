@@ -339,22 +339,6 @@ function BangTheoThang({ nhom, kyLoai, ky, thangs, mucTieu, thucTe, loc }) {
     hang.push([`Cộng ${tenKyThuong(kyLoai, ky)}`, ...cot.map((x) => tongCot(x.k)), tongTT], ["Mục tiêu", ...cot.map((x) => x.mt || ""), tongMT], ["Đạt (%)", ...cot.map((x) => (x.mt ? Math.round((tongCot(x.k) / x.mt) * 10000) / 100 : "")), tongMT ? Math.round((tongTT / tongMT) * 10000) / 100 : ""]);
     return xuatExcel(`San-luong-thuc-te-${c.coDonVi ? "van-tai" : "cang"}-${ky}`, [{ ten: `Thực tế ${tenKyThuong(kyLoai, ky)}`, hang }], { toast, fail });
   };
-  // Chi tiết theo TÊN HÀNG của cả tháng (từ các dòng đã lưu có tên hàng): hướng · (xe, đơn vị) · nhóm · loại · tên hàng -> tổng tháng
-  const hanghoa = useThietBi()?.D?.hanghoa;
-  const chiTietThang = useMemo(() => {
-    if (!coTenHang) return [];
-    const loaiCua = new Map((hanghoa || []).map((h) => [plain(h.loai_hang), String(h.loai ?? "").trim()])), m = new Map();
-    for (const r of thucTe) {
-      const t = String(r.ten_hang ?? "").trim(); if (!t) continue;
-      const x = tuDb(nhom, r), nhomHang = c.coLoaiHang ? x.hang : x.loai, k = [x.huong, c.coDonVi ? x.loai : "", c.coDonVi ? x.donVi : "", nhomHang, t].join("|");
-      const o = m.get(k) || { huong: x.huong, xe: c.coDonVi ? x.loai : "", donVi: c.coDonVi ? x.donVi : "", nhom: nhomHang, ten: t, loai: loaiCua.get(plain(t)) || "", tan: 0 };
-      o.tan += +r.tan || 0; m.set(k, o);
-    }
-    const tt = c.huong.map(([h]) => h);
-    return [...m.values()].sort((a, b) => tt.indexOf(a.huong) - tt.indexOf(b.huong) || a.nhom.localeCompare(b.nhom, "vi") || a.loai.localeCompare(b.loai, "vi") || a.ten.localeCompare(b.ten, "vi"));
-  }, [thucTe, hanghoa, coTenHang, nhom, c]);
-  // Chú thích ô: số gồm những tên hàng nào (đã lưu, hoặc vừa dán chưa lưu)
-  const tooltipO = (key) => { const m = chiTiet[key] || chiTietO(key); return m && [...m.keys()].some(Boolean) ? "Gồm: " + [...m].map(([t, v]) => `${t || "(chưa rõ tên hàng)"} ${so(v)} t`).join(" · ") : undefined; };
   const nhomCot = c.huong.map(([h, ten]) => ({ h, ten, n: cot.filter((x) => x.huong === h).length })).filter((x) => x.n);
   return (
     <div className="grid gap-3">
@@ -431,6 +415,22 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   const goiY = useLoaiGoiY(nhom, useMemo(() => cotTat.map((x) => x.loai), [cotTat]));
   const dsDV = dsDonVi();
   const goiYHang = useLoaiGoiY("cang", useMemo(() => cotTat.map((x) => x.hang).filter(Boolean), [cotTat]));
+  // Chi tiết theo TÊN HÀNG của cả tháng (từ các dòng đã lưu có tên hàng): hướng · (xe, đơn vị) · nhóm · loại · tên hàng -> tổng tháng
+  const hanghoa = useThietBi()?.D?.hanghoa;
+  const chiTietThang = useMemo(() => {
+    if (!coTenHang) return [];
+    const loaiCua = new Map((hanghoa || []).map((h) => [plain(h.loai_hang), String(h.loai ?? "").trim()])), m = new Map();
+    for (const r of thucTe) {
+      const t = String(r.ten_hang ?? "").trim(); if (!t) continue;
+      const x = tuDb(nhom, r), nhomHang = c.coLoaiHang ? x.hang : x.loai, k = [x.huong, c.coDonVi ? x.loai : "", c.coDonVi ? x.donVi : "", nhomHang, t].join("|");
+      const o = m.get(k) || { huong: x.huong, xe: c.coDonVi ? x.loai : "", donVi: c.coDonVi ? x.donVi : "", nhom: nhomHang, ten: t, loai: loaiCua.get(plain(t)) || "", tan: 0 };
+      o.tan += +r.tan || 0; m.set(k, o);
+    }
+    const tt = c.huong.map(([h]) => h);
+    return [...m.values()].sort((a, b) => tt.indexOf(a.huong) - tt.indexOf(b.huong) || a.nhom.localeCompare(b.nhom, "vi") || a.loai.localeCompare(b.loai, "vi") || a.ten.localeCompare(b.ten, "vi"));
+  }, [thucTe, hanghoa, coTenHang, nhom, c]);
+  // Chú thích ô: số gồm những tên hàng nào (đã lưu, hoặc vừa dán chưa lưu)
+  const tooltipO = (key) => { const m = chiTiet[key] || chiTietO(key); return m && [...m.keys()].some(Boolean) ? "Gồm: " + [...m].map(([t, v]) => `${t || "(chưa rõ tên hàng)"} ${so(v)} t`).join(" · ") : undefined; };
   const giaTri = (key) => (key in sua ? docSo(sua[key]) || 0 : goc[key] || 0);
   const hienThi = (key) => (key in sua ? sua[key] : key in goc ? fmt(goc[key]) : "");
   const kDirty = [...new Set([...Object.keys(sua).filter((key) => (sua[key] || "").trim() !== (key in goc ? fmt(goc[key]) : "")), ...Object.keys(chiTiet)])].filter((key) => key in sua);
@@ -564,7 +564,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
           <summary className="cursor-pointer select-none font-medium">Chi tiết theo tên hàng trong tháng ({chiTietThang.length} dòng) — các ô trên là tổng của nhóm hàng, chi tiết này lấy từ các lần dán nhanh</summary>
           <div className="scroll-x mt-2 max-h-72 rounded-md border">
             <table className="tbl">
-              <thead><tr><th>Hướng</th>{c.coDonVi && <th>Loại xe</th>}{c.coDonVi && <th>Đơn vị</th>}<th>Nhóm hàng</th><th>Nhóm hàng</th><th>Tên hàng</th><th className="num">Tổng tháng (t)</th></tr></thead>
+              <thead><tr><th>Hướng</th>{c.coDonVi && <th>Loại xe</th>}{c.coDonVi && <th>Đơn vị</th>}<th>Nhóm hàng</th><th>Loại hàng</th><th>Tên hàng</th><th className="num">Tổng tháng (t)</th></tr></thead>
               <tbody>{chiTietThang.map((o, i) => <tr key={i}><td>{c.huong.find(([h]) => h === o.huong)?.[1] || o.huong}</td>{c.coDonVi && <td>{o.xe}</td>}{c.coDonVi && <td>{tenDonVi(o.donVi)}</td>}<td>{o.nhom || "Mọi hàng"}</td><td>{o.loai}</td><td>{o.ten}</td><td className="num tabular-nums">{so(o.tan)}</td></tr>)}</tbody>
             </table>
           </div>
