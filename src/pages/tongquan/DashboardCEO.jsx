@@ -113,13 +113,16 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
   const dat = (td) => (td?.dat != null ? pct(td.dat, 1) : "—");
   return (
     <div className="grid gap-3">
-      {/* ===== 8 thẻ chỉ số ===== */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      {/* ===== 9 thẻ chỉ số ===== */}
+      {/* Hai hàng thẻ bằng nhau về bề rộng: hàng trên 5 thẻ, hàng dưới 4 thẻ (mỗi thẻ rộng hơn để lấp đủ hàng) */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-none xl:grid-flow-col xl:auto-cols-fr">
         {coCang && <The icon={Ship} mau={XANH} ten="Sản lượng qua cảng" giaTri={sl ? so(tdC.tt, 0) : "—"} donVi="t" doi={soSanh?.c} phu={sl ? `Nhập ${t0(huong.nhap)} · Xuất ${t0(huong.xuat)} t` : "Đang tải…"} onClick={() => onCuon("mang-sl")} />}
         {coCang && <The icon={Target} mau={CAM} ten="Đạt mục tiêu cảng" giaTri={tdC?.dat != null ? pct(tdC.dat, 1) : "—"} tone={tdC?.tone} phu={tdC?.mt ? `${nghin(tdC.tt)} / ${nghin(tdC.mt)} t${tdC.duBaoDat != null && !tdC.xong ? ` · dự báo ${pct(tdC.duBaoDat)}` : ""}` : "Chưa đặt mục tiêu"} onClick={() => onCuon("mang-sl")} />}
         {coCang && <The icon={Truck} mau={LUC} ten="Sản lượng vận tải" giaTri={sl ? so(tdV.tt, 0) : "—"} donVi="t" doi={soSanh?.v} phu={sl ? `PVC ${t0(huong.phuc_vu_cang)} · PVSX ${t0(huong.phuc_vu_san_xuat)} t` : "Đang tải…"} onClick={() => onCuon("mang-sl")} />}
         {coCang && <The icon={Target} mau={CAM} ten="Đạt mục tiêu vận tải" giaTri={tdV?.dat != null ? pct(tdV.dat, 1) : "—"} tone={tdV?.tone} phu={tdV?.mt ? `${nghin(tdV.tt)} / ${nghin(tdV.mt)} t${tdV.duBaoDat != null && !tdV.xong ? ` · dự báo ${pct(tdV.duBaoDat)}` : ""}` : "Chưa đặt mục tiêu"} onClick={() => onCuon("mang-sl")} />}
         {coCang && cb && <The icon={Anchor} mau={TIM} ten="Tàu đang làm hàng" giaTri={`${cb.dangLam}`} donVi="tàu" tone={cb.dangCho > 2 ? "warn" : undefined} phu={`${cb.dangCho} chờ bến · ${cb.dangO} ở bến · ${cb.sapDen} sắp đến`} onClick={() => onCuon("mang-cb")} />}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-none xl:grid-flow-col xl:auto-cols-fr">
         {coCang && cb && <The icon={IcGauge} mau={LAM} ten="Tỉ lệ chiếm bến (BOR)" giaTri={cb.bor != null ? pct(cb.bor, 1) : pct(cb.borCaKy, 1)} tone={cb.bor != null ? toneNguong(cb.bor, NGUONG.borVang, NGUONG.borDo, false) : undefined}
           doi={cb.bor != null && cbT?.bor != null ? cb.bor - cbT.bor : undefined} diem tot="cao" phu={`${cb.soBen} bến · cả kỳ ${pct(cb.borCaKy, 1)}`} onClick={() => onCuon("mang-cb")} />}
         {coCang && cb && <The icon={Hourglass} mau={HONG} ten="Chờ bến trung bình" giaTri={cb.choTB != null ? gio1(cb.choTB) : "—"} tone={toneNguong(cb.choTB, NGUONG.choVang, NGUONG.choDo, false)} phu={cb.choTB != null ? `Lâu nhất ${gio1(cb.choMax)} · ${cb.soTauCho} tàu` : "Chưa có tàu cập trong kỳ"} onClick={() => onCuon("mang-cb")} />}
