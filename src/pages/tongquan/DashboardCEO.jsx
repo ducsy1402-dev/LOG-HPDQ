@@ -9,7 +9,9 @@ import { SoDem } from "../../khung/dongTac";
 import { MAU } from "./khung";
 import { Khung, ChuaCo, nghin } from "./khungBD";
 import { Delta } from "./TheChiSo";
-import { BanhVong, CAO } from "./BieuDoSanLuongTQ";
+import { CAO } from "./BieuDoSanLuongTQ";
+import { useApp } from "@/store";
+import { duBaoDay } from "@/lib/tonLoaiHang";
 
 // Bảng điều hành đầu trang Tổng quan (anh Sỹ 07/12/2026, theo ảnh mẫu dashboard "CEO"): từ trên xuống
 //   · 9 thẻ chỉ số (2 hàng: 5 + 4): ô biểu tượng màu, số lớn, so kỳ trước
@@ -75,6 +77,43 @@ function Ti({ icon: Ic, mau, ten, gt, phu, tone }) {
   );
 }
 
+
+// Tồn theo loại hàng (anh Sỹ 07/12/2026, thay biểu đồ Cơ cấu sản lượng): mỗi hàng đang chứa trong kho một dòng: tồn hiện tại so với sức chứa và DỰ BÁO SỐ NGÀY ĐẦY nếu không xuất
+// (còn trống ÷ nhập mỗi ngày, nhập theo kế hoạch hoặc bình quân 30 ngày, KHÔNG trừ xuất; `duBaoDay` ở lib/tonLoaiHang.js, cùng số với bảng "Dự báo tồn" của Khai thác kho bãi).
+const theoHang = (h) => h;
+const ngayVN = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "");
+function TonLoaiHang({ kho }) {
+  const { D } = useApp();
+  const ds = useMemo(() => {
+    const mot = (loai) => duBaoDay({ kho, loai, nhomOf: theoHang, giaoDich: D.giaoDich || [], keHoach: D.khoKeHoach || [], now: D.now });
+    return [...mot("thanh_pham"), ...mot("nguyen_lieu")].filter((x) => x.ton > 1e-6 || x.sucChua > 0).sort((a, b) => b.ton - a.ton);
+  }, [kho, D.giaoDich, D.khoKeHoach, D.now]);
+  if (!ds.length) return <ChuaCo>Chưa có tồn kho.</ChuaCo>;
+  const nhan = (x) => {
+    if (x.trangThai === "da_day") return ["Đã đầy", "text-bad"];
+    if (x.trangThai === "thieu_suc_chua") return ["Chưa có sức chứa", "text-muted-foreground"];
+    if (x.trangThai === "khong_nhap") return ["Không có nhập: chưa đầy", "text-muted-foreground"];
+    return [`Đầy sau ${so(Math.ceil(x.ngayDay), 0)} ngày · ${ngayVN(x.ngayDuKien)}`, x.trangThai === "gap" ? "text-bad" : x.trangThai === "chu_y" ? "text-warn" : "text-ok"];
+  };
+  const mauThanh = (l) => (l == null ? XANH : l >= NGUONG.khoDo ? HONG : l >= NGUONG.khoVang ? CAM : LUC);
+  return (
+    <ul className="grid gap-2.5 py-0.5">
+      {ds.map((x) => {
+        const [chu, lop] = nhan(x), tyLe = x.lapDay != null ? Math.min(1, x.lapDay) : 0;
+        return (
+          <li key={x.k} className="grid gap-1" title={x.sucChua > 0 ? `Sức chứa ${so(x.sucChua, 0)} t · còn trống ${so(x.conTrong, 0)} t · nhập ${so(x.nhapNgay, 0)} t/ngày (${x.nguonNhap === "ke_hoach" ? "kế hoạch" : "bình quân 30 ngày"})` : undefined}>
+            <div className="flex items-baseline gap-2 text-[0.8125rem]">
+              <span className="min-w-0 flex-1 truncate font-medium">{x.ten}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{so(x.ton, 0)} t{x.lapDay != null ? ` · ${pct(x.lapDay, 0)}` : ""}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${x.sucChua > 0 ? Math.max(2, tyLe * 100) : 0}%`, background: mauThanh(x.lapDay) }} /></div>
+            <div className={cn("text-[0.6875rem] font-medium", lop)}>{chu}</div>
+          </li>);
+      })}
+    </ul>
+  );
+}
+
 export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSanh, cb, cbT, khoK, kho, tbm, nangLuc, vanDe, coCang, coKho, coTB, onCuon, go, onMoVanDe, tongCanhBao, onXemCanhBao }) {
   const [hetVanDe, setHetVanDe] = useState(false);
   const sl = !!(cC && cV && tdC && tdV);
@@ -131,17 +170,15 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
       </div>
 
       {/* ===== 3 biểu đồ ===== */}
-      {coCang && (
+      {(coCang || coKho) && (
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))]">
-          <Khung cao={CAO} ten="Cơ cấu sản lượng" phu={`${kyInfo.nhan} · cảng nhập / xuất và vận tải`}>
-            {sl && (huong.nhap + huong.xuat + huong.phuc_vu_cang + huong.phuc_vu_san_xuat) > 0
-              ? <BanhVong ds={[{ name: "Cảng nhập", value: r2(huong.nhap) }, { name: "Cảng xuất", value: r2(huong.xuat) }, { name: "Vận tải PVC", value: r2(huong.phuc_vu_cang) }, { name: "Vận tải PVSX", value: r2(huong.phuc_vu_san_xuat) }].filter((d) => d.value > 0).sort((a, b) => b.value - a.value)} />
-              : <ChuaCo>{sl ? "Chưa có sản lượng thực tế trong kỳ." : "Đang tải sản lượng…"}</ChuaCo>}
-          </Khung>
-          <Khung cao={CAO} ten="Sản lượng theo thời gian" phu={`${kyInfo.nhan} · cột = qua cảng, đường = vận tải`}>
+          {coKho && kho ? (
+            <Khung cao={CAO} ten="Tồn theo loại hàng" phu="tồn hiện tại và dự báo số ngày đầy nếu không xuất"><TonLoaiHang kho={kho} /></Khung>
+          ) : <Khung cao={CAO} ten="Tồn theo loại hàng" phu="cần quyền Khai thác kho bãi"><ChuaCo>Chưa có số liệu kho.</ChuaCo></Khung>}
+          {coCang && <Khung cao={CAO} ten="Sản lượng theo thời gian" phu={`${kyInfo.nhan} · cột = qua cảng, đường = vận tải`}>
             {sl ? <EChart height={250} option={optThoiGian} /> : <ChuaCo>Đang tải sản lượng…</ChuaCo>}
-          </Khung>
-          <Khung cao={CAO} ten="Sản lượng theo nhóm hàng" phu={`${kyInfo.nhan} · qua cảng, 6 nhóm cao nhất`}>
+          </Khung>}
+          {coCang && <Khung cao={CAO} ten="Sản lượng theo nhóm hàng" phu={`${kyInfo.nhan} · qua cảng, 6 nhóm cao nhất`}>
             {theoNhom.length ? (
               <ul className="grid gap-3 py-1">
                 {theoNhom.map((x, i) => (
@@ -155,7 +192,7 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
                     <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${Math.max(2, x.tyLe * 100)}%`, background: MAU_LAT[i % MAU_LAT.length] }} /></div>
                   </li>))}
               </ul>) : <ChuaCo>{cang ? "Chưa có sản lượng thực tế trong kỳ." : "Đang tải sản lượng…"}</ChuaCo>}
-          </Khung>
+          </Khung>}
         </div>)}
 
       {/* ===== 3 khối: cơ cấu kho · tàu và bến · theo dõi và cần xử lý ===== */}
