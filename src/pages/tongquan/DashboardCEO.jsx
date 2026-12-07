@@ -12,7 +12,7 @@ import { Delta } from "./TheChiSo";
 import { BanhVong, CAO } from "./BieuDoSanLuongTQ";
 
 // Bảng điều hành đầu trang Tổng quan (anh Sỹ 07/12/2026, theo ảnh mẫu dashboard "CEO"): từ trên xuống
-//   · 8 thẻ chỉ số (2 hàng x 4): ô biểu tượng màu, số lớn, so kỳ trước
+//   · 9 thẻ chỉ số (2 hàng: 5 + 4): ô biểu tượng màu, số lớn, so kỳ trước
 //   · 3 biểu đồ: cơ cấu sản lượng · sản lượng theo thời gian · xếp hạng theo nhóm hàng
 //   · 3 khối: cơ cấu kho · tàu và bến · theo dõi và cần xử lý
 //   · dải 6 tỉ lệ ở đáy.
@@ -114,10 +114,11 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
   return (
     <div className="grid gap-3">
       {/* ===== 8 thẻ chỉ số ===== */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {coCang && <The icon={Ship} mau={XANH} ten="Sản lượng qua cảng" giaTri={sl ? so(tdC.tt, 0) : "—"} donVi="t" doi={soSanh?.c} phu={sl ? `Nhập ${t0(huong.nhap)} · Xuất ${t0(huong.xuat)} t` : "Đang tải…"} onClick={() => onCuon("mang-sl")} />}
         {coCang && <The icon={Target} mau={CAM} ten="Đạt mục tiêu cảng" giaTri={tdC?.dat != null ? pct(tdC.dat, 1) : "—"} tone={tdC?.tone} phu={tdC?.mt ? `${nghin(tdC.tt)} / ${nghin(tdC.mt)} t${tdC.duBaoDat != null && !tdC.xong ? ` · dự báo ${pct(tdC.duBaoDat)}` : ""}` : "Chưa đặt mục tiêu"} onClick={() => onCuon("mang-sl")} />}
         {coCang && <The icon={Truck} mau={LUC} ten="Sản lượng vận tải" giaTri={sl ? so(tdV.tt, 0) : "—"} donVi="t" doi={soSanh?.v} phu={sl ? `PVC ${t0(huong.phuc_vu_cang)} · PVSX ${t0(huong.phuc_vu_san_xuat)} t` : "Đang tải…"} onClick={() => onCuon("mang-sl")} />}
+        {coCang && <The icon={Target} mau={CAM} ten="Đạt mục tiêu vận tải" giaTri={tdV?.dat != null ? pct(tdV.dat, 1) : "—"} tone={tdV?.tone} phu={tdV?.mt ? `${nghin(tdV.tt)} / ${nghin(tdV.mt)} t${tdV.duBaoDat != null && !tdV.xong ? ` · dự báo ${pct(tdV.duBaoDat)}` : ""}` : "Chưa đặt mục tiêu"} onClick={() => onCuon("mang-sl")} />}
         {coCang && cb && <The icon={Anchor} mau={TIM} ten="Tàu đang làm hàng" giaTri={`${cb.dangLam}`} donVi="tàu" tone={cb.dangCho > 2 ? "warn" : undefined} phu={`${cb.dangCho} chờ bến · ${cb.dangO} ở bến · ${cb.sapDen} sắp đến`} onClick={() => onCuon("mang-cb")} />}
         {coCang && cb && <The icon={IcGauge} mau={LAM} ten="Tỉ lệ chiếm bến (BOR)" giaTri={cb.bor != null ? pct(cb.bor, 1) : pct(cb.borCaKy, 1)} tone={cb.bor != null ? toneNguong(cb.bor, NGUONG.borVang, NGUONG.borDo, false) : undefined}
           doi={cb.bor != null && cbT?.bor != null ? cb.bor - cbT.bor : undefined} diem tot="cao" phu={`${cb.soBen} bến · cả kỳ ${pct(cb.borCaKy, 1)}`} onClick={() => onCuon("mang-cb")} />}
