@@ -124,7 +124,7 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
     if (!cang) return [];
     const ds = [...tongTheoNhom(kyInfo, cang, "cang", (x) => x.loai)].map(([k, v]) => ({ ten: k || "(chưa ghi)", tt: v.tt, mt: v.mt })).filter((x) => x.tt > 0).sort((a, b) => b.tt - a.tt); // tỉ trọng cao hơn xếp trên, cùng tiêu chí với Tồn theo loại hàng
     const tong = ds.reduce((s, x) => s + x.tt, 0);
-    return ds.slice(0, 6).map((x) => ({ ...x, tyLe: tong ? x.tt / tong : 0 }));
+    return ds.map((x) => ({ ...x, tyLe: tong ? x.tt / tong : 0 }));
   }, [kyInfo, cang]);
   // Cơ cấu kho theo loại (hàng kiện / hàng rời): tồn, sức chứa
   const cocauKho = useMemo(() => {
@@ -179,7 +179,7 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
           {coCang && <Khung cao={CAO} ten="Sản lượng theo thời gian" phu={`${kyInfo.nhan} · cột = qua cảng, đường = vận tải`}>
             {sl ? <EChart height={250} option={optThoiGian} /> : <ChuaCo>Đang tải sản lượng…</ChuaCo>}
           </Khung>}
-          {coCang && <Khung cao={CAO} ten="Sản lượng theo nhóm hàng" phu={`${kyInfo.nhan} · qua cảng, 6 nhóm cao nhất`}>
+          {coCang && <Khung cao={CAO} ten="Sản lượng theo nhóm hàng" phu={`${kyInfo.nhan} · qua cảng, đủ các nhóm hàng`}>
             {theoNhom.length ? (
               <ul className="grid gap-3 py-1">
                 {theoNhom.map((x, i) => (
