@@ -65,7 +65,7 @@ export default function NhapXuatBang({ loaiKho, kho, onDan }) {
   const coSo = (r) => ["tonDau", "nhap", "xuat", "dc"].some((k) => String(r[k]).trim() !== "");
   // Kiểm tra cả bảng, trả { recs, canh, loi }. gd = sổ dùng để tính tồn đầu: lúc gõ là sổ đã tải (xem trước), lúc LƯU là sổ đầy đủ vừa lấy mới từ CSDL
   const lap = (gd = D.giaoDich || []) => {
-    const recs = [], canh = [], delta = new Map(), nhan = new Map(), coTonDau = new Set();
+    const recs = [], canh = [], delta = new Map(), nhan = new Map(), coTonDau = new Set(), luotTru = new Map(); // luotTru: khóa gian / lô × hàng -> lượt xuất / điều chuyển đi cuối cùng (để xuất hết về đúng 0)
     const cong = (key, hang, x, ten) => { const k = `${key}|${plain(hang)}`; delta.set(k, (delta.get(k) || 0) + x); nhan.set(k, ten); };
     for (let i = 0; i < f.length; i++) {
       const r = f[i];
@@ -105,7 +105,7 @@ export default function NhapXuatBang({ loaiKho, kho, onDan }) {
           recs.push({ ...base, loai: "nhap", so_luong: v });
         } else if (lg === "xuat") {
           cong(kr.key, tenHang, -v, `${tenGian} · ${tenHang}`);
-          recs.push({ ...base, loai: "xuat", so_luong: v });
+          recs.push({ ...base, loai: "xuat", so_luong: v }); luotTru.set(`${kr.key}|${plain(tenHang)}`, recs[recs.length - 1]);
         } else {
           const kd = khuTheoKey.get(r.denKhu);
           if (!r.denBai) return loi("điều chuyển: chọn bãi đến");
@@ -114,7 +114,7 @@ export default function NhapXuatBang({ loaiKho, kho, onDan }) {
           if (!khuChoPhepHang(kd, tenHang, hh)) return loi(`${kd.ten_bai} › ${kd.ten} không nhận ${tenHang}`);
           cong(kr.key, tenHang, -v, `${tenGian} · ${tenHang}`);
           cong(kd.key, tenHang, v, `${kd.ten_bai} › ${kd.ten} · ${tenHang}`);
-          recs.push({ ...base, loai: "dieu_chuyen", den_bai: kd.ten_bai, ...(coBaiNho ? { den_khu: kd.ten } : {}), so_luong: v });
+          recs.push({ ...base, loai: "dieu_chuyen", den_bai: kd.ten_bai, ...(coBaiNho ? { den_khu: kd.ten } : {}), so_luong: v }); luotTru.set(`${kr.key}|${plain(tenHang)}`, recs[recs.length - 1]);
         }
       }
     }
@@ -123,6 +123,8 @@ export default function NhapXuatBang({ loaiKho, kho, onDan }) {
       const key = k.slice(0, k.indexOf("|")), hang = k.slice(k.indexOf("|") + 1);
       const t = capKho.find((c) => c.key === key && plain(c.hang) === hang)?.ton || 0;
       // d đã gồm cả nhập / điều chuyển đến của bảng: tồn sau khi ghi = t + d
+      // Tồn trong sổ có thể lẻ hơn số đang hiện (ô chỉ hiện 2 số lẻ: 243,5183 hiện là 243,52): xuất đúng số đang hiện thì thiếu chưa tới nửa kg, coi là xuất HẾT và giảm lượt xuất xuống đúng bằng tồn để tồn về đúng 0
+      if (t + d < 0 && t + d >= -0.005 && luotTru.has(k) && luotTru.get(k).so_luong + (t + d) > 0) { const lt = luotTru.get(k); lt.so_luong = Math.round((lt.so_luong + (t + d)) * 1e6) / 1e6; continue; }
       if (t + d < -1e-6) return { loi: `Vượt tồn: ${nhan.get(k)} đang có ${so(t)} t, sau khi ghi bảng này còn âm ${so(-(t + d))} t` };
     }
     return { recs, canh };
