@@ -86,7 +86,8 @@ function TonLoaiHang({ kho }) {
   const { D } = useApp();
   const ds = useMemo(() => {
     const mot = (loai) => duBaoDay({ kho, loai, nhomOf: theoHang, giaoDich: D.giaoDich || [], keHoach: D.khoKeHoach || [], now: D.now });
-    return [...mot("thanh_pham"), ...mot("nguyen_lieu")].filter((x) => x.ton > 1e-6 || x.sucChua > 0).sort((a, b) => b.ton - a.ton);
+    return [...mot("thanh_pham"), ...mot("nguyen_lieu")].filter((x) => x.ton > 1e-6 || x.sucChua > 0)
+      .sort((a, b) => (b.lapDay ?? -1) - (a.lapDay ?? -1) || b.ton - a.ton); // hàng ĐẦY hơn xếp trên (anh Sỹ 07/12/2026); chưa có sức chứa thì xuống cuối, theo tồn
   }, [kho, D.giaoDich, D.khoKeHoach, D.now]);
   if (!ds.length) return <ChuaCo>Chưa có tồn kho.</ChuaCo>;
   const nhan = (x) => {
@@ -121,7 +122,7 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
   // Xếp hạng theo nhóm hàng (sản lượng thực tế qua cảng)
   const theoNhom = useMemo(() => {
     if (!cang) return [];
-    const ds = [...tongTheoNhom(kyInfo, cang, "cang", (x) => x.loai)].map(([k, v]) => ({ ten: k || "(chưa ghi)", tt: v.tt, mt: v.mt })).filter((x) => x.tt > 0).sort((a, b) => b.tt - a.tt);
+    const ds = [...tongTheoNhom(kyInfo, cang, "cang", (x) => x.loai)].map(([k, v]) => ({ ten: k || "(chưa ghi)", tt: v.tt, mt: v.mt })).filter((x) => x.tt > 0).sort((a, b) => b.tt - a.tt); // tỉ trọng cao hơn xếp trên, cùng tiêu chí với Tồn theo loại hàng
     const tong = ds.reduce((s, x) => s + x.tt, 0);
     return ds.slice(0, 6).map((x) => ({ ...x, tyLe: tong ? x.tt / tong : 0 }));
   }, [kyInfo, cang]);
