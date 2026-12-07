@@ -460,4 +460,5 @@ Thay đổi CSDL về sau: viết file SQL mới đánh số tiếp (15, 16…),
 
 ## Sản lượng thực tế: chỉ hiện mục có kế hoạch tháng > 0 (anh Sỹ 07/12/2026, không cần SQL)
 - Bảng **Sản lượng thực tế theo ngày** (`BangThucTe` ở `SanLuongTab.jsx`, cả cảng và vận tải) chỉ hiện cột có **mục tiêu tháng > 0**. Không còn hiện cột chỉ vì đã có số thực tế, và **đã bỏ dòng "Thêm cột"**. Số thực tế đã lưu ở mục không có kế hoạch tháng không hiện và không tính vào tổng; có khung vàng dưới bảng liệt kê các mục đó và nhắc thêm kế hoạch tháng (`ngoaiKH`).
+- Cảnh báo "mục có số thực tế nhưng chưa có kế hoạch tháng" chỉ là **biểu tượng tam giác kèm số** cạnh nút Xuất Excel; bấm mở danh sách (anh Sỹ 07/12/2026, thay khung vàng dài dưới bảng).
 - **Dán nhanh / Excel thực tế** (`HopDanSL.jsx`, prop `cotKH` = các khóa cột đã có kế hoạch): dòng thuộc mục chưa có kế hoạch tháng bị báo lỗi "Chưa có kế hoạch tháng cho mục này", không nhập vào bảng; khung vàng ở đầu bảng xem trước gom các mục thiếu kế hoạch (`thieuKH`). Thêm kế hoạch tháng (Kế hoạch dài hạn) rồi dán lại.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardPaste, Copy, Download, Plus, Save, X, RefreshCw, ChevronDown, ChevronRight, Pencil, Check, TriangleAlert } from "lucide-react";
 import { xuatExcel, ngayVN } from "@/lib/xuatExcel";
 import { useApp } from "@/store";
@@ -402,6 +402,13 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   const dongO = useMemo(() => { const m = {}; for (const r of thucTe) { const key = kOu(String(r.ngay).slice(0, 10), khoaCot(tuDb(nhom, r))); (m[key] = m[key] || []).push({ ca: r.ca, ten_hang: String(r.ten_hang ?? "").trim(), tan: +r.tan || 0 }); } return m; }, [thucTe, nhom]);
   const chiTietO = (key) => { const ds = dongO[key]?.filter((r) => r.ten_hang) || []; return ds.length ? ds.reduce((m, r) => m.set(r.ten_hang, (m.get(r.ten_hang) || 0) + r.tan), new Map()) : null; };
   const [dan, setDan] = useState(false);
+  const [moCanh, setMoCanh] = useState(false), canhRef = useRef(null); // biểu tượng cảnh báo "mục chưa có kế hoạch tháng" cạnh nút Xuất Excel
+  useEffect(() => {
+    if (!moCanh) return;
+    const ra = (e) => { if (canhRef.current && !canhRef.current.contains(e.target)) setMoCanh(false); }, esc = (e) => e.key === "Escape" && setMoCanh(false);
+    document.addEventListener("pointerdown", ra); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", ra); document.removeEventListener("keydown", esc); };
+  }, [moCanh]);
   // Cột: CHỈ các dòng có mục tiêu tháng > 0 (anh Sỹ 07/12/2026, cả cảng và vận tải); sắp theo hướng, đội xe rồi mục tiêu giảm dần.
   // Số thực tế đã lưu ở mục không có kế hoạch tháng không hiện (xem ngoaiKH, có dòng cảnh báo dưới bảng).
   const { cotTat, ngoaiKH } = useMemo(() => {
@@ -491,6 +498,16 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
         <span className="text-xs text-muted-foreground">Mỗi ngày một dòng</span>
         <div className="ml-auto flex items-center gap-2">
           {kDirty.length > 0 && <Button size="sm" variant="outline" onClick={() => { setSua({}); setChiTiet({}); }}>Bỏ thay đổi</Button>}
+          {ngoaiKH.length > 0 && (
+            <div className="relative" ref={canhRef}>
+              <Button size="sm" variant="outline" className="px-2 text-warn" onClick={() => setMoCanh((o) => !o)} title={`${ngoaiKH.length} mục có số thực tế nhưng chưa có kế hoạch tháng`} aria-label="Mục chưa có kế hoạch tháng" aria-expanded={moCanh}><TriangleAlert /><span className="text-xs tabular-nums">{ngoaiKH.length}</span></Button>
+              {moCanh && (
+                <div className="absolute right-0 top-full z-50 mt-1.5 w-[26rem] max-w-[calc(100vw-24px)] rounded-lg border bg-popover text-sm text-popover-foreground shadow-xl">
+                  <div className="border-b px-3 py-2 text-xs font-medium text-warn">{ngoaiKH.length} mục có số thực tế nhưng chưa có kế hoạch tháng: không hiện, không tính vào tổng</div>
+                  <ul className="max-h-64 overflow-auto px-3 py-2 text-xs leading-relaxed">{ngoaiKH.map((x, i) => <li key={i}>{tenCot(x)}</li>)}</ul>
+                  <div className="border-t px-3 py-2 text-[0.6875rem] text-muted-foreground">Thêm kế hoạch tháng cho các mục này ở Kế hoạch dài hạn thì số sẽ hiện lại.</div>
+                </div>)}
+            </div>)}
           <Button size="sm" variant="outline" onClick={xuatThucTe} title="Xuất bảng ra file Excel"><Download />Xuất Excel</Button>
           {nhap && <Button size="sm" variant="outline" onClick={() => setDan(true)} title="Dán bảng từ Excel hoặc chọn file Excel"><ClipboardPaste />Dán nhanh / Excel</Button>}
           {nhap && <Button size="sm" disabled={!kDirty.length} onClick={luu}><Save />Lưu số liệu{kDirty.length ? ` (${kDirty.length} ô)` : ""}</Button>}
@@ -543,9 +560,6 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
           </table>
         </div>
       ) : <Empty>Chưa có {c.nhanLoai.toLowerCase()} nào{cotTat.length ? " ứng với bộ lọc đội xe" : ""}. Chỉ hiện mục có mục tiêu tháng lớn hơn 0: đặt mục tiêu tháng ở Kế hoạch dài hạn trước.</Empty>}
-      {ngoaiKH.length > 0 && (
-        <div className="flex gap-1.5 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-xs text-warn"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>Có số thực tế ở {ngoaiKH.length} mục chưa có kế hoạch tháng nên không hiện và không tính vào tổng: {ngoaiKH.map(tenCot).join("; ")}. Thêm kế hoạch tháng cho các mục này ở Kế hoạch dài hạn thì số sẽ hiện lại.</span></div>)}
       {coTenHang && chiTietThang.length > 0 && (
         <details className="rounded-md border p-2 text-xs">
           <summary className="cursor-pointer select-none font-medium">Chi tiết theo tên hàng trong tháng ({chiTietThang.length} dòng) — các ô trên là tổng của nhóm hàng, chi tiết này lấy từ các lần dán nhanh</summary>
