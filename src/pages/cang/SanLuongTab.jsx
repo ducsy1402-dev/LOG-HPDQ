@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ClipboardPaste, Copy, Download, Plus, Save, X, RefreshCw, ChevronDown, ChevronRight, Pencil, Check } from "lucide-react";
+import { ClipboardPaste, Copy, Download, Plus, Save, X, RefreshCw, ChevronDown, ChevronRight, Pencil, Check, TriangleAlert } from "lucide-react";
 import { xuatExcel, ngayVN } from "@/lib/xuatExcel";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
@@ -401,25 +401,19 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   // Các dòng CSDL của từng ô (để sửa tay / dán lại không làm mất chi tiết theo tên hàng): khóa ô -> [{ ca, ten_hang, tan }]
   const dongO = useMemo(() => { const m = {}; for (const r of thucTe) { const key = kOu(String(r.ngay).slice(0, 10), khoaCot(tuDb(nhom, r))); (m[key] = m[key] || []).push({ ca: r.ca, ten_hang: String(r.ten_hang ?? "").trim(), tan: +r.tan || 0 }); } return m; }, [thucTe, nhom]);
   const chiTietO = (key) => { const ds = dongO[key]?.filter((r) => r.ten_hang) || []; return ds.length ? ds.reduce((m, r) => m.set(r.ten_hang, (m.get(r.ten_hang) || 0) + r.tan), new Map()) : null; };
-  const [extra, setExtra] = useState([]); // cột người dùng vừa thêm (chưa có số)
   const [dan, setDan] = useState(false);
-  const [them, setThem] = useState({ huong: c.huong[0][0], loai: "", hang: "", donVi: DON_VI[0][0] });
-  // Cột: mọi dòng có mục tiêu hoặc có số thực tế + cột vừa thêm; sắp theo hướng, đội xe rồi mục tiêu giảm dần
-  const cotTat = useMemo(() => {
+  // Cột: CHỈ các dòng có mục tiêu tháng > 0 (anh Sỹ 07/12/2026, cả cảng và vận tải); sắp theo hướng, đội xe rồi mục tiêu giảm dần.
+  // Số thực tế đã lưu ở mục không có kế hoạch tháng không hiện (xem ngoaiKH, có dòng cảnh báo dưới bảng).
+  const { cotTat, ngoaiKH } = useMemo(() => {
     const m = new Map(), mt = new Map();
-    for (const r of mucTieu) { const x = tuDb(nhom, r); m.set(khoaCot(x), { huong: x.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); mt.set(khoaCot(x), (mt.get(khoaCot(x)) || 0) + (+x.tan || 0)); }
-    for (const r of thucTe) { const x = tuDb(nhom, r), k = khoaCot(x); if (!m.has(k)) m.set(k, { huong: x.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); }
-    for (const x of extra) { const k = khoaCua(x); if (!m.has(k)) m.set(k, x); }
-    const thuTuHuong = c.huong.map(([h]) => h);
-    // Bảng vận tải (anh Sỹ 19/11/2026): chỉ hiện cột có mục tiêu > 0; vẫn giữ cột đã có số thực tế (khỏi giấu số đã nhập) và cột vừa thêm
-    const giuCot = (k) => nhom !== "van_tai" || (mt.get(k) || 0) > 0 || extra.some((x) => khoaCua(x) === k) || ngays.some((n) => (goc[kOu(n, k)] || 0) > 0);
-    return [...m.entries()].filter(([k]) => giuCot(k)).map(([k, x]) => ({ ...x, k, mt: mt.get(k) || 0 }))
+    for (const r of mucTieu) { const x = tuDb(nhom, r), k = khoaCot(x); m.set(k, { huong: x.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); mt.set(k, (mt.get(k) || 0) + (+x.tan || 0)); }
+    const thuTuHuong = c.huong.map(([h]) => h), lech = new Map();
+    for (const r of thucTe) { const x = tuDb(nhom, r), k = khoaCot(x); if ((mt.get(k) || 0) <= 0 && (+r.tan || 0) > 0) lech.set(k, { huong: x.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); }
+    const ds = [...m.entries()].filter(([k]) => (mt.get(k) || 0) > 0).map(([k, x]) => ({ ...x, k, mt: mt.get(k) || 0 }))
       .sort((a, b) => thuTuHuong.indexOf(a.huong) - thuTuHuong.indexOf(b.huong) || (nhom === "van_tai" ? a.loai.localeCompare(b.loai, "vi") : 0) || b.mt - a.mt || a.loai.localeCompare(b.loai, "vi") || a.donVi.localeCompare(b.donVi) || a.hang.localeCompare(b.hang, "vi"));
-  }, [mucTieu, thucTe, extra, nhom, c.huong, goc, ngays]);
+    return { cotTat: ds, ngoaiKH: [...lech.values()] };
+  }, [mucTieu, thucTe, nhom, c.huong]);
   const cot = useMemo(() => cotTat.filter(loc), [cotTat, loc]); // các cột đang hiện (theo bộ lọc đội xe)
-  const goiY = useLoaiGoiY(nhom, useMemo(() => cotTat.map((x) => x.loai), [cotTat]));
-  const dsDV = dsDonVi();
-  const goiYHang = useLoaiHangGoiY(useMemo(() => cotTat.map((x) => x.hang).filter(Boolean), [cotTat]));
   // Chi tiết theo TÊN HÀNG của cả tháng (từ các dòng đã lưu có tên hàng): hướng · (xe, đơn vị) · nhóm · loại · tên hàng -> tổng tháng
   const hanghoa = useThietBi()?.D?.hanghoa;
   const chiTietThang = useMemo(() => {
@@ -464,27 +458,21 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
     if (!rows.length) { setSua({}); setChiTiet({}); return; }
     if (await run(() => api.saveThucTe(nhom, rows), `Đã lưu sản lượng thực tế (${kDirty.length} ô)`)) { setChiTiet({}); onLuu(); }
   };
-  // Dán nhanh / Excel (cảng): đưa số vào các ô theo ngày + hướng + loại hàng, thêm cột nếu loại hàng chưa có
+  // Dán nhanh / Excel: đưa số vào các ô theo ngày + hướng + nhóm hàng; chỉ nhận mục đã có kế hoạch tháng
   const apDungDan = (ds) => {
-    const moi = {}, ct = {}, cotMoi = [], co = new Set(cotTat.map((x) => x.k)), cuaO = new Map();
+    const moi = {}, ct = {}, co = new Set(cotTat.map((x) => x.k));
+    ds = ds.filter((x) => co.has(khoaCot(c.coDonVi ? { huong: x.huong, loai: x.loai, donVi: x.donVi || DON_VI[0][0], hang: x.hang || "" } : { huong: x.huong, loai: x.loai, donVi: "", hang: "" }))); // mục không có kế hoạch tháng bị loại (hộp dán đã báo)
     for (const x of ds) {
       // Cảng: cột = hướng + nhóm hàng; vận tải: cột = hướng + loại xe + đơn vị + nhóm hàng. Các dòng cùng ô (ngày + cột) được CỘNG lại, nhớ tên hàng gốc của từng dòng.
       const cotX = c.coDonVi ? { huong: x.huong, loai: x.loai, donVi: x.donVi || DON_VI[0][0], hang: x.hang || "" } : { huong: x.huong, loai: x.loai, donVi: "", hang: "" }, k = khoaCot(cotX);
-      if (!co.has(k)) { co.add(k); cotMoi.push(cotX); }
-      x.khoaO = kOu(x.ngay, k); cuaO.set(x.khoaO, cotX);
+      x.khoaO = kOu(x.ngay, k);
     }
     for (const [key, theoTen] of gomTheoO(ds, (x) => x.khoaO)) {
       moi[key] = fmt([...theoTen.values()].reduce((a, b) => a + b, 0)) || "0";
       ct[key] = theoTen;
     }
-    if (cotMoi.length) setExtra((o) => [...o, ...cotMoi]);
     setSua((o) => ({ ...o, ...moi }));
     setChiTiet((o) => ({ ...o, ...ct }));
-  };
-  const themCot = () => {
-    const loai = them.loai.trim(); if (!loai) return;
-    setExtra((o) => [...o, { huong: them.huong, loai, donVi: c.coDonVi ? them.donVi : "", hang: c.coLoaiHang ? them.hang.trim() : "" }]);
-    setThem({ ...them, loai: "", hang: "" });
   };
   const stk = (left) => ({ position: "sticky", left, zIndex: 2 });
   // Xuất Excel bảng thực tế theo ngày (đúng số đang hiện, kể cả số đã gõ chưa lưu): mỗi ngày một dòng + Cộng tháng, Mục tiêu tháng, Đạt
@@ -554,16 +542,10 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
             </tfoot>
           </table>
         </div>
-      ) : <Empty>Chưa có {c.nhanLoai.toLowerCase()} nào{cotTat.length ? " ứng với bộ lọc đội xe" : ""}. Đặt mục tiêu ở bảng trên, hoặc thêm cột bên dưới rồi nhập số.</Empty>}
-      {nhap && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border p-2">
-          <span className="text-xs text-muted-foreground">Thêm cột</span>
-          <NativeSelect className="h-9 w-56" value={them.huong} onChange={(e) => setThem({ ...them, huong: e.target.value })} options={c.huong} aria-label="Hướng" />
-          <ChonGo className="min-w-[170px] flex-1" value={them.loai} onChange={(x) => setThem({ ...them, loai: x })} options={goiY} placeholder={`${c.nhanLoai} (chọn hoặc gõ)`} />
-          {c.coLoaiHang && <ChonGo className="min-w-[170px] flex-1" value={them.hang} onChange={(x) => setThem({ ...them, hang: x })} options={goiYHang} placeholder="Loại hàng (trống = mọi hàng)" />}
-          {c.coDonVi && <NativeSelect className="h-9 w-40" value={them.donVi} onChange={(e) => setThem({ ...them, donVi: e.target.value })} options={dsDV} aria-label="Đơn vị thực hiện" />}
-          <Button size="sm" variant="outline" disabled={!them.loai.trim()} onClick={themCot}><Plus />Thêm</Button>
-        </div>)}
+      ) : <Empty>Chưa có {c.nhanLoai.toLowerCase()} nào{cotTat.length ? " ứng với bộ lọc đội xe" : ""}. Chỉ hiện mục có mục tiêu tháng lớn hơn 0: đặt mục tiêu tháng ở Kế hoạch dài hạn trước.</Empty>}
+      {ngoaiKH.length > 0 && (
+        <div className="flex gap-1.5 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-xs text-warn"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>Có số thực tế ở {ngoaiKH.length} mục chưa có kế hoạch tháng nên không hiện và không tính vào tổng: {ngoaiKH.map(tenCot).join("; ")}. Thêm kế hoạch tháng cho các mục này ở Kế hoạch dài hạn thì số sẽ hiện lại.</span></div>)}
       {coTenHang && chiTietThang.length > 0 && (
         <details className="rounded-md border p-2 text-xs">
           <summary className="cursor-pointer select-none font-medium">Chi tiết theo tên hàng trong tháng ({chiTietThang.length} dòng) — các ô trên là tổng của nhóm hàng, chi tiết này lấy từ các lần dán nhanh</summary>
@@ -574,8 +556,8 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
             </table>
           </div>
         </details>)}
-      <p className="text-[0.6875rem] text-muted-foreground">{nhap ? "Gõ số tấn của cả ngày vào ô (vd 12.500), bấm Lưu số liệu. Xóa số trong ô là xóa số của ngày đó. Cột có mục tiêu hiện sẵn; muốn nhập nhóm khác thì Thêm cột. Dán nhanh nhận cả tên hàng, loại hàng, nhóm hàng: web đổi về nhóm và cộng lại." : "Vai trò Xem chỉ xem số liệu."}</p></>}
-      {dan && <HopDanSL loai="thuc_te" nhom={nhom} thang={thang} daCo={[...new Set(cotTat.map((x) => (c.coLoaiHang ? x.hang : x.loai)).filter(Boolean))]} onApDung={apDungDan} onClose={() => setDan(false)} />}
+      <p className="text-[0.6875rem] text-muted-foreground">{nhap ? "Gõ số tấn của cả ngày vào ô (vd 12.500), bấm Lưu số liệu. Xóa số trong ô là xóa số của ngày đó. Chỉ hiện mục có mục tiêu tháng lớn hơn 0. Dán nhanh nhận cả tên hàng, loại hàng, nhóm hàng: web đổi về nhóm và cộng lại; mục chưa có kế hoạch tháng bị loại và báo thêm kế hoạch." : "Vai trò Xem chỉ xem số liệu."}</p></>}
+      {dan && <HopDanSL loai="thuc_te" nhom={nhom} thang={thang} cotKH={new Set(cotTat.map((x) => x.k))} daCo={[...new Set(cotTat.map((x) => (c.coLoaiHang ? x.hang : x.loai)).filter(Boolean))]} onApDung={apDungDan} onClose={() => setDan(false)} />}
     </div>
   );
 }

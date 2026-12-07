@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/input";
 import { ChonGo } from "@/components/ui/combobox";
 import { useThietBi } from "@/thietbi/Host";
 import { taoTraHang, lyDoThieu, doiVeLoai, NHOM_HANG_KIEN } from "@/lib/tenHang";
+import { khoaCot, HUONG_NGAN, tenDonVi } from "@/lib/sanLuongTT";
 import HopDanVT from "./HopDanVT";
 
 // Dán nhanh / nhập Excel cho hai hộp của Mục tiêu sản lượng › Khai thác cảng (anh Sỹ yêu cầu 13/11/2026):
@@ -60,7 +61,8 @@ function KhaiBaoMot({ chu, tra, cu, onKhaiBao }) {
 }
 
 // daCo: các nhóm hàng đang có ở bảng (cột, mục tiêu): chữ khớp thì coi là nhóm hợp lệ dù chưa có trong Danh mục
-function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], onApDung, onClose }) {
+// cotKH (chỉ sản lượng thực tế): tập khóa cột đã có kế hoạch tháng > 0; dòng thuộc mục khác bị loại và báo thêm kế hoạch (anh Sỹ 07/12/2026)
+function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], cotKH, onApDung, onClose }) {
   const { toast, fail, quyen } = useApp();
   const tb = useThietBi();
   const tt = loai === "thuc_te", vt = nhom === "van_tai";
@@ -111,6 +113,11 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], onApDung, onClos
       if (!loaiHang) loi.push(vt ? "Thiếu loại xe" : "Thiếu tên hàng / nhóm hàng");
       const donVi = vt ? docDonVi(r.donVi) : "";
       if (vt && !donVi) loi.push(`Đơn vị "${r.donVi ?? ""}" phải là Hòa Phát hoặc Thuê ngoài`);
+      let chuaKH = null;
+      if (tt && cotKH && huong && loaiHang && (!vt || donVi) && !loi.length) {
+        const kcot = khoaCot({ huong, loai: loaiHang, donVi: vt ? donVi : "", hang: vt ? hangVT : "" });
+        if (!cotKH.has(kcot)) { chuaKH = vt ? `${HUONG_NGAN[huong] || huong} · ${loaiHang} · ${hangVT || "mọi hàng"} · ${tenDonVi(donVi)}` : `${huong === "xuat" ? "Xuất" : "Nhập"} · ${loaiHang}`; loi.push(`Chưa có kế hoạch tháng cho mục này: thêm kế hoạch (mục tiêu > 0) rồi dán lại`); }
+      }
       const v = typeof r.tan === "number" ? r.tan : docSo(r.tan);
       if (v == null || !(v >= 0)) loi.push(`${tt ? "Sản lượng" : "Mục tiêu"} "${r.tan ?? ""}" không hợp lệ`);
       let ngay = null;
@@ -118,13 +125,14 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], onApDung, onClos
         const t = docNgayGio(r.ngay, Date.now(), { thuTu }); ngay = t ? ngayDia(new Date(t).getTime()) : null;
         if (!ngay) loi.push(`Ngày "${r.ngay ?? ""}" không đọc được`); else if (thang && ngay.slice(0, 7) !== thang) loi.push(`Ngày ${ngay.slice(8)}/${ngay.slice(5, 7)} ngoài tháng ${thang.slice(5)}/${thang.slice(0, 4)}`);
       }
-      return { huong, loai: loaiHang, donVi, hang: hangVT, tenHang, goc: chu, thieu, tan: v, ngay, ghi_chu: String(r.ghi_chu ?? "").trim(), loi };
+      return { huong, loai: loaiHang, donVi, hang: hangVT, tenHang, goc: chu, thieu, chuaKH, tan: v, ngay, ghi_chu: String(r.ghi_chu ?? "").trim(), loi };
     });
     return { ds };
-  }, [bang, tt, thang, tra]);
+  }, [bang, tt, thang, tra, cotKH]);
   // Tên chưa có hoặc thiếu loại / nhóm trong Danh mục (mỗi tên một dòng khai báo)
   const chuaCo = useMemo(() => { const m = new Map(); for (const x of kq?.ds || []) if (x.thieu && !m.has(plain(x.thieu.chu))) m.set(plain(x.thieu.chu), x.thieu); return [...m.values()]; }, [kq]);
   const hopLe = kq?.ds?.filter((x) => !x.loi.length) || [];
+  const thieuKH = useMemo(() => [...new Set((kq?.ds || []).map((x) => x.chuaKH).filter(Boolean))], [kq]); // mục chưa có kế hoạch tháng (mỗi mục một lần)
   // Mục tiêu cảng: các dòng cùng hướng + nhóm hàng (VD nhiều tên hàng cùng nhóm) được CỘNG lại thành một dòng
   const gopMucTieu = (ds) => { const m = new Map(); for (const x of ds) { const k = `${x.huong}|${plain(x.loai)}`, o = m.get(k); if (o) { o.tan += x.tan; if (x.ghi_chu && !o.ghi_chu) o.ghi_chu = x.ghi_chu; } else m.set(k, { ...x }); } return [...m.values()]; };
   const mau = vt && tt ? "Ngày\tHướng\tLoại xe\tĐơn vị\tTên hàng\tSản lượng\n01/11/2026\tPhục vụ cảng\tXe ben\tHòa Phát\tQuặng cám Roy Hill-Úc\t1.250\n01/11/2026\tPhục vụ sản xuất\tXe đầu kéo\tThuê ngoài\tHRC\t800" : vt ? "Hướng\tLoại xe\tĐơn vị\tNhóm hàng\tMục tiêu\nPhục vụ cảng\tXe ben\tHòa Phát\tQuặng\t90.000\nPhục vụ sản xuất\tXe đầu kéo\tThuê ngoài\tHRC\t60.000" : tt ? "Ngày\tHướng\tTên hàng\tSản lượng\n05/11\tXuất\tHRC\t4.200\n05/11\tNhập\tQuặng cám Roy Hill-Úc\t12.500" : "Hướng\tNhóm hàng\tMục tiêu\nXuất\tHRC\t70.000\nNhập\tQuặng\t400.000";
@@ -147,6 +155,11 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], onApDung, onClos
         </div>
       ) : kq.loiCot ? <div className="flex gap-1.5 text-sm text-bad"><MucIcon muc="bad" className="mt-0.5" />{kq.loiCot}</div> : (
         <>
+        {thieuKH.length > 0 && (
+          <div className="mb-2 rounded-md border border-warn/40 bg-warn/5 p-2 text-xs">
+            <div className="mb-1 flex items-center gap-1.5 font-medium"><TriangleAlert className="h-3.5 w-3.5 text-warn" />{thieuKH.length} mục chưa có kế hoạch tháng: các dòng này bị loại, không nhập vào bảng</div>
+            <div className="text-muted-foreground">{thieuKH.join("; ")}. Thêm kế hoạch tháng (mục tiêu lớn hơn 0) cho các mục này ở Kế hoạch dài hạn rồi dán lại.</div>
+          </div>)}
         {chuaCo.length > 0 && (
           <div className="mb-2 rounded-md border border-warn/40 bg-warn/5 p-2 text-xs">
             <div className="mb-1 flex items-center gap-1.5 font-medium"><TriangleAlert className="h-3.5 w-3.5 text-warn" />{chuaCo.length} tên hàng chưa có đủ Loại hàng / Nhóm hàng trong Danh mục — khai báo ngay để các dòng đó được đưa vào bảng:</div>
