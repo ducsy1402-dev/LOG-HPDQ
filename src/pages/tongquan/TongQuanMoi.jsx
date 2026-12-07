@@ -20,7 +20,8 @@ import { useSanLuongKy, khoaKyRieng } from "./KhoiSanLuong";
 import BieuDoSanLuongTQ, { CAO } from "./BieuDoSanLuongTQ";
 import BieuDoKhoTQ from "./BieuDoKhoTQ";
 import { IcTau, IcCau, IcKho, IcXe, IcSanLuong, SoDoBai, BangDoiXe } from "./hinhVe";
-import { TheChiSo, TheSucKhoe, ThanhKy, MangTQ, DaiVanDe } from "./TheChiSo";
+import { TheChiSo, ThanhKy, MangTQ } from "./TheChiSo";
+import DashboardCEO from "./DashboardCEO";
 
 // Tổng quan điều hành (thiết kế lại 10/11/2026): một trang cuộn cho người quản lý thấy bức tranh chung từ sản lượng, cầu bến, kho bãi đến thiết bị.
 //   1. Thanh chọn kỳ (Tuần / Tháng / Quý / Năm, kỳ trước – kỳ sau) dùng chung toàn trang; mọi chỉ số so với kỳ liền trước.
@@ -78,6 +79,13 @@ export default function TongQuanMoi({ onMo, go, tongCanhBao }) {
   const cV = useMemo(() => (vt ? chuoiKy(kyInfo, vt, "van_tai", { chia: (x) => x.huong }) : null), [kyInfo, vt]);
   const tdC = cC ? tienDoSanLuong(cC, kyInfo, ttKhepSo(cang, kyInfo)) : null, tdV = cV ? tienDoSanLuong(cV, kyInfo, ttKhepSo(vt, kyInfo)) : null;
   const coSL = !!(cC && cV && tdC && tdV);
+  // Sản lượng kỳ trước (cùng số ngày đã khép sổ) để so sánh ở bảng điều hành đầu trang
+  const cangT = useSanLuongKy("cang", kyT.thangs, khoaKyRieng(kyT), !coCang), vtT = useSanLuongKy("van_tai", kyT.thangs, khoaKyRieng(kyT), !coCang);
+  const soSanh = useMemo(() => {
+    const n = laNay ? qua : kyInfo.ngays.length;
+    if (!n || !cang || !vt || !cangT || !vtT) return null;
+    return { c: doiSoVoi(ttNgayDau(cang, kyInfo, n), ttNgayDau(cangT, kyT, n)), v: doiSoVoi(ttNgayDau(vt, kyInfo, n), ttNgayDau(vtT, kyT, n)) };
+  }, [cang, vt, cangT, vtT, kyInfo, kyT, laNay, qua]);
 
   // ===== Cầu bến =====
   const cb = useMemo(() => (coCang ? chiSoCauBen({ voyages: D.voyages, berths: D.berths, stopsOf: D.stopsOf, tu: kyInfo.tu, den: kyInfo.den, now: D.now }) : null), [coCang, D.voyages, D.berths, D.stopsOf, kyInfo, D.now]);
@@ -90,7 +98,7 @@ export default function TongQuanMoi({ onMo, go, tongCanhBao }) {
     setRongLich(el.clientWidth);
     const ro = new ResizeObserver(([e]) => setRongLich(e.contentRect.width)); ro.observe(el);
     return () => ro.disconnect();
-  }, [coCang, thu["mang-cb"]]);
+  }, [coCang, thu["mang-cb"] ?? true]);
   // Linetime theo mét: chế độ (chiếm bến / toàn thời gian) và số ngày do người xem chọn, nhớ lại ở máy; bắt đầu từ 2 ngày trước hôm nay (kỳ này) hoặc đầu kỳ đang xem
   const [cheLich, setCheLich] = useState(() => (docLs("lg-tq-che", "toan") === "ben" ? "ben" : "toan"));
   const [soNgayLich, setSoNgayLich] = useState(() => { const n = +docLs("lg-tq-ngay", 10); return NGAY_LICH.includes(n) ? n : 10; });
@@ -169,7 +177,7 @@ export default function TongQuanMoi({ onMo, go, tongCanhBao }) {
   }, [tdC, tdV, cb, khoK, tbm, D.alerts, kho, tb, coCang, coKho, coTB]);
   const moVanDe = (d) => { if (!d) return; if (d.voyage) setVoyageMo(d.voyage); else go(d); };
   const cuon = (id) => { setThu((o) => ({ ...o, [id]: false })); setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30); };
-  const doiThu = (id) => setThu((o) => ({ ...o, [id]: !o[id] }));
+  const doiThu = (id) => setThu((o) => ({ ...o, [id]: !(o[id] ?? true) })); // các mảng chi tiết mặc định THU GỌN (anh Sỹ 07/12/2026)
   const bat = (id) => setCt((o) => ({ ...o, [id]: !o[id] }));
   // Gọi như hàm (không phải thẻ <ChiTiet>): component định nghĩa trong thân hàm bị dựng lại mỗi lần dữ liệu cập nhật
   const chiTiet = (id, ten, children) => (
@@ -184,23 +192,6 @@ export default function TongQuanMoi({ onMo, go, tongCanhBao }) {
   const toneKho = khoK ? toneNang(tone(khoK.lap, NGUONG.khoVang, NGUONG.khoDo, false), khoK.baiVuot > 0 ? "bad" : khoK.ngayCapDo > 0 ? "bad" : khoK.ngayCapThap > 0 ? "warn" : null) : null;
   const toneTB = tbm ? toneNang(tone(tbm.xe.rateHT, tbm.ss, tbm.red), tbm.cau ? tone(tbm.cau.rateHT, tbm.ss, tbm.red) : null) : null;
   const gTB = tbm ? tbm.xe : null;
-  const sucKhoe = [];
-  // Hai thẻ sản lượng riêng (anh Sỹ 25/11/2026): sản lượng qua cảng (số xuất / nhập cảng) và sản lượng vận tải (số vận tải), mỗi thẻ có màu và dự báo riêng
-  if (coCang) for (const [k, ten, td] of [["sl-cang", "Sản lượng qua cảng", tdC], ["sl-vt", "Sản lượng vận tải", tdV]]) {
-    sucKhoe.push(<TheSucKhoe key={k} icon={IcSanLuong} ten={ten} giaTri={td?.dat != null ? pct(td.dat) : "—"} nhan={td?.mt ? "đạt mục tiêu kỳ" : "chưa đặt mục tiêu"} tone={td?.tone} onClick={() => cuon("mang-sl")}
-      gauge={{ v: td?.dat, max: 1.2, mau: MAU_T[td?.tone], vung: [[0, 0.9, MAU.bad], [0.9, 1, MAU.warn], [1, 1.2, MAU.ok]] }}
-      dong={td ? (td.duBaoDat != null && !td.xong ? `Dự báo cuối kỳ ${pct(td.duBaoDat)} · ${td.lech >= 0 ? "vượt" : "thiếu"} ${nghin(Math.abs(td.lech))} t so kế hoạch đến nay` : "") : "Đang tải…"} />);
-  }
-  if (coCang) sucKhoe.push(<TheSucKhoe key="cb" icon={IcCau} ten="Cầu bến" giaTri={cb?.bor != null ? pct(cb.bor) : "—"} nhan="chiếm bến (BOR)" tone={toneCB} onClick={() => cuon("mang-cb")}
-    gauge={{ v: cb?.bor, max: 1, mau: MAU_T[toneCB], vung: [[0, NGUONG.borThap, MAU.xam], [NGUONG.borThap, NGUONG.borVang, MAU.ok], [NGUONG.borVang, NGUONG.borDo, MAU.warn], [NGUONG.borDo, 1, MAU.bad]] }}
-    dong={cb ? `${cb.dangCho} tàu chờ · ${cb.dangO} tàu ở bến${cb.choTB != null ? ` · chờ TB ${gio1(cb.choTB)}` : ""}` : ""} />);
-  if (coKho) sucKhoe.push(<TheSucKhoe key="kho" icon={IcKho} ten="Kho bãi" giaTri={khoK?.lap != null ? pct(khoK.lap) : "—"} nhan="lấp đầy" tone={toneKho} onClick={() => cuon("mang-kho")}
-    gauge={{ v: khoK?.lap, max: 1, mau: MAU_T[toneKho], vung: [[0, NGUONG.khoVang, MAU.ok], [NGUONG.khoVang, NGUONG.khoDo, MAU.warn], [NGUONG.khoDo, 1, MAU.bad]] }}
-    dong={khoK ? `Tồn ${nghin(khoK.ton)} t${khoK.baiVuot ? ` · ${khoK.baiVuot} bãi vượt sức chứa` : ""}${khoK.tonLau ? ` · ${nghin(khoK.tonLau)} t tồn lâu` : ""}` : "Đang tải…"} />);
-  if (coTB) sucKhoe.push(<TheSucKhoe key="tb" icon={IcXe} ten="Thiết bị" giaTri={gTB?.rateHT != null ? pct(gTB.rateHT) : "—"} nhan="xe sẵn sàng" tone={toneTB} onClick={() => cuon("mang-tb")}
-    gauge={{ v: gTB?.rateHT, max: 1, mau: MAU_T[toneTB], vung: [[0, tbm.red, MAU.bad], [tbm.red, tbm.ss, MAU.warn], [tbm.ss, 1, MAU.ok]] }}
-    dong={tbm ? `${tbm.sx.ready}/${tbm.sx.tong} xe${tbm.cau ? ` · cẩu ${tbm.sc.ready}/${tbm.sc.tong}` : ""} · ${tbm.sx.hong + tbm.sc.hong} hỏng` : ""} />);
-
   return (
     <div className="tq-sang grid gap-3">
       {/* Thanh chọn kỳ dùng chung */}
@@ -209,22 +200,20 @@ export default function TongQuanMoi({ onMo, go, tongCanhBao }) {
         <span className="hidden text-[0.6875rem] text-muted-foreground sm:inline">Mọi chỉ số so với {kyT.nhan.toLowerCase()}{laNay ? ` (cùng ${Math.max(1, qua)} ngày đầu)` : ""} · mục tiêu chia đều theo ngày, quý / năm có mục tiêu riêng thì dùng số đó</span>
       </div>
 
-      {/* Bức tranh chung: bốn đồng hồ + vấn đề */}
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">{sucKhoe}</div>
-        <DaiVanDe ds={vanDe} onMo={moVanDe} tongCanhBao={tongCanhBao} onXemCanhBao={() => onMo("canh-bao")} />
-      </div>
+      {/* Bảng điều hành (anh Sỹ 07/12/2026, theo ảnh mẫu): thẻ chỉ số, 3 biểu đồ, 3 khối, dải tỉ lệ. Các mảng chi tiết bên dưới mặc định thu gọn */}
+      <DashboardCEO kyInfo={kyInfo} cang={cang} vt={vt} cC={cC} cV={cV} tdC={tdC} tdV={tdV} soSanh={soSanh} cb={cb} cbT={cbT} khoK={khoK} kho={kho} tbm={tbm} nangLuc={nangLuc} vanDe={vanDe}
+        coCang={coCang} coKho={coKho} coTB={coTB} onCuon={cuon} go={go} onMoVanDe={moVanDe} tongCanhBao={tongCanhBao} onXemCanhBao={() => onMo("canh-bao")} />
 
       {/* ===== SẢN LƯỢNG: 6 biểu đồ, khung cố định có thanh cuộn ===== */}
       {coCang && (
-        <MangTQ id="mang-sl" icon={IcSanLuong} ten="Sản lượng" mota={`${kyInfo.nhan} · cơ cấu và lũy kế so với kế hoạch`} loai="sanluong" tone={toneSL} thu={thu["mang-sl"]} onThu={() => doiThu("mang-sl")}>
+        <MangTQ id="mang-sl" icon={IcSanLuong} ten="Sản lượng" mota={`${kyInfo.nhan} · cơ cấu và lũy kế so với kế hoạch`} loai="sanluong" tone={toneSL} thu={thu["mang-sl"] ?? true} onThu={() => doiThu("mang-sl")}>
           {coSL ? <BieuDoSanLuongTQ kyInfo={kyInfo} cang={cang} vt={vt} tdC={tdC} tdV={tdV} />
             : <ChuaCo>{cang === null || vt === null ? "Chưa có bảng sản lượng thực tế (chạy sql/06)." : "Đang tải sản lượng…"}</ChuaCo>}
         </MangTQ>)}
 
       {/* ===== CẦU BẾN ===== */}
       {coCang && cb && (
-        <MangTQ id="mang-cb" icon={IcCau} ten="Cầu bến" mota={`${kyInfo.nhan} · lịch cầu bến, chiếm bến, chờ bến`} loai="cauben" tone={toneCB} thu={thu["mang-cb"]} onThu={() => doiThu("mang-cb")}
+        <MangTQ id="mang-cb" icon={IcCau} ten="Cầu bến" mota={`${kyInfo.nhan} · lịch cầu bến, chiếm bến, chờ bến`} loai="cauben" tone={toneCB} thu={thu["mang-cb"] ?? true} onThu={() => doiThu("mang-cb")}
           kpi={<>
             <TheChiSo icon={IcCau} ten="Chiếm bến (BOR)" giaTri={cb.bor != null ? pct(cb.bor, 1) : pct(cb.borCaKy, 1)} tone={cb.bor != null ? tone(cb.bor, NGUONG.borVang, NGUONG.borDo, false) : null}
               doi={cb.bor != null && cbT?.bor != null ? doiSoVoi(cb.bor, cbT.bor) : undefined} tot="thap" spark={tauNgay.map((x) => x.oBen)}
@@ -275,13 +264,13 @@ export default function TongQuanMoi({ onMo, go, tongCanhBao }) {
 
       {/* ===== KHO BÃI: biểu đồ, khung cố định có thanh cuộn ===== */}
       {coKho && (
-        <MangTQ id="mang-kho" icon={IcKho} ten="Kho bãi" mota={`${kyInfo.nhan} · tồn, tuổi tồn, lấp đầy, xuất nhập tồn`} loai="kho" tone={toneKho} thu={thu["mang-kho"]} onThu={() => doiThu("mang-kho")}>
+        <MangTQ id="mang-kho" icon={IcKho} ten="Kho bãi" mota={`${kyInfo.nhan} · tồn, tuổi tồn, lấp đầy, xuất nhập tồn`} loai="kho" tone={toneKho} thu={thu["mang-kho"] ?? true} onThu={() => doiThu("mang-kho")}>
           {khoK ? <BieuDoKhoTQ kyInfo={kyInfo} kho={kho} gd={gd} /> : <ChuaCo>Đang tải số liệu kho…</ChuaCo>}
         </MangTQ>)}
 
       {/* ===== THIẾT BỊ ===== */}
       {coTB && tbm && (
-        <MangTQ id="mang-tb" icon={IcXe} ten="Thiết bị cơ giới" mota={`${kyInfo.nhan} · sẵn sàng, hỏng, sửa chữa, quân số`} loai="thietbi" tone={toneTB} thu={thu["mang-tb"]} onThu={() => doiThu("mang-tb")}
+        <MangTQ id="mang-tb" icon={IcXe} ten="Thiết bị cơ giới" mota={`${kyInfo.nhan} · sẵn sàng, hỏng, sửa chữa, quân số`} loai="thietbi" tone={toneTB} thu={thu["mang-tb"] ?? true} onThu={() => doiThu("mang-tb")}
           kpi={<>
             <TheChiSo icon={IcXe} ten="Xe sẵn sàng (TB kỳ)" giaTri={tbm.xe.rateTB != null ? pct(tbm.xe.rateTB, 1) : "—"} tone={tone(tbm.xe.rateTB, tbm.ss, tbm.red)} doi={tbm.xeT.rateTB != null && tbm.xe.rateTB != null ? tbm.xe.rateTB - tbm.xeT.rateTB : undefined}
               diem spark={tbm.xe.theoNgay.map((x) => x.rate)} phu={`Hiện tại ${tbm.xe.rateHT != null ? pct(tbm.xe.rateHT, 1) : "—"} · ${tbm.sx.ready}/${tbm.sx.tong} xe · ngưỡng ${pct(tbm.ss)}`} />
