@@ -114,14 +114,14 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
   return (
     <div className="grid gap-3">
       {/* ===== 8 thẻ chỉ số ===== */}
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {coCang && <The icon={Ship} mau={XANH} ten="Sản lượng qua cảng" giaTri={sl ? so(tdC.tt, 0) : "—"} donVi="t" doi={soSanh?.c} phu={sl ? `Nhập ${t0(huong.nhap)} · Xuất ${t0(huong.xuat)} t` : "Đang tải…"} onClick={() => onCuon("mang-sl")} />}
         {coCang && <The icon={Target} mau={CAM} ten="Đạt mục tiêu cảng" giaTri={tdC?.dat != null ? pct(tdC.dat, 1) : "—"} tone={tdC?.tone} phu={tdC?.mt ? `${nghin(tdC.tt)} / ${nghin(tdC.mt)} t${tdC.duBaoDat != null && !tdC.xong ? ` · dự báo ${pct(tdC.duBaoDat)}` : ""}` : "Chưa đặt mục tiêu"} onClick={() => onCuon("mang-sl")} />}
-        {coCang && <The icon={Truck} mau={LUC} ten="Sản lượng vận tải" giaTri={sl ? so(tdV.tt, 0) : "—"} donVi="t" doi={soSanh?.v} phu={sl ? `Phục vụ cảng ${t0(huong.phuc_vu_cang)} · sản xuất ${t0(huong.phuc_vu_san_xuat)} t` : "Đang tải…"} onClick={() => onCuon("mang-sl")} />}
+        {coCang && <The icon={Truck} mau={LUC} ten="Sản lượng vận tải" giaTri={sl ? so(tdV.tt, 0) : "—"} donVi="t" doi={soSanh?.v} phu={sl ? `PVC ${t0(huong.phuc_vu_cang)} · PVSX ${t0(huong.phuc_vu_san_xuat)} t` : "Đang tải…"} onClick={() => onCuon("mang-sl")} />}
         {coCang && cb && <The icon={Anchor} mau={TIM} ten="Tàu đang làm hàng" giaTri={`${cb.dangLam}`} donVi="tàu" tone={cb.dangCho > 2 ? "warn" : undefined} phu={`${cb.dangCho} chờ bến · ${cb.dangO} ở bến · ${cb.sapDen} sắp đến`} onClick={() => onCuon("mang-cb")} />}
         {coCang && cb && <The icon={IcGauge} mau={LAM} ten="Tỉ lệ chiếm bến (BOR)" giaTri={cb.bor != null ? pct(cb.bor, 1) : pct(cb.borCaKy, 1)} tone={cb.bor != null ? toneNguong(cb.bor, NGUONG.borVang, NGUONG.borDo, false) : undefined}
-          doi={cb.bor != null && cbT?.bor != null ? cb.bor - cbT.bor : undefined} diem tot="cao" phu={`${cb.soBen} bến · cả kỳ theo kế hoạch ${pct(cb.borCaKy, 1)}`} onClick={() => onCuon("mang-cb")} />}
-        {coCang && cb && <The icon={Hourglass} mau={HONG} ten="Chờ bến trung bình" giaTri={cb.choTB != null ? gio1(cb.choTB) : "—"} tone={toneNguong(cb.choTB, NGUONG.choVang, NGUONG.choDo, false)} phu={cb.choTB != null ? `Lâu nhất ${gio1(cb.choMax)} · ${cb.soTauCho} tàu cập trong kỳ` : "Chưa có tàu cập trong kỳ"} onClick={() => onCuon("mang-cb")} />}
+          doi={cb.bor != null && cbT?.bor != null ? cb.bor - cbT.bor : undefined} diem tot="cao" phu={`${cb.soBen} bến · cả kỳ ${pct(cb.borCaKy, 1)}`} onClick={() => onCuon("mang-cb")} />}
+        {coCang && cb && <The icon={Hourglass} mau={HONG} ten="Chờ bến trung bình" giaTri={cb.choTB != null ? gio1(cb.choTB) : "—"} tone={toneNguong(cb.choTB, NGUONG.choVang, NGUONG.choDo, false)} phu={cb.choTB != null ? `Lâu nhất ${gio1(cb.choMax)} · ${cb.soTauCho} tàu` : "Chưa có tàu cập trong kỳ"} onClick={() => onCuon("mang-cb")} />}
         {coKho && khoK && <The icon={Boxes} mau={CAM} ten="Tồn kho" giaTri={so(khoK.ton, 0)} donVi="t" tone={toneNguong(khoK.lap, NGUONG.khoVang, NGUONG.khoDo, false)} phu={khoK.lap != null ? `Lấp đầy ${pct(khoK.lap, 1)}${khoK.baiVuot ? ` · ${khoK.baiVuot} bãi vượt sức chứa` : ""}` : "Chưa khai báo sức chứa"} onClick={() => onCuon("mang-kho")} />}
         {coTB && tbm && <The icon={Wrench} mau={LUC} ten="Xe sẵn sàng" giaTri={tbm.xe.rateHT != null ? pct(tbm.xe.rateHT, 1) : "—"} tone={toneNguong(tbm.xe.rateHT, tbm.ss, tbm.red)} phu={`${tbm.sx.ready}/${tbm.sx.tong} xe${tbm.cau ? ` · cẩu ${tbm.sc.ready}/${tbm.sc.tong}` : ""} · ${tbm.sx.hong + tbm.sc.hong} hỏng`} onClick={() => onCuon("mang-tb")} />}
       </div>
@@ -131,7 +131,7 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))]">
           <Khung cao={CAO} ten="Cơ cấu sản lượng" phu={`${kyInfo.nhan} · cảng nhập / xuất và vận tải`}>
             {sl && (huong.nhap + huong.xuat + huong.phuc_vu_cang + huong.phuc_vu_san_xuat) > 0
-              ? <BanhVong ds={[{ name: "Cảng nhập", value: r2(huong.nhap) }, { name: "Cảng xuất", value: r2(huong.xuat) }, { name: "Vận tải phục vụ cảng", value: r2(huong.phuc_vu_cang) }, { name: "Vận tải phục vụ sản xuất", value: r2(huong.phuc_vu_san_xuat) }].filter((d) => d.value > 0).sort((a, b) => b.value - a.value)} />
+              ? <BanhVong ds={[{ name: "Cảng nhập", value: r2(huong.nhap) }, { name: "Cảng xuất", value: r2(huong.xuat) }, { name: "Vận tải PVC", value: r2(huong.phuc_vu_cang) }, { name: "Vận tải PVSX", value: r2(huong.phuc_vu_san_xuat) }].filter((d) => d.value > 0).sort((a, b) => b.value - a.value)} />
               : <ChuaCo>{sl ? "Chưa có sản lượng thực tế trong kỳ." : "Đang tải sản lượng…"}</ChuaCo>}
           </Khung>
           <Khung cao={CAO} ten="Sản lượng theo thời gian" phu={`${kyInfo.nhan} · cột = qua cảng, đường = vận tải`}>
@@ -171,7 +171,7 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
             <Dong ten="Đang chờ bến" gt={cb.dangCho} mau={cb.dangCho > 2 ? "text-warn" : undefined} />
             <Dong ten="Đang ở bến" gt={cb.dangO} />
             <Dong ten="Sắp đến (7 ngày)" gt={cb.sapDen} />
-            <Dong ten="Tàu cập / rời đến nay" gt={`${cb.capDen} / ${cb.roiDen}`} phu={cbT ? `kỳ trước ${cbT.capDen}/${cbT.roiDen}` : ""} />
+            <Dong ten="Tàu cập / rời đến nay" gt={`${cb.capDen} / ${cb.roiDen}`}  />
             <Dong ten="Thời gian tàu ở bến TB" gt={gio1(cb.oBenTB)} />
           </Khoi>)}
         <Khoi ten="Theo dõi và cần xử lý" phu={khan ? `${khan} việc khẩn · ${vanDe.length - khan} cần chú ý` : vanDe.length ? `${vanDe.length} việc cần chú ý` : "Mọi chỉ số trong ngưỡng an toàn"}>
