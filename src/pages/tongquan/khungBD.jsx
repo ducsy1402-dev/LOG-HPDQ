@@ -16,7 +16,7 @@ export function Khung({ ten, phu, bo, chiTiet, onChiTiet, className, cao, childr
   const [mo, setMo] = useState(false);
   const coCT = chiTiet || onChiTiet;
   return (
-    <section data-tmh={to ? "" : undefined} style={!to && cao ? { height: cao + 12 } : undefined} className={cn("flex min-w-0 flex-col rounded-xl border bg-card p-3", to && "fixed inset-0 z-40 overflow-auto rounded-none border-0 bg-card p-4", className)}>
+    <section data-khung="" data-tmh={to ? "" : undefined} style={!to && cao ? { height: cao + 12 } : undefined} className={cn("flex min-w-0 flex-col rounded-xl border bg-card p-3", to && "fixed inset-0 z-40 overflow-auto rounded-none border-0 bg-card p-4", className)}>
       {/* Đầu khung MỘT dòng (anh Sỹ 24/11/2026): tên + dòng phụ bên trái (tự cắt bớt chữ), bộ lọc / nút nhỏ bên phải cùng dòng; khung hẹp thì tên bị cắt ngắn chứ bộ lọc không xuống dòng */}
       <div className="mb-2 flex items-start gap-x-2">
         <div className="min-w-[72px] flex-1">
