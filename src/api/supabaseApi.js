@@ -209,6 +209,18 @@ export function makeSupabaseApi() {
       const ghi = rows.filter((r) => r.tan > 0).map((r) => ({ loai, ky, hang, ten_bai: r.ten_bai, ten_khu: r.ten_khu || "", tan: r.tan, updated_at: now() }));
       if (ghi.length) ok(await sb.from("kh_phan_kho").insert(ghi));
     },
+    // Khối lượng khai thác theo tàu (SQL 33): các dòng của các tháng chốt khối lượng (mảng "yyyy-mm"); null = chưa chạy SQL 33
+    async docKhaiThacTau(thangs) {
+      const r = await sb.from("khai_thac_tau").select("*").in("thang", thangs).order("id").range(0, 9999);
+      return r.error ? null : r.data;
+    },
+    // { them: [{ thang, ten_tau, noi_dung, nhom_hang, ben_ma, khoi_luong_kg }], sua: [{ id, ...cột đổi }], xoa: [id], thayThang: "yyyy-mm" (xóa hết dòng của tháng đó trước khi thêm) }
+    async saveKhaiThacTau({ them = [], sua = [], xoa = [], thayThang = null }) {
+      if (thayThang) ok(await sb.from("khai_thac_tau").delete().eq("thang", thayThang));
+      if (xoa.length) ok(await sb.from("khai_thac_tau").delete().in("id", xoa));
+      await song([...chunk(them, 300).map((c) => async () => ok(await sb.from("khai_thac_tau").insert(c.map((r) => ({ ...r, updated_at: now() }))))),
+        ...sua.map(({ id, ...r }) => async () => ok(await sb.from("khai_thac_tau").update({ ...r, updated_at: now() }).eq("id", id)))]);
+    },
     // Kế hoạch sản lượng theo ngày, theo chuyến tàu (SQL 13): các dòng { id, voyage_id, ngay, khoi_luong } từ ngày tu đến ngày den (yyyy-mm-dd); null = chưa chạy SQL 13
     async docKeHoachNgay(tu, den) {
       const r = await sb.from("ke_hoach_san_luong_ngay").select("*").gte("ngay", tu).lte("ngay", den).order("ngay").range(0, 9999);

@@ -186,6 +186,14 @@ export function makeDemoApi() {
       k.kho = k.kho.filter((x) => !(x.loai === loai && x.ky === ky && x.hang === hang));
       for (const r of rows) if (r.tan > 0) k.kho.push({ loai, ky, hang, ten_bai: r.ten_bai, ten_khu: r.ten_khu || "", tan: r.tan });
     },
+    async docKhaiThacTau(thangs) { await wait(60); db.khaiThacTau = db.khaiThacTau || []; return clone(db.khaiThacTau.filter((x) => thangs.includes(x.thang))); },
+    async saveKhaiThacTau({ them = [], sua = [], xoa = [], thayThang = null }) {
+      can("nhap"); await wait(); db.khaiThacTau = db.khaiThacTau || []; db.nextId.kt = db.nextId.kt || 0;
+      if (thayThang) db.khaiThacTau = db.khaiThacTau.filter((x) => x.thang !== thayThang);
+      db.khaiThacTau = db.khaiThacTau.filter((x) => !xoa.includes(x.id));
+      for (const r of them) db.khaiThacTau.push({ id: ++db.nextId.kt, ghi_chu: null, ...r });
+      for (const { id, ...r } of sua) db.khaiThacTau = db.khaiThacTau.map((x) => (x.id === id ? { ...x, ...r } : x));
+    },
     async docKeHoachNgay(tu, den) { await wait(60); return clone(db.keHoachNgay.filter((x) => x.ngay >= tu && x.ngay <= den)); },
     async saveKeHoachNgay(rows) {
       can("nhap"); await wait();
