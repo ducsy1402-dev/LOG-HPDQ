@@ -39,7 +39,7 @@ function CuonDoc({ n, cao, chuThich, children }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mb-1 flex items-center justify-center gap-3 text-[0.625rem] text-muted-foreground">{chuThich.map(([ten, mau]) => <span key={ten} className="inline-flex items-center gap-1"><i className="inline-block h-1.5 w-3 rounded-sm" style={{ background: mau }} />{ten}</span>)}</div>
-      <div className="overflow-y-scroll pr-1 [scrollbar-width:thin]" style={{ height: cao }}>{children(Math.max(cao - 4, n * DONG + 8))}</div>
+      <div className="cuon-doc overflow-y-scroll pr-1 [scrollbar-width:thin]" style={{ height: cao }}>{children(Math.max(cao - 4, n * DONG + 8))}</div>
     </div>
   );
 }
