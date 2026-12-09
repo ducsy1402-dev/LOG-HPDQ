@@ -33,12 +33,16 @@ import { phatSinhSL } from "@/lib/phatSinhSL";
 //   3 biểu đồ theo kỳ chọn (tháng: điểm theo ngày; quý: theo tuần; năm: theo tháng): lũy kế nhập / xuất; đường kế hoạch – thực tế (lọc loại hàng); tiến độ theo loại hàng.
 // Kế hoạch của biểu đồ: kế hoạch ngày theo tàu (SQL 13) của các tháng đã đặt; tháng chưa đặt dùng mục tiêu chia đều. Vận tải: tab Kế hoạch vận tải của trang này.
 const CAO = 340;
-// Thanh cuộn dọc cho biểu đồ cột ngang nhiều dòng (anh Sỹ 09/12/2026): chỉ hiện HIEN dòng một lúc, kéo thanh bên phải hoặc lăn chuột trên biểu đồ để xem tiếp; chú thích vẫn đứng yên
-const HIEN = 7;
-const cuonDoc = (n) => (n > HIEN ? [
-  { type: "slider", yAxisIndex: 0, orient: "vertical", right: 0, width: 8, start: 0, end: (100 * HIEN) / n, zoomLock: true, showDetail: false, showDataShadow: false, brushSelect: false, handleSize: 0, borderColor: "transparent", backgroundColor: "rgba(148,163,184,0.12)", fillerColor: "rgba(148,163,184,0.5)", moveHandleSize: 0 },
-  { type: "inside", yAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseWheel: true, moveOnMouseMove: false, zoomLock: true },
-] : []);
+// Khung cuộn cho biểu đồ cột ngang nhiều dòng (anh Sỹ 09/12/2026): mỗi dòng cao DONG px, quá chiều cao khung thì cuộn lên xuống bằng thanh cuộn hoặc lăn chuột; chú thích đứng yên phía trên
+const DONG = 40;
+function CuonDoc({ n, cao, chuThich, children }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="mb-1 flex items-center justify-center gap-3 text-[0.625rem] text-muted-foreground">{chuThich.map(([ten, mau]) => <span key={ten} className="inline-flex items-center gap-1"><i className="inline-block h-1.5 w-3 rounded-sm" style={{ background: mau }} />{ten}</span>)}</div>
+      <div className="overflow-y-scroll pr-1 [scrollbar-width:thin]" style={{ height: cao }}>{children(Math.max(cao - 4, n * DONG + 8))}</div>
+    </div>
+  );
+}
 const CAO2 = CAO - 40; // hàng 2 (HRC, vận tải, phát sinh) thấp hơn hàng 1 (anh Sỹ 09/12/2026)
 const HUONG = [["xuat", "Xuất"], ["nhap", "Nhập"]];
 const mauHuong = { nhap: MAU.info, xuat: MAU.tim };
@@ -204,7 +208,7 @@ export default function MucTieuCang() {
     return [...m].map(([nhom, v]) => ({ nhom, ...v })).filter((x) => x.mt > 0 || x.tt > 0).sort((a, b) => b.mt - a.mt || b.tt - a.tt);
   }, [sanSang, du, kyInfo, hL]);
   const op3 = {
-    grid: { left: 4, right: loai.length > HIEN ? 84 : 70, top: 28, bottom: 0, containLabel: true }, legend: base.legend, dataZoom: cuonDoc(loai.length),
+    grid: { left: 4, right: 70, top: 4, bottom: 0, containLabel: true }, legend: { show: false },
     tooltip: { axisPointer: { type: "shadow" }, valueFormatter: (v) => `${so(v)} t` },
     xAxis: { type: "value", axisLabel: { fontSize: 10, formatter: nghin } },
     yAxis: { type: "category", inverse: true, data: loai.map((x) => x.nhom), axisLabel: { fontSize: 10, width: 110, overflow: "truncate" } },
@@ -241,7 +245,7 @@ export default function MucTieuCang() {
     return [["Cảng · Nhập", du, "cang", "nhap"], ["Cảng · Xuất", du, "cang", "xuat"], ["Vận tải · PVC", vt, "van_tai", "phuc_vu_cang"], ["Vận tải · PVSX", vt, "van_tai", "phuc_vu_san_xuat"]].map(([ten, d, nh, h]) => ({ ten, ...phatSinhSL(kyInfo, d, nh, (x) => x.huong === h) }));
   }, [du, vt, kyInfo]);
   const op4 = {
-    grid: { left: 4, right: loaiVT.length > HIEN ? 84 : 70, top: 28, bottom: 0, containLabel: true }, legend: base.legend, dataZoom: cuonDoc(loaiVT.length),
+    grid: { left: 4, right: 70, top: 4, bottom: 0, containLabel: true }, legend: { show: false },
     tooltip: { axisPointer: { type: "shadow" }, valueFormatter: (v) => `${so(v)} t` },
     xAxis: { type: "value", axisLabel: { fontSize: 10, formatter: nghin } },
     yAxis: { type: "category", inverse: true, data: loaiVT.map((x) => x.nhom), axisLabel: { fontSize: 10, width: 110, overflow: "truncate" } },
@@ -322,7 +326,7 @@ Xuất: ${tomTat("xuat")} · KH: ${cs.xuat.nguon}`}>Nhập <b className="text-fo
             {op2 ? <><EChart height={CAO - 76} option={op2} /><GhiChu title={`KH: ${c2.nguon}`}>Thực tế <b className="text-foreground">{so(c2.tongTt, 0)} t</b> · KH: {c2.nguon}</GhiChu></> : dangTai}
           </Khung>
           <Khung cao={CAO} ten="Tiến độ qua cảng" phu={`${kyInfo.nhan} · thực tế so mục tiêu`} bo={<Chon gt={hL} dat={setHL} ds={HUONG} />}>
-            {loai.length ? <EChart height={CAO - 70} option={op3} /> : <div className="flex flex-1 items-center justify-center text-center text-xs text-muted-foreground">{!sanSang ? "Đang tải…" : "Chưa có mục tiêu hay số thực tế. Bấm Đặt mục tiêu."}</div>}
+            {loai.length ? <CuonDoc n={loai.length} cao={CAO - 96} chuThich={[["Mục tiêu", MAU.xam], ["Thực tế", mauHuong[hL]]]}>{(h) => <EChart height={h} option={op3} />}</CuonDoc> : <div className="flex flex-1 items-center justify-center text-center text-xs text-muted-foreground">{!sanSang ? "Đang tải…" : "Chưa có mục tiêu hay số thực tế. Bấm Đặt mục tiêu."}</div>}
           </Khung>
         </>}
         <CoCauTheoCang kyInfo={kyInfo} cao={CAO} />
@@ -332,7 +336,7 @@ Xuất: ${tomTat("xuat")} · KH: ${cs.xuat.nguon}`}>Nhập <b className="text-fo
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {cX && <KeHoachXuatHang kyInfo={kyNgay} homNay={homNay} c={cX} nhom={nhomHRC} cao={CAO2} />}
           <Khung cao={CAO2} ten="Tiến độ vận tải" phu={`${kyInfo.nhan} · thực tế so mục tiêu theo nhóm hàng của Kế hoạch vận tải`} bo={<Chon gt={hV} dat={setHV} ds={[["", "Tổng"], ...NHOM.van_tai.huong]} />}>
-            {vt === null ? <ChuaCo>Chưa có bảng sản lượng vận tải.</ChuaCo> : loaiVT.length ? <EChart height={CAO2 - 70} option={op4} /> : <div className="flex flex-1 items-center justify-center text-center text-xs text-muted-foreground">{vt === undefined ? "Đang tải…" : "Chưa có kế hoạch hay số thực tế vận tải. Bấm Kế hoạch dài hạn › Kế hoạch vận tải."}</div>}
+            {vt === null ? <ChuaCo>Chưa có bảng sản lượng vận tải.</ChuaCo> : loaiVT.length ? <CuonDoc n={loaiVT.length} cao={CAO2 - 96} chuThich={[["Mục tiêu", MAU.xam], ["Thực tế", "#06b6d4"]]}>{(h) => <EChart height={h} option={op4} />}</CuonDoc> : <div className="flex flex-1 items-center justify-center text-center text-xs text-muted-foreground">{vt === undefined ? "Đang tải…" : "Chưa có kế hoạch hay số thực tế vận tải. Bấm Kế hoạch dài hạn › Kế hoạch vận tải."}</div>}
           </Khung>
           <Khung cao={CAO2} ten="Sản lượng phát sinh so với kế hoạch" phu={`${kyInfo.nhan} · Cảng (nhập, xuất) và Vận tải (PVC, PVSX) · mục có thực tế mà chưa có kế hoạch`}>
             {op5 ? <><EChart height={CAO2 - 76} option={op5} />
