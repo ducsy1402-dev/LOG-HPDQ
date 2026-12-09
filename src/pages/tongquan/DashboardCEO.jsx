@@ -26,7 +26,7 @@ const XANH = "#3b82f6", CAM = "#f59e0b", LUC = "#10b981", TIM = "#8b5cf6", LAM =
 const MAU_LAT = [XANH, CAM, LUC, TIM, LAM, HONG, "#94a3b8"];
 
 // Thẻ chỉ số kiểu ảnh mẫu: ô biểu tượng màu bên trái; nền và viền ám màu nhẹ
-function The({ icon: Ic, mau, ten, giaTri, donVi, doi, tot = "cao", diem, nhanDoi, phu, tone, onClick }) {
+export function The({ icon: Ic, mau, ten, giaTri, donVi, doi, tot = "cao", diem, nhanDoi, phu, tone, onClick }) {
   const Tag = onClick ? "button" : "div";
   return (
     <Tag type={onClick ? "button" : undefined} onClick={onClick} style={{ borderColor: `${mau}55`, backgroundImage: `linear-gradient(135deg, ${mau}1f, transparent 62%)` }}
@@ -46,7 +46,7 @@ function The({ icon: Ic, mau, ten, giaTri, donVi, doi, tot = "cao", diem, nhanDo
 }
 
 // Khối có tiêu đề (không có nút phóng to)
-const Khoi = ({ ten, phu, children, className }) => (
+export const Khoi = ({ ten, phu, children, className }) => (
   <section className={cn("flex min-w-0 flex-col rounded-2xl border bg-card p-3.5", className)}>
     <div className="mb-2"><h3 className="text-[0.8125rem] font-bold uppercase tracking-wide">{ten}</h3>{phu && <div className="truncate text-[0.6875rem] text-muted-foreground">{phu}</div>}</div>
     {children}
@@ -59,7 +59,7 @@ const Dong = ({ ten, gt, phu, mau }) => (
   </div>
 );
 // Ô nhỏ của khối "Theo dõi và cần xử lý": biểu tượng, nhãn, số lớn
-function O({ icon: Ic, mau, ten, gt, onClick }) {
+export function O({ icon: Ic, mau, ten, gt, onClick }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick} className="flex min-w-0 items-center gap-2 rounded-xl border bg-background/40 p-2 text-left transition-colors hover:bg-accent/50 disabled:cursor-default">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: mau }}><Ic className="h-[18px] w-[18px]" /></span>
@@ -68,7 +68,7 @@ function O({ icon: Ic, mau, ten, gt, onClick }) {
   );
 }
 // Một ô của dải tỉ lệ ở đáy
-function Ti({ icon: Ic, mau, ten, gt, phu, tone }) {
+export function Ti({ icon: Ic, mau, ten, gt, phu, tone }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5 px-3 py-2">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white" style={{ background: mau }}><Ic className="h-[18px] w-[18px]" /></span>

@@ -90,7 +90,7 @@ export function CoCauTheoCang({ kyInfo, cao }) {
     <Khung cao={cao} ten="Cơ cấu sản lượng theo đơn vị Cảng" phu={`${kyInfo.nhan} · KL khai thác theo tàu`}
       bo={<><NativeSelect className="h-6 w-36 text-[0.6875rem]" value={r?.dsLoai?.includes(loai) ? loai : ""} onChange={(e) => setLoai(e.target.value)} placeholder="Mọi nhóm hàng" options={r?.dsLoai || []} aria-label="Lọc theo nhóm hàng" /><Chon gt={h} dat={setH} ds={[["", "Tổng"], ["nhap", "Nhập"], ["xuat", "Xuất"]]} /></>}>
       {r === undefined ? <ChuaCo>Đang tải…</ChuaCo> : r === null ? CHUA_CO_CANG : r.chuaSql ? <ChuaCo>Chưa có bảng khai thác theo tàu: quản trị chạy <b>sql/33_khai_thac_tau.sql</b> trong Supabase.</ChuaCo> : r.ds.length ? <BanhVong ds={r.ds.map((o) => ({ name: o.ten, value: r2(o.tong) }))} cao={Math.max(150, cao - 120)} /> : <ChuaCo>Chưa nhập khối lượng khai thác theo tàu trong kỳ{loai ? ` với nhóm hàng ${loai}` : ""}. Nhập ở Kế hoạch tổng hợp › Sản lượng thực tế › Khai thác theo tàu.</ChuaCo>}
-      <div className="mt-1 text-[0.6875rem] leading-snug text-muted-foreground">Khối lượng lấy từ bảng <b>Khai thác theo tàu</b> (Sản lượng thực tế › tab Khai thác theo tàu), tính theo tháng chốt khối lượng; cảng theo bến của từng tàu (Danh mục › Cầu bến › Cảng trực thuộc).</div>
+      <div className="mt-1 truncate text-[0.6875rem] leading-tight text-muted-foreground" title="Khối lượng lấy từ bảng Khai thác theo tàu (Sản lượng thực tế › tab Khai thác theo tàu), tính theo tháng chốt khối lượng; cảng theo bến của từng tàu (Danh mục › Cầu bến › Cảng trực thuộc).">Nguồn: bảng Khai thác theo tàu · cảng theo bến của tàu</div>
     </Khung>
   );
 }
