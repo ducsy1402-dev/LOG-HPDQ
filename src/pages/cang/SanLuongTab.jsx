@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardPaste, Copy, Download, Plus, Save, X, RefreshCw, ChevronDown, ChevronRight, Pencil, Check, TriangleAlert } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ClipboardPaste, Copy, Download, Plus, Save, X, RefreshCw, ChevronDown, ChevronRight, Pencil, Check, Layers } from "lucide-react";
 import { xuatExcel, ngayVN } from "@/lib/xuatExcel";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { ChonGo } from "@/components/ui/combobox";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Empty } from "@/components/common";
 import { so, soGon, pct, tenThang, congThang, plain } from "@/lib/format";
 import { khoangKy, thangTrongKy, tenKy } from "@/lib/ky";
@@ -402,25 +403,31 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   const dongO = useMemo(() => { const m = {}; for (const r of thucTe) { const key = kOu(String(r.ngay).slice(0, 10), khoaCot(tuDb(nhom, r))); (m[key] = m[key] || []).push({ ca: r.ca, ten_hang: String(r.ten_hang ?? "").trim(), tan: +r.tan || 0 }); } return m; }, [thucTe, nhom]);
   const chiTietO = (key) => { const ds = dongO[key]?.filter((r) => r.ten_hang) || []; return ds.length ? ds.reduce((m, r) => m.set(r.ten_hang, (m.get(r.ten_hang) || 0) + r.tan), new Map()) : null; };
   const [dan, setDan] = useState(false);
-  const [moCanh, setMoCanh] = useState(false), canhRef = useRef(null); // biểu tượng cảnh báo "mục chưa có kế hoạch tháng" cạnh nút Xuất Excel
-  useEffect(() => {
-    if (!moCanh) return;
-    const ra = (e) => { if (canhRef.current && !canhRef.current.contains(e.target)) setMoCanh(false); }, esc = (e) => e.key === "Escape" && setMoCanh(false);
-    document.addEventListener("pointerdown", ra); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", ra); document.removeEventListener("keydown", esc); };
-  }, [moCanh]);
+  const [moPS, setMoPS] = useState(false); // hộp Phát sinh
+  const [extraPS, setExtraPS] = useState([]); // mục phát sinh vừa thêm / vừa dán (chưa có số đã lưu)
+  const [themPS, setThemPS] = useState({ huong: NHOM[nhom].huong[0][0], loai: "", hang: "", donVi: DON_VI[0][0] });
   // Cột: CHỈ các dòng có mục tiêu tháng > 0 (anh Sỹ 07/12/2026, cả cảng và vận tải); sắp theo hướng, đội xe rồi mục tiêu giảm dần.
-  // Số thực tế đã lưu ở mục không có kế hoạch tháng không hiện (xem ngoaiKH, có dòng cảnh báo dưới bảng).
-  const { cotTat, ngoaiKH } = useMemo(() => {
+  // Số thực tế ở mục KHÔNG có kế hoạch tháng là PHÁT SINH (anh Sỹ 09/12/2026): nằm ở hộp Phát sinh (cùng form), vẫn cộng vào tổng.
+  const { cotTat, lechPS } = useMemo(() => {
     const m = new Map(), mt = new Map();
     for (const r of mucTieu) { const x = tuDb(nhom, r), k = khoaCot(x); m.set(k, { huong: x.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); mt.set(k, (mt.get(k) || 0) + (+x.tan || 0)); }
     const thuTuHuong = c.huong.map(([h]) => h), lech = new Map();
     for (const r of thucTe) { const x = tuDb(nhom, r), k = khoaCot(x); if ((mt.get(k) || 0) <= 0 && (+r.tan || 0) > 0) lech.set(k, { huong: x.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); }
     const ds = [...m.entries()].filter(([k]) => (mt.get(k) || 0) > 0).map(([k, x]) => ({ ...x, k, mt: mt.get(k) || 0 }))
       .sort((a, b) => thuTuHuong.indexOf(a.huong) - thuTuHuong.indexOf(b.huong) || (nhom === "van_tai" ? a.loai.localeCompare(b.loai, "vi") : 0) || b.mt - a.mt || a.loai.localeCompare(b.loai, "vi") || a.donVi.localeCompare(b.donVi) || a.hang.localeCompare(b.hang, "vi"));
-    return { cotTat: ds, ngoaiKH: [...lech.values()] };
+    return { cotTat: ds, lechPS: [...lech.entries()].map(([k, x]) => ({ ...x, k, mt: 0 })) };
   }, [mucTieu, thucTe, nhom, c.huong]);
+  // Cột phát sinh = mục có số thực tế mà không có kế hoạch tháng + mục vừa thêm / dán trong hộp Phát sinh
+  const psTat = useMemo(() => {
+    const m = new Map(lechPS.map((x) => [x.k, x])), coKH = new Set(cotTat.map((x) => x.k));
+    for (const x of extraPS) { const k = khoaCot(x); if (!m.has(k) && !coKH.has(k)) m.set(k, { ...x, k, mt: 0 }); }
+    const tt = c.huong.map(([h]) => h);
+    return [...m.values()].sort((a, b) => tt.indexOf(a.huong) - tt.indexOf(b.huong) || (nhom === "van_tai" ? a.loai.localeCompare(b.loai, "vi") : 0) || a.loai.localeCompare(b.loai, "vi") || a.donVi.localeCompare(b.donVi) || a.hang.localeCompare(b.hang, "vi"));
+  }, [lechPS, extraPS, cotTat, c.huong, nhom]);
   const cot = useMemo(() => cotTat.filter(loc), [cotTat, loc]); // các cột đang hiện (theo bộ lọc đội xe)
+  const psLoc = useMemo(() => psTat.filter(loc), [psTat, loc]);
+  const goiYPS = useLoaiGoiY(nhom, useMemo(() => [...cotTat, ...psTat].map((x) => x.loai), [cotTat, psTat]));
+  const goiYHangPS = useLoaiGoiY("cang", useMemo(() => [...cotTat, ...psTat].map((x) => x.hang).filter(Boolean), [cotTat, psTat]));
   // Chi tiết theo TÊN HÀNG của cả tháng (từ các dòng đã lưu có tên hàng): hướng · (xe, đơn vị) · nhóm · loại · tên hàng -> tổng tháng
   const hanghoa = useThietBi()?.D?.hanghoa;
   const chiTietThang = useMemo(() => {
@@ -440,9 +447,12 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   const giaTri = (key) => (key in sua ? docSo(sua[key]) || 0 : goc[key] || 0);
   const hienThi = (key) => (key in sua ? sua[key] : key in goc ? fmt(goc[key]) : "");
   const kDirty = [...new Set([...Object.keys(sua).filter((key) => (sua[key] || "").trim() !== (key in goc ? fmt(goc[key]) : "")), ...Object.keys(chiTiet)])].filter((key) => key in sua);
-  const cotCua = useMemo(() => new Map(cotTat.map((x) => [x.k, x])), [cotTat]);
+  const cotCua = useMemo(() => new Map([...cotTat, ...psTat].map((x) => [x.k, x])), [cotTat, psTat]);
   const tongCot = (k) => ngays.reduce((s, n) => s + giaTri(kOu(n, k)), 0);
   const tongDong = (n) => cot.reduce((s, x) => s + giaTri(kOu(n, x.k)), 0);
+  const tongPS = (n) => psLoc.reduce((s, x) => s + giaTri(kOu(n, x.k)), 0); // phát sinh của ngày n
+  const tongCotPS = () => psLoc.reduce((s, x) => s + tongCot(x.k), 0);
+  const tongNgay = (n) => tongDong(n) + tongPS(n); // tổng ngày = có kế hoạch + phát sinh
   const nhomCot = c.huong.map(([h, ten]) => ({ h, ten, n: cot.filter((x) => x.huong === h).length })).filter((x) => x.n);
   const luu = async () => {
     const rows = [];
@@ -465,31 +475,96 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
     if (!rows.length) { setSua({}); setChiTiet({}); return; }
     if (await run(() => api.saveThucTe(nhom, rows), `Đã lưu sản lượng thực tế (${kDirty.length} ô)`)) { setChiTiet({}); onLuu(); }
   };
-  // Dán nhanh / Excel: đưa số vào các ô theo ngày + hướng + nhóm hàng; chỉ nhận mục đã có kế hoạch tháng
+  // Dán nhanh / Excel: đưa số vào các ô theo ngày + hướng + nhóm hàng; mục chưa có kế hoạch tháng thành cột PHÁT SINH (vẫn tính vào tổng)
   const apDungDan = (ds) => {
-    const moi = {}, ct = {}, co = new Set(cotTat.map((x) => x.k));
-    ds = ds.filter((x) => co.has(khoaCot(c.coDonVi ? { huong: x.huong, loai: x.loai, donVi: x.donVi || DON_VI[0][0], hang: x.hang || "" } : { huong: x.huong, loai: x.loai, donVi: "", hang: "" }))); // mục không có kế hoạch tháng bị loại (hộp dán đã báo)
+    const moi = {}, ct = {}, co = new Set([...cotTat, ...psTat].map((x) => x.k)), psMoi = [];
     for (const x of ds) {
       // Cảng: cột = hướng + nhóm hàng; vận tải: cột = hướng + loại xe + đơn vị + nhóm hàng. Các dòng cùng ô (ngày + cột) được CỘNG lại, nhớ tên hàng gốc của từng dòng.
       const cotX = c.coDonVi ? { huong: x.huong, loai: x.loai, donVi: x.donVi || DON_VI[0][0], hang: x.hang || "" } : { huong: x.huong, loai: x.loai, donVi: "", hang: "" }, k = khoaCot(cotX);
+      if (!co.has(k)) { co.add(k); psMoi.push(cotX); }
       x.khoaO = kOu(x.ngay, k);
     }
     for (const [key, theoTen] of gomTheoO(ds, (x) => x.khoaO)) {
       moi[key] = fmt([...theoTen.values()].reduce((a, b) => a + b, 0)) || "0";
       ct[key] = theoTen;
     }
+    if (psMoi.length) setExtraPS((o) => [...o, ...psMoi]);
     setSua((o) => ({ ...o, ...moi }));
     setChiTiet((o) => ({ ...o, ...ct }));
+  };
+  const themMucPS = () => {
+    const loai = themPS.loai.trim(); if (!loai) return;
+    const x = { huong: themPS.huong, loai, donVi: c.coDonVi ? themPS.donVi : "", hang: c.coLoaiHang ? themPS.hang.trim() : "" }, k = khoaCot(x);
+    if (cotTat.some((y) => y.k === k)) return toast("Mục này đã có kế hoạch tháng, nhập ở bảng chính", "warn");
+    setExtraPS((o) => (o.some((y) => khoaCot(y) === k) ? o : [...o, x]));
+    setThemPS({ ...themPS, loai: "", hang: "" });
   };
   const stk = (left) => ({ position: "sticky", left, zIndex: 2 });
   // Xuất Excel bảng thực tế theo ngày (đúng số đang hiện, kể cả số đã gõ chưa lưu): mỗi ngày một dòng + Cộng tháng, Mục tiêu tháng, Đạt
   const tenCot = (x) => (c.coDonVi ? [HUONG_NGAN[x.huong] || x.huong, x.loai, x.hang || "Mọi hàng", tenDonVi(x.donVi)] : [c.huong.find(([h]) => h === x.huong)?.[1] || x.huong, x.loai]).join(" · ");
   const xuatThucTe = () => {
-    const tongAll = cot.reduce((s, x) => s + tongCot(x.k), 0), mtAll = cot.reduce((s, x) => s + x.mt, 0);
-    const hang = [["Ngày", ...cot.map(tenCot), "Tổng ngày"]];
-    for (const n of ngays) hang.push([ngayVN(n), ...cot.map((x) => giaTri(kOu(n, x.k)) || ""), tongDong(n) || ""]);
-    hang.push(["Cộng tháng", ...cot.map((x) => tongCot(x.k)), tongAll], ["Mục tiêu tháng", ...cot.map((x) => x.mt || ""), mtAll || ""], ["Đạt (%)", ...cot.map((x) => (x.mt ? Math.round((tongCot(x.k) / x.mt) * 10000) / 100 : "")), mtAll ? Math.round((tongAll / mtAll) * 10000) / 100 : ""]);
+    const cx = [...cot, ...psLoc], tongAll = cx.reduce((s, x) => s + tongCot(x.k), 0), mtAll = cot.reduce((s, x) => s + x.mt, 0);
+    const hang = [["Ngày", ...cx.map((x) => (cot.includes(x) ? tenCot(x) : `${tenCot(x)} (phát sinh)`)), "Tổng ngày"]];
+    for (const n of ngays) hang.push([ngayVN(n), ...cx.map((x) => giaTri(kOu(n, x.k)) || ""), tongNgay(n) || ""]);
+    hang.push(["Cộng tháng", ...cx.map((x) => tongCot(x.k)), tongAll], ["Mục tiêu tháng", ...cx.map((x) => x.mt || ""), mtAll || ""], ["Đạt (%)", ...cx.map((x) => (x.mt ? Math.round((tongCot(x.k) / x.mt) * 10000) / 100 : "")), mtAll ? Math.round((tongAll / mtAll) * 10000) / 100 : ""]);
     return xuatExcel(`San-luong-thuc-te-${c.coDonVi ? "van-tai" : "cang"}-${thang}`, [{ ten: `Thực tế ${tenKyThuong("thang", thang)}`, hang }], { toast, fail });
+  };
+  // Lưới ngày × cột dùng chung cho bảng chính (kieu "chinh": có cột Phát sinh cộng dồn + dòng Mục tiêu / Đạt) và hộp Phát sinh (kieu "ps": chỉ các mục phát sinh)
+  const veLuoi = (cols, kieu) => {
+    const ps = kieu === "ps", coCotPS = !ps && psLoc.length > 0;
+    const nC = c.huong.map(([h, ten]) => ({ h, ten, n: cols.filter((x) => x.huong === h).length })).filter((x) => x.n);
+    const tongD = (n) => (ps ? cols.reduce((s, x) => s + giaTri(kOu(n, x.k)), 0) : tongNgay(n));
+    const tongC = cols.reduce((s, x) => s + tongCot(x.k), 0) + (coCotPS ? tongCotPS() : 0), mtAll = cols.reduce((s, x) => s + x.mt, 0);
+    return (
+      <div className="scroll-x tfoot-cd cao-bang rounded-md border">
+        <table className="tbl text-xs" style={{ borderCollapse: "separate", borderSpacing: 0 }}>
+          <thead>
+            <tr style={{ position: "sticky", top: 0, zIndex: 4 }} className="bg-card">
+              <th rowSpan={2} style={{ ...stk(0), minWidth: 84, zIndex: 5 }} className="bg-card">Ngày</th>
+              {nC.map((g) => <th key={g.h} colSpan={g.n} className="border-l bg-muted/40 text-center">{g.ten}</th>)}
+              {coCotPS && <th rowSpan={2} className="num min-w-[88px] border-l bg-card"><button type="button" onClick={() => setMoPS(true)} className="font-semibold text-warn underline-offset-2 hover:underline" title={`Mở hộp phát sinh: ${psLoc.length} mục chưa có kế hoạch tháng`}>Phát sinh<div className="text-[0.6875rem] font-normal">{psLoc.length} mục</div></button></th>}
+              <th rowSpan={2} className="num border-l bg-card">Tổng ngày</th>
+            </tr>
+            <tr style={{ position: "sticky", top: 28, zIndex: 4 }} className="bg-card">
+              {cols.map((x, i) => (
+                <th key={x.k} className={cn("num min-w-[96px] bg-card", (i === 0 || cols[i - 1].huong !== x.huong) && "border-l")}>
+                  {c.coLoaiHang ? (x.hang || "Mọi hàng") : x.loai}
+                  {c.coLoaiHang && <div className="text-[0.6875rem] font-normal text-muted-foreground">{x.loai}</div>}
+                  {c.coDonVi && <div className="text-[0.6875rem] font-normal text-muted-foreground">{tenDonVi(x.donVi)}</div>}
+                  {x.mt > 0 && <div className="text-[0.6875rem] font-normal text-muted-foreground">MT {so(x.mt)}</div>}
+                </th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {ngays.map((n) => {
+              const d = new Date(n + "T00:00:00"), cn0 = d.getDay() === 0, hn = n === homNay;
+              const nen = hn ? "bg-primary/10" : cn0 ? "bg-muted/60" : "bg-card";
+              return (
+                <tr key={n}>
+                  <td style={stk(0)} className={cn("whitespace-nowrap border-t font-semibold tabular-nums", nen)}>{n.slice(8)}/{n.slice(5, 7)}<span className={cn("ml-1.5 text-[0.6875rem] font-normal", cn0 ? "text-bad" : "text-muted-foreground")}>{THU[d.getDay()]}{hn ? " · nay" : ""}</span></td>
+                  {cols.map((x, j) => {
+                    const key = kOu(n, x.k), co = key in sua && sua[key].trim() !== (key in goc ? fmt(goc[key]) : "");
+                    return (
+                      <td key={x.k} className={cn("num border-t p-0.5", (j === 0 || cols[j - 1].huong !== x.huong) && "border-l", co && "bg-warn/10", hn && !co && "bg-primary/5")}>
+                        {nhap
+                          ? <input className="h-7 w-24 rounded border border-transparent bg-transparent px-1.5 text-right tabular-nums hover:border-input focus:border-ring focus:bg-background focus:outline-none" inputMode="decimal" value={hienThi(key)} onChange={(e) => { setSua((o) => ({ ...o, [key]: e.target.value })); if (key in chiTiet) setChiTiet((o) => { const { [key]: _b, ...r } = o; return r; }); }} title={tooltipO(key)} aria-label={`Ngày ${n.slice(8)} ${x.loai} ${x.hang}`} />
+                          : <span className="px-1.5">{hienThi(key)}</span>}
+                      </td>);
+                  })}
+                  {coCotPS && <td className="num border-l border-t tabular-nums text-warn">{tongPS(n) ? so(tongPS(n)) : ""}</td>}
+                  <td className="num border-l border-t font-semibold tabular-nums">{tongD(n) ? so(tongD(n)) : ""}</td>
+                </tr>);
+            })}
+          </tbody>
+          <tfoot style={{ position: "sticky", bottom: 0, zIndex: 4 }}>
+            <tr className="bg-card font-semibold"><td style={{ ...stk(0), zIndex: 5 }} className="border-t bg-card">Cộng tháng</td>{cols.map((x) => <td key={x.k} className="num border-t bg-card tabular-nums">{so(tongCot(x.k))}</td>)}{coCotPS && <td className="num border-l border-t bg-card tabular-nums text-warn">{so(tongCotPS())}</td>}<td className="num border-l border-t bg-card tabular-nums">{so(tongC)}</td></tr>
+            {!ps && <>
+              <tr className="bg-card"><td style={{ ...stk(0), zIndex: 5 }} className="bg-card">Mục tiêu tháng</td>{cols.map((x) => <td key={x.k} className="num bg-card tabular-nums">{x.mt ? so(x.mt) : "—"}</td>)}{coCotPS && <td className="num border-l bg-card tabular-nums text-muted-foreground">—</td>}<td className="num border-l bg-card tabular-nums">{so(mtAll)}</td></tr>
+              <tr className="bg-card font-semibold"><td style={{ ...stk(0), zIndex: 5 }} className="bg-card">Đạt</td>{cols.map((x) => { const t = tongCot(x.k); return <td key={x.k} className={cn("num bg-card tabular-nums", x.mt > 0 && t >= x.mt && "text-ok")}>{x.mt ? pct(t / x.mt) : ""}</td>; })}{coCotPS && <td className="border-l bg-card" />}<td className="num border-l bg-card tabular-nums">{mtAll ? pct(tongC / mtAll) : ""}</td></tr>
+            </>}
+          </tfoot>
+        </table>
+      </div>);
   };
   return (
     <div className="grid gap-3">
@@ -498,68 +573,14 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
         <span className="text-xs text-muted-foreground">Mỗi ngày một dòng</span>
         <div className="ml-auto flex items-center gap-2">
           {kDirty.length > 0 && <Button size="sm" variant="outline" onClick={() => { setSua({}); setChiTiet({}); }}>Bỏ thay đổi</Button>}
-          {ngoaiKH.length > 0 && (
-            <div className="relative" ref={canhRef}>
-              <Button size="sm" variant="outline" className="px-2 text-warn" onClick={() => setMoCanh((o) => !o)} title={`${ngoaiKH.length} mục có số thực tế nhưng chưa có kế hoạch tháng`} aria-label="Mục chưa có kế hoạch tháng" aria-expanded={moCanh}><TriangleAlert /><span className="text-xs tabular-nums">{ngoaiKH.length}</span></Button>
-              {moCanh && (
-                <div className="absolute right-0 top-full z-50 mt-1.5 w-[26rem] max-w-[calc(100vw-24px)] rounded-lg border bg-popover text-sm text-popover-foreground shadow-xl">
-                  <div className="border-b px-3 py-2 text-xs font-medium text-warn">{ngoaiKH.length} mục có số thực tế nhưng chưa có kế hoạch tháng: không hiện, không tính vào tổng</div>
-                  <ul className="max-h-64 overflow-auto px-3 py-2 text-xs leading-relaxed">{ngoaiKH.map((x, i) => <li key={i}>{tenCot(x)}</li>)}</ul>
-                  <div className="border-t px-3 py-2 text-[0.6875rem] text-muted-foreground">Thêm kế hoạch tháng cho các mục này ở Kế hoạch dài hạn thì số sẽ hiện lại.</div>
-                </div>)}
-            </div>)}
+          {(psTat.length > 0 || nhap) && (
+            <Button size="sm" variant="outline" className={cn(psTat.length > 0 && "text-warn")} onClick={() => setMoPS(true)} title="Số thực tế của các mục chưa có kế hoạch tháng: nhập ở đây, vẫn tính vào tổng sản lượng"><Layers />Hộp phát sinh{psTat.length > 0 && <span className="text-xs tabular-nums">({psTat.length})</span>}</Button>)}
           <Button size="sm" variant="outline" onClick={xuatThucTe} title="Xuất bảng ra file Excel"><Download />Xuất Excel</Button>
           {nhap && <Button size="sm" variant="outline" onClick={() => setDan(true)} title="Dán bảng từ Excel hoặc chọn file Excel"><ClipboardPaste />Dán nhanh / Excel</Button>}
           {nhap && <Button size="sm" disabled={!kDirty.length} onClick={luu}><Save />Lưu số liệu{kDirty.length ? ` (${kDirty.length} ô)` : ""}</Button>}
         </div>
       </div>
-      {!thu && <>{cot.length ? (
-        <div className="scroll-x tfoot-cd cao-bang rounded-md border">
-          <table className="tbl text-xs" style={{ borderCollapse: "separate", borderSpacing: 0 }}>
-            <thead>
-              <tr style={{ position: "sticky", top: 0, zIndex: 4 }} className="bg-card">
-                <th rowSpan={2} style={{ ...stk(0), minWidth: 84, zIndex: 5 }} className="bg-card">Ngày</th>
-                {nhomCot.map((g) => <th key={g.h} colSpan={g.n} className="border-l bg-muted/40 text-center">{g.ten}</th>)}
-                <th rowSpan={2} className="num border-l bg-card">Tổng ngày</th>
-              </tr>
-              <tr style={{ position: "sticky", top: 28, zIndex: 4 }} className="bg-card">
-                {cot.map((x, i) => (
-                  <th key={x.k} className={cn("num min-w-[96px] bg-card", (i === 0 || cot[i - 1].huong !== x.huong) && "border-l")}>
-                    {c.coLoaiHang ? (x.hang || "Mọi hàng") : x.loai}
-                    {c.coLoaiHang && <div className="text-[0.6875rem] font-normal text-muted-foreground">{x.loai}</div>}
-                    {c.coDonVi && <div className="text-[0.6875rem] font-normal text-muted-foreground">{tenDonVi(x.donVi)}</div>}
-                    {x.mt > 0 && <div className="text-[0.6875rem] font-normal text-muted-foreground">MT {so(x.mt)}</div>}
-                  </th>))}
-              </tr>
-            </thead>
-            <tbody>
-              {ngays.map((n) => {
-                const d = new Date(n + "T00:00:00"), cn0 = d.getDay() === 0, hn = n === homNay;
-                const nen = hn ? "bg-primary/10" : cn0 ? "bg-muted/60" : "bg-card";
-                return (
-                  <tr key={n}>
-                    <td style={stk(0)} className={cn("whitespace-nowrap border-t font-semibold tabular-nums", nen)}>{n.slice(8)}/{n.slice(5, 7)}<span className={cn("ml-1.5 text-[0.6875rem] font-normal", cn0 ? "text-bad" : "text-muted-foreground")}>{THU[d.getDay()]}{hn ? " · nay" : ""}</span></td>
-                    {cot.map((x, j) => {
-                      const key = kOu(n, x.k), co = key in sua && sua[key].trim() !== (key in goc ? fmt(goc[key]) : "");
-                      return (
-                        <td key={x.k} className={cn("num border-t p-0.5", (j === 0 || cot[j - 1].huong !== x.huong) && "border-l", co && "bg-warn/10", hn && !co && "bg-primary/5")}>
-                          {nhap
-                            ? <input className="h-7 w-24 rounded border border-transparent bg-transparent px-1.5 text-right tabular-nums hover:border-input focus:border-ring focus:bg-background focus:outline-none" inputMode="decimal" value={hienThi(key)} onChange={(e) => { setSua((o) => ({ ...o, [key]: e.target.value })); if (key in chiTiet) setChiTiet((o) => { const { [key]: _b, ...r } = o; return r; }); }} title={tooltipO(key)} aria-label={`Ngày ${n.slice(8)} ${x.loai} ${x.hang}`} />
-                            : <span className="px-1.5">{hienThi(key)}</span>}
-                        </td>);
-                    })}
-                    <td className="num border-l border-t font-semibold tabular-nums">{tongDong(n) ? so(tongDong(n)) : ""}</td>
-                  </tr>);
-              })}
-            </tbody>
-            <tfoot style={{ position: "sticky", bottom: 0, zIndex: 4 }}>
-              <tr className="bg-card font-semibold"><td style={{ ...stk(0), zIndex: 5 }} className="border-t bg-card">Cộng tháng</td>{cot.map((x) => <td key={x.k} className="num border-t bg-card tabular-nums">{so(tongCot(x.k))}</td>)}<td className="num border-l border-t bg-card tabular-nums">{so(cot.reduce((s, x) => s + tongCot(x.k), 0))}</td></tr>
-              <tr className="bg-card"><td style={{ ...stk(0), zIndex: 5 }} className="bg-card">Mục tiêu tháng</td>{cot.map((x) => <td key={x.k} className="num bg-card tabular-nums">{x.mt ? so(x.mt) : "—"}</td>)}<td className="num border-l bg-card tabular-nums">{so(cot.reduce((s, x) => s + x.mt, 0))}</td></tr>
-              <tr className="bg-card font-semibold"><td style={{ ...stk(0), zIndex: 5 }} className="bg-card">Đạt</td>{cot.map((x) => { const t = tongCot(x.k); return <td key={x.k} className={cn("num bg-card tabular-nums", x.mt > 0 && t >= x.mt && "text-ok")}>{x.mt ? pct(t / x.mt) : ""}</td>; })}<td className="num border-l bg-card tabular-nums">{(() => { const m = cot.reduce((s, x) => s + x.mt, 0), t = cot.reduce((s, x) => s + tongCot(x.k), 0); return m ? pct(t / m) : ""; })()}</td></tr>
-            </tfoot>
-          </table>
-        </div>
-      ) : <Empty>Chưa có {c.nhanLoai.toLowerCase()} nào{cotTat.length ? " ứng với bộ lọc đội xe" : ""}. Chỉ hiện mục có mục tiêu tháng lớn hơn 0: đặt mục tiêu tháng ở Kế hoạch dài hạn trước.</Empty>}
+      {!thu && <>{cot.length || psLoc.length ? veLuoi(cot, "chinh") : <Empty>Chưa có {c.nhanLoai.toLowerCase()} nào{cotTat.length ? " ứng với bộ lọc đội xe" : ""}. Bảng chính chỉ hiện mục có mục tiêu tháng lớn hơn 0: đặt mục tiêu tháng ở Kế hoạch dài hạn, hoặc nhập số phát sinh ở Hộp phát sinh.</Empty>}
       {coTenHang && chiTietThang.length > 0 && (
         <details className="rounded-md border p-2 text-xs">
           <summary className="cursor-pointer select-none font-medium">Chi tiết theo tên hàng trong tháng ({chiTietThang.length} dòng) — các ô trên là tổng của nhóm hàng, chi tiết này lấy từ các lần dán nhanh</summary>
@@ -570,8 +591,29 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
             </table>
           </div>
         </details>)}
-      <p className="text-[0.6875rem] text-muted-foreground">{nhap ? "Gõ số tấn của cả ngày vào ô (vd 12.500), bấm Lưu số liệu. Xóa số trong ô là xóa số của ngày đó. Chỉ hiện mục có mục tiêu tháng lớn hơn 0. Dán nhanh nhận cả tên hàng, loại hàng, nhóm hàng: web đổi về nhóm và cộng lại; mục chưa có kế hoạch tháng bị loại và báo thêm kế hoạch." : "Vai trò Xem chỉ xem số liệu."}</p></>}
-      {dan && <HopDanSL loai="thuc_te" nhom={nhom} thang={thang} cotKH={new Set(cotTat.map((x) => x.k))} daCo={[...new Set(cotTat.map((x) => (c.coLoaiHang ? x.hang : x.loai)).filter(Boolean))]} onApDung={apDungDan} onClose={() => setDan(false)} />}
+      <p className="text-[0.6875rem] text-muted-foreground">{nhap ? "Gõ số tấn của cả ngày vào ô (vd 12.500), bấm Lưu số liệu. Xóa số trong ô là xóa số của ngày đó. Bảng chính hiện mục có mục tiêu tháng lớn hơn 0; mục chưa có kế hoạch tháng là PHÁT SINH: nhập ở Hộp phát sinh (hoặc Dán nhanh, web tự đưa vào đó) và vẫn cộng vào Tổng ngày, Cộng tháng. Dán nhanh nhận cả tên hàng, loại hàng, nhóm hàng: web đổi về nhóm và cộng lại." : "Vai trò Xem chỉ xem số liệu."}</p></>}
+      {dan && <HopDanSL loai="thuc_te" nhom={nhom} thang={thang} cotKH={new Set(cotTat.map((x) => x.k))} daCo={[...new Set([...cotTat, ...psTat].map((x) => (c.coLoaiHang ? x.hang : x.loai)).filter(Boolean))]} onApDung={apDungDan} onClose={() => setDan(false)} />}
+      {moPS && (
+        <Dialog onOpenChange={(o) => !o && setMoPS(false)} className="max-w-[min(1200px,calc(100vw-24px))]" title={`Phát sinh · ${tenKyThuong("thang", thang)}`}
+          description="Số thực tế của các mục chưa có kế hoạch tháng. Cùng form với bảng thực tế, vẫn tính vào tổng sản lượng."
+          footer={<>
+            <span className="mr-auto text-sm text-muted-foreground">{psLoc.length} mục · cộng tháng <b className="tabular-nums text-foreground">{so(tongCotPS())} t</b></span>
+            {kDirty.length > 0 && <Button variant="outline" onClick={() => { setSua({}); setChiTiet({}); }}>Bỏ thay đổi</Button>}
+            {nhap && <Button disabled={!kDirty.length} onClick={luu}><Save />Lưu số liệu{kDirty.length ? ` (${kDirty.length} ô)` : ""}</Button>}</>}>
+          <div className="grid gap-3">
+            {psLoc.length ? veLuoi(psLoc, "ps") : <Empty>Chưa có mục phát sinh nào{psTat.length ? " ứng với bộ lọc đội xe" : ""}. {nhap ? "Thêm mục ở ô bên dưới hoặc dùng Dán nhanh / Excel: mục chưa có kế hoạch tháng sẽ vào đây." : ""}</Empty>}
+            {nhap && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border p-2">
+                <span className="text-xs text-muted-foreground">Thêm mục phát sinh</span>
+                <NativeSelect className="h-9 w-56" value={themPS.huong} onChange={(e) => setThemPS({ ...themPS, huong: e.target.value })} options={c.huong} aria-label="Hướng" />
+                <ChonGo className="min-w-[170px] flex-1" value={themPS.loai} onChange={(x) => setThemPS({ ...themPS, loai: x })} options={goiYPS} placeholder={`${c.nhanLoai} (chọn hoặc gõ)`} />
+                {c.coLoaiHang && <ChonGo className="min-w-[170px] flex-1" value={themPS.hang} onChange={(x) => setThemPS({ ...themPS, hang: x })} options={goiYHangPS} placeholder="Loại hàng (trống = mọi hàng)" />}
+                {c.coDonVi && <NativeSelect className="h-9 w-40" value={themPS.donVi} onChange={(e) => setThemPS({ ...themPS, donVi: e.target.value })} options={dsDonVi()} aria-label="Đơn vị thực hiện" />}
+                <Button size="sm" variant="outline" disabled={!themPS.loai.trim()} onClick={themMucPS}><Plus />Thêm</Button>
+              </div>)}
+            <p className="text-[0.6875rem] text-muted-foreground">Gõ số tấn của cả ngày vào ô, bấm Lưu số liệu. Khi mục có kế hoạch tháng (mục tiêu lớn hơn 0) thì số tự chuyển sang bảng chính.</p>
+          </div>
+        </Dialog>)}
     </div>
   );
 }

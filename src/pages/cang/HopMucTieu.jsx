@@ -69,7 +69,7 @@ export function HopThucTe({ thang0, onClose, onLuu }) {
   const [thang, setThang] = useState(thang0 || thangCua(D.now));
   const [muc, setMuc] = useState("cang");
   return (
-    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Sản lượng thực tế" description="Nhập sản lượng thực tế theo ngày, mỗi ngày một dòng (tấn): cảng nhập / xuất, hoặc vận tải (kế hoạch sản xuất). Cột có mục tiêu hiện sẵn; loại hàng khác thì Thêm cột.">
+    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Sản lượng thực tế" description="Nhập sản lượng thực tế theo ngày, mỗi ngày một dòng (tấn): cảng nhập / xuất, hoặc vận tải (kế hoạch sản xuất). Cột có mục tiêu tháng hiện sẵn; mục chưa có kế hoạch tháng nhập ở Hộp phát sinh (vẫn tính vào tổng).">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <MucTab muc={muc} setMuc={setMuc} ds={[["cang", "Cảng nhập / xuất"], ["van_tai", "Vận tải"]]} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
