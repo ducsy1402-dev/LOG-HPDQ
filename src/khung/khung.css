@@ -170,3 +170,6 @@ aside.sb { transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1); }
 /* Kiểu khung biểu đồ "dashboard" (anh Sỹ 09/12/2026, Kế hoạch tổng hợp theo ảnh mẫu): góc bo lớn, nền ám xanh nhẹ, tên viết hoa đậm; chỉ áp trong vùng có lớp .khung-dash */
 .khung-dash [data-khung]:not([data-tmh]) { border-radius: 1rem; padding: 0.875rem; background-image: linear-gradient(160deg, hsl(var(--primary) / 0.07), transparent 55%); }
 .khung-dash [data-khung] h3 { text-transform: uppercase; font-weight: 700; letter-spacing: 0.025em; }
+
+/* Toàn màn hình: khung cuộn của biểu đồ nhiều dòng (Tiến độ qua cảng / vận tải) lấy hết chiều cao còn lại thay vì chiều cao cố định; biểu đồ bên trong không thấp hơn n dòng nên dư dòng thì vẫn cuộn */
+[data-tmh] .cuon-doc { height: auto !important; flex: 1 1 0; min-height: 0; }
