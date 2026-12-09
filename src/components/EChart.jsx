@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as echarts from "echarts/core";
 import { BarChart, LineChart, PieChart } from "echarts/charts";
-import { GridComponent, TooltipComponent, LegendComponent, MarkLineComponent } from "echarts/components";
+import { GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, DataZoomSliderComponent, DataZoomInsideComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import { useApp } from "@/store";
 import { so } from "@/lib/format";
 
-echarts.use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, DataZoomSliderComponent, DataZoomInsideComponent, CanvasRenderer]);
 
 // Bảng màu mặc định kiểu web tài chính: phẳng, dịu, phân biệt rõ (chàm, ngọc, xanh trời, hổ phách, tím, hồng…).
 // Cột bo góc nhẹ, bánh có khe theo màu nền thẻ, đường mượt không phát sáng, vùng dưới đường mờ dần.
