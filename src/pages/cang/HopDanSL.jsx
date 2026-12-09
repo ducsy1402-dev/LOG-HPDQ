@@ -61,7 +61,7 @@ function KhaiBaoMot({ chu, tra, cu, onKhaiBao }) {
 }
 
 // daCo: các nhóm hàng đang có ở bảng (cột, mục tiêu): chữ khớp thì coi là nhóm hợp lệ dù chưa có trong Danh mục
-// cotKH (chỉ sản lượng thực tế): tập khóa cột đã có kế hoạch tháng > 0; dòng thuộc mục khác bị loại và báo thêm kế hoạch (anh Sỹ 07/12/2026)
+// cotKH (chỉ sản lượng thực tế): tập khóa cột đã có kế hoạch tháng > 0; dòng thuộc mục khác KHÔNG bị loại mà vào hộp Phát sinh, vẫn tính vào tổng (anh Sỹ 09/12/2026)
 function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], cotKH, onApDung, onClose }) {
   const { toast, fail, quyen } = useApp();
   const tb = useThietBi();
@@ -116,7 +116,7 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], cotKH, onApDung,
       let chuaKH = null;
       if (tt && cotKH && huong && loaiHang && (!vt || donVi) && !loi.length) {
         const kcot = khoaCot({ huong, loai: loaiHang, donVi: vt ? donVi : "", hang: vt ? hangVT : "" });
-        if (!cotKH.has(kcot)) { chuaKH = vt ? `${HUONG_NGAN[huong] || huong} · ${loaiHang} · ${hangVT || "mọi hàng"} · ${tenDonVi(donVi)}` : `${huong === "xuat" ? "Xuất" : "Nhập"} · ${loaiHang}`; loi.push(`Chưa có kế hoạch tháng cho mục này: thêm kế hoạch (mục tiêu > 0) rồi dán lại`); }
+        if (!cotKH.has(kcot)) { chuaKH = vt ? `${HUONG_NGAN[huong] || huong} · ${loaiHang} · ${hangVT || "mọi hàng"} · ${tenDonVi(donVi)}` : `${huong === "xuat" ? "Xuất" : "Nhập"} · ${loaiHang}`; /* không loại: mục này vào hộp Phát sinh */ }
       }
       const v = typeof r.tan === "number" ? r.tan : docSo(r.tan);
       if (v == null || !(v >= 0)) loi.push(`${tt ? "Sản lượng" : "Mục tiêu"} "${r.tan ?? ""}" không hợp lệ`);
@@ -157,8 +157,8 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], cotKH, onApDung,
         <>
         {thieuKH.length > 0 && (
           <div className="mb-2 rounded-md border border-warn/40 bg-warn/5 p-2 text-xs">
-            <div className="mb-1 flex items-center gap-1.5 font-medium"><TriangleAlert className="h-3.5 w-3.5 text-warn" />{thieuKH.length} mục chưa có kế hoạch tháng: các dòng này bị loại, không nhập vào bảng</div>
-            <div className="text-muted-foreground">{thieuKH.join("; ")}. Thêm kế hoạch tháng (mục tiêu lớn hơn 0) cho các mục này ở Kế hoạch dài hạn rồi dán lại.</div>
+            <div className="mb-1 flex items-center gap-1.5 font-medium"><TriangleAlert className="h-3.5 w-3.5 text-warn" />{thieuKH.length} mục chưa có kế hoạch tháng: số sẽ vào hộp Phát sinh và vẫn tính vào tổng sản lượng</div>
+            <div className="text-muted-foreground">{thieuKH.join("; ")}.</div>
           </div>)}
         {chuaCo.length > 0 && (
           <div className="mb-2 rounded-md border border-warn/40 bg-warn/5 p-2 text-xs">
@@ -171,7 +171,7 @@ function HopDanSLChung({ loai, nhom = "cang", thang, daCo = [], cotKH, onApDung,
             <thead><tr><th>Kết quả</th>{tt && <th>Ngày</th>}<th>Hướng</th><th>{vt ? "Loại xe" : "Hàng dán"}</th>{!vt && <th>Nhóm hàng</th>}{vt && <th>Đơn vị</th>}{vt && <th>Hàng dán</th>}{vt && <th>Loại hàng</th>}<th className="num">{tt ? "Sản lượng (t)" : "Mục tiêu (t)"}</th>{!tt && <th>Ghi chú</th>}</tr></thead>
             <tbody>{kq.ds.map((x, i) => (
               <tr key={i}>
-                <td className="min-w-[160px] align-top">{x.loi.length ? x.loi.map((l, j) => <div key={j} className="flex gap-1 text-bad"><MucIcon muc="bad" className="h-3 w-3" />{l}</div>) : <span className="text-ok">Hợp lệ</span>}</td>
+                <td className="min-w-[160px] align-top">{x.loi.length ? x.loi.map((l, j) => <div key={j} className="flex gap-1 text-bad"><MucIcon muc="bad" className="h-3 w-3" />{l}</div>) : <span className="text-ok">Hợp lệ{x.chuaKH ? <span className="text-warn"> · phát sinh</span> : null}</span>}</td>
                 {tt && <td className="tabular-nums">{x.ngay ? `${x.ngay.slice(8)}/${x.ngay.slice(5, 7)}` : ""}</td>}
                 <td>{vt ? (x.huong === "phuc_vu_cang" ? "Phục vụ cảng" : x.huong === "phuc_vu_san_xuat" ? "Phục vụ sản xuất" : "") : x.huong === "xuat" ? "Xuất" : x.huong === "nhap" ? "Nhập" : ""}</td><td>{vt ? x.loai : x.goc ?? x.loai}</td>{!vt && <td>{x.thieu ? <span className="text-warn">chưa có</span> : <>{x.loai}{x.tenHang && <div className="text-[0.6875rem] text-muted-foreground">từ tên hàng</div>}</>}</td>}{vt && <td>{x.donVi === "nha_thau" ? "Thuê ngoài" : x.donVi === "hoa_phat" ? "Hòa Phát" : ""}</td>}{vt && <td>{x.goc || "Mọi hàng"}</td>}{vt && <td>{x.thieu ? <span className="text-warn">chưa có</span> : x.hang || "Mọi hàng"}{!x.thieu && x.tenHang && <div className="text-[0.6875rem] text-muted-foreground">từ tên hàng</div>}</td>}<td className="num">{x.tan != null ? so(x.tan) : ""}</td>{!tt && <td>{x.ghi_chu}</td>}
               </tr>))}</tbody>
