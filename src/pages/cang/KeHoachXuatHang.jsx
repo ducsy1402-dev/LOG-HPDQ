@@ -88,40 +88,47 @@ export default function KeHoachXuatHang({ kyInfo: kyDay, homNay, c: cDay, nhom, 
 
   const duong = (name, data, color, o = {}) => ({ name, type: "line", showSymbol: false, data, itemStyle: { color }, lineStyle: { width: o.net ? 1.8 : 2.4, type: o.net ? "dashed" : "solid", color }, ...o.them });
   const series = [
-    duong("Lũy kế xuất · kế hoạch", lkKH, MAU.kh, { net: true }),
-    duong("Lũy kế xuất · thực tế", lkTT, MAU.tt),
-    ...(ton ? [duong("Tồn kho HRC · thực tế (đầu ngày)", ton, MAU.ton, { them: { areaStyle: { color: MAU.ton, opacity: 0.07 } } })] : []),
-    ...(dbao ? [duong("Tồn kho HRC · dự báo", dbao.out, MAU.cao, { net: true, them: { markLine: { symbol: "none", silent: true, animation: false,
+    duong("Xuất KH (lũy kế)", lkKH, MAU.kh, { net: true }),
+    duong("Xuất TT (lũy kế)", lkTT, MAU.tt),
+    ...(ton ? [duong("Tồn HRC thực tế", ton, MAU.ton, { them: { areaStyle: { color: MAU.ton, opacity: 0.07 } } })] : []),
+    ...(dbao ? [duong("Tồn HRC dự báo", dbao.out, MAU.cao, { net: true, them: { markLine: { symbol: "none", silent: true, animation: false,
       data: [{ yAxis: tonNay, name: "Tồn hôm nay", lineStyle: { color: "#94a3b8", type: "dotted", width: 1 }, label: { formatter: "tồn hôm nay", position: "insideEndTop", fontSize: 10, color: "#94a3b8" } }] } } })] : []),
   ];
   const option = {
-    grid: { left: 4, right: 14, top: 44, bottom: 0, containLabel: true }, legend: { itemWidth: 14, itemHeight: 6, textStyle: { fontSize: 10 } },
+    grid: { left: 4, right: 14, top: 28, bottom: 0, containLabel: true }, legend: { itemWidth: 14, itemHeight: 6, textStyle: { fontSize: 10 } },
     tooltip: { trigger: "axis", valueFormatter: (v) => (v == null ? "—" : `${so(v)} t`) },
     xAxis: { type: "category", data: c.diem.map((o) => o.nhan), axisLabel: { fontSize: 10, hideOverlap: true } },
-    yAxis: { type: "value", name: "Khối lượng (t)", nameTextStyle: { fontSize: 10, align: "left" }, axisLabel: { fontSize: 10, formatter: nghin } },
+    yAxis: { type: "value", axisLabel: { fontSize: 10, formatter: nghin } },
     ...(dbao ? { visualMap: { show: false, type: "piecewise", seriesIndex: series.length - 1, dimension: 1, pieces: [{ lt: tonNay, color: MAU.thap }, { gte: tonNay, color: MAU.cao }], outOfRange: { color: "#94a3b8" } } } : {}),
     series,
   };
   const cuoiTT = lkTT.filter((v) => v != null).slice(-1)[0] ?? 0, cuoiKH = lkKH[lkKH.length - 1] || 0;
   return (
-    <Khung cao={cao} className="xl:col-span-2" ten="Kế hoạch xuất hàng · HRC" phu={`${kyInfo.nhan} · theo ngày · tồn kho HRC thực tế và dự báo`}
+    <Khung cao={cao} className="md:col-span-2" ten="Kế hoạch xuất hàng · HRC" phu={`${kyInfo.nhan} · theo ngày · tấn · tồn kho HRC thực tế và dự báo`}
       bo={kyDay.thangs.length > 1 ? (
         <div className="flex items-center gap-1">
           <Button size="icon" variant="outline" className="h-6 w-6" disabled={kyDay.thangs.indexOf(thang) <= 0} onClick={() => setThangChon(kyDay.thangs[kyDay.thangs.indexOf(thang) - 1])} aria-label="Tháng trước"><ChevronLeft /></Button>
           <NativeSelect className="h-6 w-32 text-[0.6875rem]" value={thang} onChange={(e) => setThangChon(e.target.value)} options={kyDay.thangs.map((t) => [t, tenThang(t)])} aria-label="Tháng của biểu đồ" />
           <Button size="icon" variant="outline" className="h-6 w-6" disabled={kyDay.thangs.indexOf(thang) >= kyDay.thangs.length - 1} onClick={() => setThangChon(kyDay.thangs[kyDay.thangs.indexOf(thang) + 1])} aria-label="Tháng sau"><ChevronRight /></Button>
         </div>) : null}>
-      <EChart height={cao - 112} option={option} />
+      <EChart height={cao - 70} option={option} />
+      {/* Ghi chú GỌN (anh Sỹ 09/12/2026): chỉ hai dòng tóm tắt; phần giải thích và cảnh báo nằm trong mục bấm mở, khỏi chiếm diện tích biểu đồ */}
       <div className="mt-1 grid gap-0.5 text-[0.6875rem] text-muted-foreground">
-        <span>Xuất thực tế <b className="text-foreground">{so(cuoiTT, 0)} t</b> / kế hoạch cả tháng <b className="text-foreground">{so(cuoiKH, 0)} t</b> · KH: {c.nguon}</span>
-        {!kho ? <span>Tồn kho: cần quyền Khai thác kho bãi để xem.</span> : tonNay == null || gd == null ? <span>Đang tải sổ kho…</span> : dbao ? (
-          <span>Tồn HRC hôm nay <b className="text-foreground">{so(tonNay, 0)} t</b> → dự báo cuối tháng <b className={dbao.cuoi >= tonNay ? "text-ok" : "text-bad"}>{so(dbao.cuoi, 0)} t</b> ({dbao.cuoi >= tonNay ? "tăng" : "giảm"} {so(Math.abs(dbao.cuoi - tonNay), 0)} t) = tồn hôm nay + sản xuất kế hoạch còn lại <b className="text-foreground">{so(dbao.sxCon, 0)} t</b> − xuất kế hoạch còn lại <b className="text-foreground">{so(dbao.xuCon, 0)} t</b>
-            {dbao.het ? <b className="text-bad"> · dự kiến hết hàng từ {dbao.het}</b> : ""}. Đường dự báo <b className="text-ok">xanh</b> = cao hơn tồn hôm nay (sản xuất lớn hơn xuất kế hoạch), <b className="text-bad">đỏ</b> = thấp hơn.</span>
-        ) : <span>Tồn kho HRC hôm nay: <b className="text-foreground">{so(tonNay, 0)} t</b>{kyInfo.ngays.every((d) => d <= homNay) ? " (tháng đã qua, không dự báo)" : ""}.</span>}
-        {kho && tonNgay && <span>Đường vàng = tồn HRC <b className="text-foreground">đầu ngày</b> theo sổ kho (ngày khai tồn đầu kỳ hiện đúng số đã khai; nhập / xuất của ngày đó hiện từ ngày sau). Riêng hôm nay là tồn hiện tại.</span>}
-        {kho && tonNgay?.am.length > 0 && <span className="text-warn">Có {tonNgay.am.length} gian / lô HRC tồn ÂM trong sổ (tổng {so(tonNgay.am.reduce((s, x) => s + x.ton, 0), 0)} t) — không tính vào đường tồn: {tonNgay.am.slice(0, 4).map((x) => `${x.ten} (${so(x.ton, 0)} t)`).join("; ")}{tonNgay.am.length > 4 ? "…" : ""}. Thường do xuất ghi ở gian / lô chưa khai tồn đầu hoặc ghi nhầm bãi: kiểm tra ở Lịch sử sổ kho.</span>}
-        {dbao && sx !== undefined && !(sx > 0) && <span className="text-warn">{sx === null ? "Chưa có bảng Kế hoạch sản xuất (SQL 22)" : "Chưa có Kế hoạch sản xuất HRC của tháng này"}: dự báo mới chỉ trừ kế hoạch xuất. Lập ở Đặt mục tiêu › Kế hoạch sản xuất.</span>}
-        {dbao && sx > 0 && <span>Sản xuất HRC kế hoạch của tháng <b className="text-foreground">{so(sx, 0)} t</b>, chia đều theo ngày.</span>}
+        <span className="truncate" title={c.nguon}>Xuất thực tế <b className="text-foreground">{so(cuoiTT, 0)} t</b> / kế hoạch cả tháng <b className="text-foreground">{so(cuoiKH, 0)} t</b>
+          {!kho ? " · Tồn kho: cần quyền Khai thác kho bãi" : tonNay == null || gd == null ? " · Đang tải sổ kho…" : dbao ? <> · Tồn HRC hôm nay <b className="text-foreground">{so(tonNay, 0)} t</b> → dự báo cuối tháng <b className={dbao.cuoi >= tonNay ? "text-ok" : "text-bad"}>{so(dbao.cuoi, 0)} t</b>{dbao.het ? <b className="text-bad"> · dự kiến hết hàng từ {dbao.het}</b> : ""}</> : <> · Tồn HRC hôm nay <b className="text-foreground">{so(tonNay, 0)} t</b>{kyInfo.ngays.every((d) => d <= homNay) ? " (tháng đã qua, không dự báo)" : ""}</>}
+          {kho && tonNgay?.am.length > 0 && <b className="text-warn"> · có {tonNgay.am.length} gian / lô tồn âm</b>}
+          {dbao && sx !== undefined && !(sx > 0) && <b className="text-warn"> · chưa có KH sản xuất HRC</b>}</span>
+        <details className="group">
+          <summary className="cursor-pointer select-none text-primary hover:underline">Giải thích số liệu và cảnh báo</summary>
+          <div className="mt-1 grid gap-0.5">
+            <span>KH: {c.nguon}.</span>
+            {dbao && <span>Dự báo cuối tháng {dbao.cuoi >= tonNay ? "tăng" : "giảm"} {so(Math.abs(dbao.cuoi - tonNay), 0)} t = tồn hôm nay + sản xuất kế hoạch còn lại <b className="text-foreground">{so(dbao.sxCon, 0)} t</b> − xuất kế hoạch còn lại <b className="text-foreground">{so(dbao.xuCon, 0)} t</b>. Đường dự báo <b className="text-ok">xanh</b> = cao hơn tồn hôm nay (sản xuất lớn hơn xuất kế hoạch), <b className="text-bad">đỏ</b> = thấp hơn.</span>}
+            {kho && tonNgay && <span>Đường vàng = tồn HRC <b className="text-foreground">đầu ngày</b> theo sổ kho (ngày khai tồn đầu kỳ hiện đúng số đã khai; nhập / xuất của ngày đó hiện từ ngày sau). Riêng hôm nay là tồn hiện tại.</span>}
+            {kho && tonNgay?.am.length > 0 && <span className="text-warn">Có {tonNgay.am.length} gian / lô HRC tồn ÂM trong sổ (tổng {so(tonNgay.am.reduce((s, x) => s + x.ton, 0), 0)} t) — không tính vào đường tồn: {tonNgay.am.slice(0, 4).map((x) => `${x.ten} (${so(x.ton, 0)} t)`).join("; ")}{tonNgay.am.length > 4 ? "…" : ""}. Thường do xuất ghi ở gian / lô chưa khai tồn đầu hoặc ghi nhầm bãi: kiểm tra ở Lịch sử sổ kho.</span>}
+            {dbao && sx !== undefined && !(sx > 0) && <span className="text-warn">{sx === null ? "Chưa có bảng Kế hoạch sản xuất (SQL 22)" : "Chưa có Kế hoạch sản xuất HRC của tháng này"}: dự báo mới chỉ trừ kế hoạch xuất. Lập ở Đặt mục tiêu › Kế hoạch sản xuất.</span>}
+            {dbao && sx > 0 && <span>Sản xuất HRC kế hoạch của tháng <b className="text-foreground">{so(sx, 0)} t</b>, chia đều theo ngày.</span>}
+          </div>
+        </details>
       </div>
     </Khung>
   );
