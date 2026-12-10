@@ -150,9 +150,11 @@ export function makeSupabaseApi() {
     // Mục tiêu tháng + sản lượng thực tế theo ca / ngày của một nhóm (cang | van_tai) trong một tháng (SQL 06). null = chưa chạy SQL 06
     async docSanLuongThang(nhom, thang) {
       const c = NHOM[nhom];
+      // Bảng thực tế đọc THEO TRANG 1000 dòng (fetchAll): Supabase cắt mọi lần đọc ở 1000 dòng dù xin .range(0, 9999). Từ khi dán nhanh lưu theo tên hàng (SQL 32) một tháng có thể
+      // tới vài nghìn dòng, đọc một lượt chỉ thấy 1000 dòng đầu nên số thực tế "mất" sau khi lưu và sửa / xóa ô làm sai (không thấy dòng cũ). order("ngay").order("id") để các trang không trùng / sót dòng.
       const [mt, tt] = await Promise.all([
         sb.from(c.bangMT).select("*").eq("thang", thang).range(0, 9999),
-        sb.from(c.bangTT).select("*").gte("ngay", thang + "-01").lt("ngay", congThang(thang, 1) + "-01").order("ngay").range(0, 9999),
+        fetchAll(() => sb.from(c.bangTT).select("*").gte("ngay", thang + "-01").lt("ngay", congThang(thang, 1) + "-01").order("ngay").order("id")).then((data) => ({ data }), (error) => ({ error })),
       ]);
       if (mt.error || tt.error) return null;
       // coTenHang: bảng thực tế đã có cột ten_hang (SQL 32) -> web lưu thêm tên hàng gốc khi dán nhanh

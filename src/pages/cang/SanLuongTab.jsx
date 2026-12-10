@@ -403,6 +403,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   const dongO = useMemo(() => { const m = {}; for (const r of thucTe) { const key = kOu(String(r.ngay).slice(0, 10), khoaCot(tuDb(nhom, r))); const x = tuDb(nhom, r); (m[key] = m[key] || []).push({ ca: r.ca, ten_hang: String(r.ten_hang ?? "").trim(), tan: +r.tan || 0, huong: r.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); } return m; }, [thucTe, nhom]); // huong / loai / donVi / hang: chữ THẬT trong CSDL của dòng (có thể lệch hoa thường / dấu với chữ của cột lấy từ bảng mục tiêu)
   const chiTietO = (key) => { const ds = dongO[key]?.filter((r) => r.ten_hang) || []; return ds.length ? ds.reduce((m, r) => m.set(r.ten_hang, (m.get(r.ten_hang) || 0) + r.tan), new Map()) : null; };
   const [dan, setDan] = useState(false);
+  const [soDongDan, setSoDongDan] = useState(0); // số dòng vừa dán (chưa lưu): để thông báo lưu nói rõ 6657 dòng dán gộp thành bao nhiêu ô
   const [moPS, setMoPS] = useState(false); // hộp Phát sinh
   const [extraPS, setExtraPS] = useState([]); // mục phát sinh vừa thêm / vừa dán (chưa có số đã lưu)
   const [themPS, setThemPS] = useState({ huong: NHOM[nhom].huong[0][0], loai: "", hang: "", donVi: DON_VI[0][0] });
@@ -475,8 +476,10 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
       const ex = dongO[key] || [], raw = (ca) => { const e = ex.find((y) => y.ca === ca) || ex[0]; return e ? { huong: e.huong, loai: e.loai, donVi: e.donVi, hang: e.hang } : {}; };
       rows.push({ ...r, ...raw(CA_NGAY), ca: CA_NGAY, tan }, { ...r, ...raw(CA_BO), ca: CA_BO, tan: null }); // cả ngày vào một dòng; dòng ca cũ còn lại bị xóa
     }
-    if (!rows.length) { setSua({}); setChiTiet({}); return; }
-    if (await run(() => api.saveThucTe(nhom, rows), `Đã lưu sản lượng thực tế (${kDirty.length} ô)`)) { setChiTiet({}); onLuu(); }
+    if (!rows.length) { setSua({}); setChiTiet({}); setSoDongDan(0); return; }
+    const dongGhi = rows.filter((r) => r.tan != null).length; // số dòng thật ghi vào CSDL (mỗi ô có thể gồm nhiều dòng theo tên hàng)
+    const chiTietTin = soDongDan > 0 ? ` — gộp từ ${so(soDongDan, 0)} dòng đã dán, ghi ${so(dongGhi, 0)} dòng vào CSDL` : "";
+    if (await run(() => api.saveThucTe(nhom, rows), `Đã lưu sản lượng thực tế (${kDirty.length} ô${chiTietTin})`)) { setChiTiet({}); setSoDongDan(0); onLuu(); }
   };
   // Xóa nhanh (anh Sỹ 10/12/2026): đánh dấu xóa NHIỀU ô một lần (cả cột, cả ngày, hoặc mọi ô đang hiện); chưa ghi gì, bấm Lưu số liệu mới xóa, Bỏ thay đổi để hoàn tác
   const xoaNhieu = (keys) => {
@@ -500,6 +503,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
       ct[key] = theoTen;
     }
     if (psMoi.length) setExtraPS((o) => [...o, ...psMoi]);
+    setSoDongDan((n) => n + ds.length);
     setSua((o) => ({ ...o, ...moi }));
     setChiTiet((o) => ({ ...o, ...ct }));
   };
@@ -584,7 +588,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
         <TieuDeThu thu={thu} dao={dao}>Sản lượng thực tế {tenKyThuong("thang", thang)} theo ngày (tấn)</TieuDeThu>
         <span className="text-xs text-muted-foreground">Mỗi ngày một dòng</span>
         <div className="ml-auto flex items-center gap-2">
-          {kDirty.length > 0 && <Button size="sm" variant="outline" onClick={() => { setSua({}); setChiTiet({}); }}>Bỏ thay đổi</Button>}
+          {kDirty.length > 0 && <Button size="sm" variant="outline" onClick={() => { setSua({}); setChiTiet({}); setSoDongDan(0); }}>Bỏ thay đổi</Button>}
           {nhap && (cot.length > 0 || psLoc.length > 0) && <Button size="sm" variant="outline" className="px-2 text-bad" onClick={() => { if (window.confirm("Đánh dấu xóa TẤT CẢ số đang hiện trong bảng (kể cả mục phát sinh)? Chưa xóa thật, bấm Lưu số liệu mới xóa; Bỏ thay đổi để hoàn tác.")) xoaHet(); }} title="Xóa hết số đang hiện (chưa xóa thật cho tới khi bấm Lưu số liệu)"><Trash2 />Xóa hết</Button>}
           {(psTat.length > 0 || nhap) && (
             <Button size="sm" variant="outline" className={cn(psTat.length > 0 && "text-warn")} onClick={() => setMoPS(true)} title="Số thực tế của các mục chưa có kế hoạch tháng: nhập ở đây, vẫn tính vào tổng sản lượng"><Layers />Hộp phát sinh{psTat.length > 0 && <span className="text-xs tabular-nums">({psTat.length})</span>}</Button>)}
@@ -611,7 +615,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
           description="Số thực tế của các mục chưa có kế hoạch tháng. Cùng form với bảng thực tế, vẫn tính vào tổng sản lượng."
           footer={<>
             <span className="mr-auto text-sm text-muted-foreground">{psLoc.length} mục · cộng tháng <b className="tabular-nums text-foreground">{so(tongCotPS())} t</b></span>
-            {kDirty.length > 0 && <Button variant="outline" onClick={() => { setSua({}); setChiTiet({}); }}>Bỏ thay đổi</Button>}
+            {kDirty.length > 0 && <Button variant="outline" onClick={() => { setSua({}); setChiTiet({}); setSoDongDan(0); }}>Bỏ thay đổi</Button>}
             {nhap && <Button disabled={!kDirty.length} onClick={luu}><Save />Lưu số liệu{kDirty.length ? ` (${kDirty.length} ô)` : ""}</Button>}</>}>
           <div className="grid gap-3">
             {psLoc.length ? veLuoi(psLoc, "ps") : <Empty>Chưa có mục phát sinh nào{psTat.length ? " ứng với bộ lọc đội xe" : ""}. {nhap ? "Thêm mục ở ô bên dưới hoặc dùng Dán nhanh / Excel: mục chưa có kế hoạch tháng sẽ vào đây." : ""}</Empty>}
