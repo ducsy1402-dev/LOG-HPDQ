@@ -24,7 +24,7 @@ create policy khai_thac_tau_doc on public.khai_thac_tau for select
 -- Ghi: quản trị, hoặc người có quyền chỉnh sửa mục "Sản lượng thực tế" (nhóm san_luong), như san_luong_cang (SQL 27)
 drop policy if exists khai_thac_tau_ghi_nhom on public.khai_thac_tau;
 create policy khai_thac_tau_ghi_nhom on public.khai_thac_tau for all
-  using (public.co_nhom(array['san_luong'])) with check (public.co_nhom(array['san_luong']));
+  using (public.co_vai_tro(array['quan_tri']) or public.co_nhom(array['san_luong'])) with check (public.co_vai_tro(array['quan_tri']) or public.co_nhom(array['san_luong']));
 
 drop trigger if exists audit_khai_thac_tau on public.khai_thac_tau;
 create trigger audit_khai_thac_tau after insert or update or delete on public.khai_thac_tau
