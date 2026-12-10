@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardPaste, Copy, Download, Plus, Save, X, RefreshCw, ChevronDown, ChevronRight, Pencil, Check, TriangleAlert } from "lucide-react";
+import { ClipboardPaste, Copy, Download, Plus, Save, X, RefreshCw, ChevronDown, ChevronRight, Pencil, Check, TriangleAlert, Trash2 } from "lucide-react";
 import { xuatExcel, ngayVN } from "@/lib/xuatExcel";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
@@ -399,7 +399,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
   // Chi tiết theo TÊN HÀNG vừa dán (chưa lưu): khóa ô -> Map tên hàng ("" = không rõ) -> tấn. Chỉ ghi khi CSDL đã có cột ten_hang (SQL 32, coTenHang).
   const [chiTiet, setChiTiet] = useState({});
   // Các dòng CSDL của từng ô (để sửa tay / dán lại không làm mất chi tiết theo tên hàng): khóa ô -> [{ ca, ten_hang, tan }]
-  const dongO = useMemo(() => { const m = {}; for (const r of thucTe) { const key = kOu(String(r.ngay).slice(0, 10), khoaCot(tuDb(nhom, r))); (m[key] = m[key] || []).push({ ca: r.ca, ten_hang: String(r.ten_hang ?? "").trim(), tan: +r.tan || 0 }); } return m; }, [thucTe, nhom]);
+  const dongO = useMemo(() => { const m = {}; for (const r of thucTe) { const key = kOu(String(r.ngay).slice(0, 10), khoaCot(tuDb(nhom, r))); const x = tuDb(nhom, r); (m[key] = m[key] || []).push({ ca: r.ca, ten_hang: String(r.ten_hang ?? "").trim(), tan: +r.tan || 0, huong: r.huong, loai: x.loai, donVi: x.donVi, hang: x.hang }); } return m; }, [thucTe, nhom]); // huong / loai / donVi / hang: chữ THẬT trong CSDL của dòng (có thể lệch hoa thường / dấu với chữ của cột lấy từ bảng mục tiêu)
   const chiTietO = (key) => { const ds = dongO[key]?.filter((r) => r.ten_hang) || []; return ds.length ? ds.reduce((m, r) => m.set(r.ten_hang, (m.get(r.ten_hang) || 0) + r.tan), new Map()) : null; };
   const [dan, setDan] = useState(false);
   const [moCanh, setMoCanh] = useState(false), canhRef = useRef(null); // biểu tượng cảnh báo "mục chưa có kế hoạch tháng" cạnh nút Xuất Excel
@@ -455,16 +455,28 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
         const ex = dongO[key] || [];
         if (tan == null && !ex.length) continue;
         const o = chiTiet[key] ? thayO(ex, chiTiet[key], CA_NGAY) : suaTayO(ex, tan, CA_NGAY);
-        for (const d of o.xoa) rows.push({ ...r, ca: d.ca, tenHang: d.tenHang, tan: null });
-        for (const d of o.ghi) rows.push({ ...r, ca: d.ca, tenHang: d.tenHang, tan: d.tan });
+        // Xóa / ghi đè dòng đã có thì dùng ĐÚNG chữ đang lưu trong CSDL của dòng đó (xóa theo chữ của cột có thể không khớp dòng nào nên xóa xong lưu vẫn còn số)
+        const that = (d) => ex.find((e) => e.ca === d.ca && e.ten_hang === d.tenHang);
+        const raw = (d) => { const e = that(d); return e ? { huong: e.huong, loai: e.loai, donVi: e.donVi, hang: e.hang } : {}; };
+        for (const d of o.xoa) rows.push({ ...r, ...raw(d), ca: d.ca, tenHang: d.tenHang, tan: null });
+        for (const d of o.ghi) rows.push({ ...r, ...raw(d), ca: d.ca, tenHang: d.tenHang, tan: d.tan });
         continue;
       }
       if (tan == null && !(key in goc)) continue;
-      rows.push({ ...r, ca: CA_NGAY, tan }, { ...r, ca: CA_BO, tan: null }); // cả ngày vào một dòng; dòng ca cũ còn lại bị xóa
+      const ex = dongO[key] || [], raw = (ca) => { const e = ex.find((x) => x.ca === ca) || ex[0]; return e ? { huong: e.huong, loai: e.loai, donVi: e.donVi, hang: e.hang } : {}; };
+      rows.push({ ...r, ...raw(CA_NGAY), ca: CA_NGAY, tan }, { ...r, ...raw(CA_BO), ca: CA_BO, tan: null }); // cả ngày vào một dòng; dòng ca cũ còn lại bị xóa
     }
     if (!rows.length) { setSua({}); setChiTiet({}); return; }
     if (await run(() => api.saveThucTe(nhom, rows), `Đã lưu sản lượng thực tế (${kDirty.length} ô)`)) { setChiTiet({}); onLuu(); }
   };
+  // Xóa nhanh (anh Sỹ 10/12/2026): đánh dấu xóa NHIỀU ô một lần (cả cột, cả ngày, hoặc mọi ô đang hiện); chưa ghi gì, bấm Lưu số liệu mới xóa, Bỏ thay đổi để hoàn tác
+  const xoaNhieu = (keys) => {
+    const ds = keys.filter((k) => (k in goc) || ((sua[k] || "").trim() !== "")); // chỉ ô đang có số
+    if (!ds.length) return toast("Không có ô nào có số để xóa", "bad");
+    setSua((o) => ({ ...o, ...Object.fromEntries(ds.map((k) => [k, ""])) }));
+    setChiTiet((o) => { const m = { ...o }; for (const k of ds) delete m[k]; return m; });
+  };
+  const xoaCot = (k) => xoaNhieu(ngays.map((n) => kOu(n, k))), xoaNgay = (n) => xoaNhieu(cot.map((x) => kOu(n, x.k))), xoaHet = () => xoaNhieu(ngays.flatMap((n) => cot.map((x) => kOu(n, x.k))));
   // Dán nhanh / Excel: đưa số vào các ô theo ngày + hướng + nhóm hàng; chỉ nhận mục đã có kế hoạch tháng
   const apDungDan = (ds) => {
     const moi = {}, ct = {}, co = new Set(cotTat.map((x) => x.k));
@@ -498,6 +510,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
         <span className="text-xs text-muted-foreground">Mỗi ngày một dòng</span>
         <div className="ml-auto flex items-center gap-2">
           {kDirty.length > 0 && <Button size="sm" variant="outline" onClick={() => { setSua({}); setChiTiet({}); }}>Bỏ thay đổi</Button>}
+          {nhap && cot.length > 0 && <Button size="sm" variant="outline" className="px-2 text-bad" onClick={() => { if (window.confirm("Đánh dấu xóa TẤT CẢ số đang hiện trong bảng? (chưa xóa thật, bấm Lưu số liệu mới xóa; Bỏ thay đổi để hoàn tác)")) xoaHet(); }} title="Xóa hết số đang hiện (chưa xóa thật cho tới khi bấm Lưu số liệu)"><Trash2 />Xóa hết</Button>}
           {ngoaiKH.length > 0 && (
             <div className="relative" ref={canhRef}>
               <Button size="sm" variant="outline" className="px-2 text-warn" onClick={() => setMoCanh((o) => !o)} title={`${ngoaiKH.length} mục có số thực tế nhưng chưa có kế hoạch tháng`} aria-label="Mục chưa có kế hoạch tháng" aria-expanded={moCanh}><TriangleAlert /><span className="text-xs tabular-nums">{ngoaiKH.length}</span></Button>
@@ -524,7 +537,8 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
               </tr>
               <tr style={{ position: "sticky", top: 28, zIndex: 4 }} className="bg-card">
                 {cot.map((x, i) => (
-                  <th key={x.k} className={cn("num min-w-[96px] bg-card", (i === 0 || cot[i - 1].huong !== x.huong) && "border-l")}>
+                  <th key={x.k} className={cn("num group min-w-[96px] bg-card", (i === 0 || cot[i - 1].huong !== x.huong) && "border-l")}>
+                    {nhap && <button type="button" className="float-left -ml-0.5 rounded p-0.5 text-muted-foreground opacity-40 hover:bg-bad/10 hover:text-bad hover:opacity-100 group-hover:opacity-100" title="Xóa cả cột (chưa xóa thật cho tới khi bấm Lưu số liệu)" aria-label="Xóa cả cột" onClick={() => xoaCot(x.k)}><X className="h-3 w-3" /></button>}
                     {c.coLoaiHang ? (x.hang || "Mọi hàng") : x.loai}
                     {c.coLoaiHang && <div className="text-[0.6875rem] font-normal text-muted-foreground">{x.loai}</div>}
                     {c.coDonVi && <div className="text-[0.6875rem] font-normal text-muted-foreground">{tenDonVi(x.donVi)}</div>}
@@ -538,7 +552,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
                 const nen = hn ? "bg-primary/10" : cn0 ? "bg-muted/60" : "bg-card";
                 return (
                   <tr key={n}>
-                    <td style={stk(0)} className={cn("whitespace-nowrap border-t font-semibold tabular-nums", nen)}>{n.slice(8)}/{n.slice(5, 7)}<span className={cn("ml-1.5 text-[0.6875rem] font-normal", cn0 ? "text-bad" : "text-muted-foreground")}>{THU[d.getDay()]}{hn ? " · nay" : ""}</span></td>
+                    <td style={stk(0)} className={cn("group whitespace-nowrap border-t font-semibold tabular-nums", nen)}>{nhap && <button type="button" className="mr-1 inline-flex rounded p-0.5 align-middle text-muted-foreground opacity-40 hover:bg-bad/10 hover:text-bad hover:opacity-100 group-hover:opacity-100" title="Xóa cả dòng ngày này (chưa xóa thật cho tới khi bấm Lưu số liệu)" aria-label="Xóa cả dòng" onClick={() => xoaNgay(n)}><X className="h-3 w-3" /></button>}{n.slice(8)}/{n.slice(5, 7)}<span className={cn("ml-1.5 text-[0.6875rem] font-normal", cn0 ? "text-bad" : "text-muted-foreground")}>{THU[d.getDay()]}{hn ? " · nay" : ""}</span></td>
                     {cot.map((x, j) => {
                       const key = kOu(n, x.k), co = key in sua && sua[key].trim() !== (key in goc ? fmt(goc[key]) : "");
                       return (
@@ -570,7 +584,7 @@ function BangThucTe({ nhom, thang, mucTieu, thucTe, coTenHang, loc, onLuu }) {
             </table>
           </div>
         </details>)}
-      <p className="text-[0.6875rem] text-muted-foreground">{nhap ? "Gõ số tấn của cả ngày vào ô (vd 12.500), bấm Lưu số liệu. Xóa số trong ô là xóa số của ngày đó. Chỉ hiện mục có mục tiêu tháng lớn hơn 0. Dán nhanh nhận cả tên hàng, loại hàng, nhóm hàng: web đổi về nhóm và cộng lại; mục chưa có kế hoạch tháng bị loại và báo thêm kế hoạch." : "Vai trò Xem chỉ xem số liệu."}</p></>}
+      <p className="text-[0.6875rem] text-muted-foreground">{nhap ? "Gõ số tấn của cả ngày vào ô (vd 12.500), bấm Lưu số liệu. Xóa số trong ô là xóa số của ngày đó; bấm dấu × ở đầu cột hoặc đầu dòng để xóa cả cột / cả ngày, nút Xóa hết để xóa mọi số đang hiện (vẫn phải bấm Lưu số liệu). Chỉ hiện mục có mục tiêu tháng lớn hơn 0. Dán nhanh nhận cả tên hàng, loại hàng, nhóm hàng: web đổi về nhóm và cộng lại; mục chưa có kế hoạch tháng bị loại và báo thêm kế hoạch." : "Vai trò Xem chỉ xem số liệu."}</p></>}
       {dan && <HopDanSL loai="thuc_te" nhom={nhom} thang={thang} cotKH={new Set(cotTat.map((x) => x.k))} daCo={[...new Set(cotTat.map((x) => (c.coLoaiHang ? x.hang : x.loai)).filter(Boolean))]} onApDung={apDungDan} onClose={() => setDan(false)} />}
     </div>
   );
