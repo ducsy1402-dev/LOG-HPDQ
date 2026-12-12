@@ -489,3 +489,6 @@ Thay đổi CSDL về sau: viết file SQL mới đánh số tiếp (15, 16…),
 
 ## Khai thác theo tàu: quản trị ghi được (anh Sỹ 10/12/2026, **SQL 34**)
 - Lỗi "new row violates row-level security policy for table khai_thac_tau" khi dán / thêm ở tab Khai thác theo tàu bằng tài khoản **quản trị**: chính sách ghi của SQL 33 chỉ có `co_nhom(['san_luong'])` (người được tick mục Sản lượng thực tế), quản trị không có dòng ở `user_nhom` nên bị chặn. **`sql/34_khai_thac_tau_quan_tri.sql`** (chạy SAU 33, chạy được nhiều lần) thêm `co_vai_tro(['quan_tri'])` vào chính sách ghi; SQL 33 cũng đã sửa cùng chỗ cho lần dựng mới. Không đổi code web.
+
+## Tổng quan: "Sản lượng theo nhóm hàng" tính % so với KẾ HOẠCH (anh Sỹ 12/12/2026, không cần SQL)
+- `DashboardCEO.jsx` › `theoNhom`: tỉ lệ % của mỗi nhóm hàng = **sản lượng thực tế qua cảng ÷ kế hoạch (mục tiêu) của kỳ** của nhóm đó (trước là tỉ trọng trong tổng sản lượng nên HRC hiện 16,6% là sai nghĩa). Mỗi dòng ghi `thực tế / kế hoạch t` và %; nhóm chưa có kế hoạch hiện "chưa có KH" và "—"; ≥ 100% chữ xanh, thanh tối đa 100%. Nhóm có kế hoạch mà chưa có sản lượng vẫn hiện (0%). Khóa gom theo `plain` (không phân biệt hoa thường / dấu) để mục tiêu và thực tế của cùng một nhóm không tách thành hai dòng lệch nhau (nguyên nhân có thể gây HRC sai). Xếp theo sản lượng giảm dần.

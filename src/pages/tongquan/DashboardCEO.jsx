@@ -119,12 +119,15 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
   const [hetVanDe, setHetVanDe] = useState(false);
   const sl = !!(cC && cV && tdC && tdV);
   const huong = useMemo(() => { const m = { nhap: 0, xuat: 0, phuc_vu_cang: 0, phuc_vu_san_xuat: 0 }; if (cang) for (const [k, v] of tongTheoNhom(kyInfo, cang, "cang", (x) => x.huong)) m[k] = (m[k] || 0) + v.tt; if (vt) for (const [k, v] of tongTheoNhom(kyInfo, vt, "van_tai", (x) => x.huong)) m[k] = (m[k] || 0) + v.tt; return m; }, [kyInfo, cang, vt]);
-  // Xếp hạng theo nhóm hàng (sản lượng thực tế qua cảng)
+  // Sản lượng theo nhóm hàng (sản lượng thực tế qua cảng) SO VỚI KẾ HOẠCH của kỳ (anh Sỹ 12/12/2026: trước là tỉ trọng trong tổng nên HRC hiện 16,6% là sai nghĩa).
+  // Gom khóa theo chữ KHÔNG hoa thường / dấu (plain) để thực tế "HRC" và mục tiêu "Hrc" cùng một dòng, không để mục tiêu tách khỏi thực tế; tên hiển thị lấy từ mục tiêu trước.
   const theoNhom = useMemo(() => {
     if (!cang) return [];
-    const ds = [...tongTheoNhom(kyInfo, cang, "cang", (x) => x.loai)].map(([k, v]) => ({ ten: k || "(chưa ghi)", tt: v.tt, mt: v.mt })).filter((x) => x.tt > 0).sort((a, b) => b.tt - a.tt); // tỉ trọng cao hơn xếp trên, cùng tiêu chí với Tồn theo loại hàng
-    const tong = ds.reduce((s, x) => s + x.tt, 0);
-    return ds.map((x) => ({ ...x, tyLe: tong ? x.tt / tong : 0 }));
+    const tenHienThi = new Map();
+    for (const r of [...(cang.mucTieu || []), ...(cang.mucTieuKy || []), ...(cang.thucTe || [])]) { const t = String(r.loai_hang ?? "").trim(), k = plain(t); if (k && !tenHienThi.has(k)) tenHienThi.set(k, t); }
+    return [...tongTheoNhom(kyInfo, cang, "cang", (x) => plain(x.loai))].map(([k, v]) => ({ ten: tenHienThi.get(k) || "(chưa ghi)", tt: v.tt, mt: v.mt }))
+      .filter((x) => x.tt > 0 || x.mt > 0).sort((a, b) => b.tt - a.tt || b.mt - a.mt) // nhóm có kế hoạch mà chưa có sản lượng vẫn hiện (0%); xếp theo sản lượng giảm dần
+      .map((x) => ({ ...x, tyLe: x.mt > 0 ? x.tt / x.mt : null }));
   }, [kyInfo, cang]);
   // Cơ cấu kho theo loại (hàng kiện / hàng rời): tồn, sức chứa
   const cocauKho = useMemo(() => {
@@ -179,7 +182,7 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
           {coCang && <Khung cao={CAO} ten="Sản lượng theo thời gian" phu={`${kyInfo.nhan} · cột = qua cảng, đường = vận tải`}>
             {sl ? <EChart height={250} option={optThoiGian} /> : <ChuaCo>Đang tải sản lượng…</ChuaCo>}
           </Khung>}
-          {coCang && <Khung cao={CAO} ten="Sản lượng theo nhóm hàng" phu={`${kyInfo.nhan} · qua cảng, đủ các nhóm hàng`}>
+          {coCang && <Khung cao={CAO} ten="Sản lượng theo nhóm hàng" phu={`${kyInfo.nhan} · qua cảng, % so với kế hoạch`}>
             {theoNhom.length ? (
               <ul className="grid gap-3 py-1">
                 {theoNhom.map((x, i) => (
@@ -188,9 +191,10 @@ export default function DashboardCEO({ kyInfo, cang, vt, cC, cV, tdC, tdV, soSan
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[0.6875rem] font-bold text-white" style={{ background: MAU_LAT[i % MAU_LAT.length] }}>{plain(x.ten).slice(0, 1).toUpperCase()}</span>
                       <span className="min-w-0 flex-1 truncate font-medium">{x.ten}</span>
                       <span className="shrink-0 text-[0.6875rem] text-muted-foreground tabular-nums">{so(x.tt, 0)} t</span>
-                      <b className="w-12 shrink-0 text-right tabular-nums">{pct(x.tyLe, 1)}</b>
+                      <span className="shrink-0 text-[0.6875rem] text-muted-foreground tabular-nums" title="Kế hoạch của kỳ">/ {x.mt > 0 ? `${so(x.mt, 0)} t` : "chưa có KH"}</span>
+                      <b className={cn("w-14 shrink-0 text-right tabular-nums", x.tyLe != null && x.tyLe >= 1 && "text-ok")}>{x.tyLe != null ? pct(x.tyLe, 1) : "—"}</b>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${Math.max(2, x.tyLe * 100)}%`, background: MAU_LAT[i % MAU_LAT.length] }} /></div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${x.tyLe != null ? Math.min(100, Math.max(2, x.tyLe * 100)) : 0}%`, background: MAU_LAT[i % MAU_LAT.length] }} /></div>
                   </li>))}
               </ul>) : <ChuaCo>{cang ? "Chưa có sản lượng thực tế trong kỳ." : "Đang tải sản lượng…"}</ChuaCo>}
           </Khung>}
