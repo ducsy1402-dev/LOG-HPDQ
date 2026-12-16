@@ -169,6 +169,14 @@ export function makeDemoApi() {
         if (r.tan != null) db[bang].push({ ngay: r.ngay, ca: r.ca, huong: r.huong, ...(nhom === "van_tai" ? { loai_xe: r.loai, don_vi: r.donVi, loai_hang: r.hang || "" } : { loai_hang: r.loai }), ten_hang: coTH ? r.tenHang || "" : "", tan: r.tan, updated_at: new Date().toISOString() });
       }
     },
+    async docXuatDuongBo(thang) { await wait(60); db.xuatDuongBo = db.xuatDuongBo || []; db.keHoachDuongBo = db.keHoachDuongBo || []; return clone({ ngay: db.xuatDuongBo.filter((x) => String(x.ngay).startsWith(thang)).sort((p, q) => String(p.ngay).localeCompare(String(q.ngay))), kh: db.keHoachDuongBo.filter((x) => x.thang === thang) }); },
+    async saveXuatDuongBo({ ghi = [], xoa = [], kh = [] }) {
+      can("nhap"); await wait(); db.xuatDuongBo = db.xuatDuongBo || []; db.keHoachDuongBo = db.keHoachDuongBo || [];
+      const cung = (x, r) => x.ngay === r.ngay && x.nhom_hang === r.nhom_hang;
+      for (const r of xoa) db.xuatDuongBo = db.xuatDuongBo.filter((x) => !cung(x, r));
+      for (const r of ghi) { db.xuatDuongBo = db.xuatDuongBo.filter((x) => !cung(x, r)); db.xuatDuongBo.push({ ghi_chu: null, ...r }); }
+      for (const r of kh) { db.keHoachDuongBo = db.keHoachDuongBo.filter((x) => !(x.thang === r.thang && x.nhom_hang === r.nhom_hang)); if (r.tan != null) db.keHoachDuongBo.push({ ...r }); }
+    },
     // Kế hoạch sản lượng theo ngày, theo chuyến tàu (SQL 13): dữ liệu mẫu trong bộ nhớ
     async docKeHoachTH(ky) { await wait(60); const k = db.khTH; return clone({ th: k.th.filter((x) => x.ky === ky), xe: k.xe.filter((x) => x.ky === ky), kho: k.kho.filter((x) => x.ky === ky) }); },
     async luuKhDong(loai, ky, { ghi = [], xoa = [] }) {

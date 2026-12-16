@@ -16,7 +16,7 @@ import { DEFAULT_NHA_THAU } from "@/thietbi/lib/plan";
 import DM_BANG from "@/data/dmBang.json";
 import CotThem from "@/components/CotThem";
 import { tuTinhSucChua, khoaTenBai, kiemTraTenBai, loaiQuyHoach, sucChua, TEN_KHO_KIEN, TEN_KHO_ROI } from "@/lib/kho";
-import { KHOA_PA, PA_BANG, soSanhPA, kiemTraPA } from "@/lib/phuongAnSucChua";
+import { KHOA_PA, PA_BANG, soSanhPA, kiemTraPA, chuanHoaTenBai, tenBaiChuaKhop } from "@/lib/phuongAnSucChua";
 import QuyHoachBai from "@/pages/kho/QuyHoachBai";
 
 // Danh mục dùng chung cho cả web. Mỗi danh sách cùng giao diện Danh mục xe: Thêm, Import, Xuất Excel; Sửa / Xóa ở từng dòng (sửa trong hộp riêng).
@@ -169,13 +169,16 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
   // của gian / lô. Bấm biểu tượng ở từng dòng để so với sức chứa khả dụng các gian / lô của cùng kho / bãi trong Khai báo & quy hoạch.
   const nguonPA = () => {
     const goc = bangPhu(KHOA_PA), tenBai = [...new Set((D.khoBai || []).map((r) => r.ten_bai).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
-    const suc = (r) => sucChua(r, dsHang);
+    const suc = (r) => sucChua(r, dsHang), chuaKhop = tenBaiChuaKhop(goc.rows, tenBai);
     return {
       ...goc, gonNut: true, chuaPhanBo: ["ten_bai", "hang"],
       mo: null,
-      moDau: <>Các phương án xếp hàng của kho / bãi (hàng, cách xếp, thiết bị, sức chứa). Các phương án của <b>cùng một bãi không cộng dồn</b> (mỗi phương án là một cách xếp khác nhau). Bảng này chỉ để <b>tham khảo</b>: không đổi sức chứa khả dụng mà web dùng tính % lấp đầy. Chọn <b>Kho / bãi</b> đúng tên ở Khai báo & quy hoạch thì bấm biểu tượng ở từng dòng sẽ so được với sức chứa các gian / lô.</>,
+      moDau: <>Các phương án xếp hàng của kho / bãi (hàng, cách xếp, thiết bị, sức chứa). Các phương án của <b>cùng một bãi không cộng dồn</b> (mỗi phương án là một cách xếp khác nhau). Bảng này chỉ để <b>tham khảo</b>: không đổi sức chứa khả dụng mà web dùng tính % lấp đầy. Chọn <b>Kho / bãi</b> đúng tên ở Khai báo & quy hoạch thì bấm biểu tượng ở từng dòng sẽ so được với sức chứa các gian / lô. Mã bãi kiểu CTH (C1, D2, G…) được đổi sang tên Danh mục khi nhập.
+        {chuaKhop.length > 0 && <div style={{ marginTop: 6, color: "var(--warn)" }}>Có {chuaKhop.length} kho / bãi trong các phương án chưa có ở Danh mục › Khai báo & quy hoạch: {chuaKhop.join(", ")}. Khai báo kho / bãi đó (giữ đúng tên) để so được với gian / lô.</div>}</>,
       goiY: { ten_bai: tenBai, hang: [...new Set([...dsHang.map((h) => h.loai).filter(Boolean), ...dsHang.map((h) => h.nhom).filter(Boolean)])] },
-      luu: (rows) => { const e = kiemTraPA(rows); if (e) { toast(e, "bad"); return false; } return goc.luu(rows); },
+      // Mã bãi của web CTH (C1, Kho G…) tự đổi sang tên Danh mục khi nhập / dán / lưu; tên chưa khớp thì giữ nguyên và báo ở đầu bảng
+      chuyenNhap: (o) => ({ ...o, ten_bai: chuanHoaTenBai(o.ten_bai, tenBai).ten }),
+      luu: (rows) => { const r2 = rows.map((r) => ({ ...r, ten_bai: chuanHoaTenBai(r.ten_bai, tenBai).ten })), e = kiemTraPA(r2); if (e) { toast(e, "bad"); return false; } return goc.luu(r2); },
       nutDong: (r, { mo, bam }) => { const n = soSanhPA(r, D.khoBai, suc).soGianLo; return (
         <button type="button" className={"btn sm" + (mo ? " pri" : "")} title="So với sức chứa khả dụng của kho / bãi" aria-label={`So sánh phương án ${r.ma_pa}`} onClick={bam}><Gauge size={13} />{n > 0 && <span style={{ marginLeft: 2 }}>{n}</span>}</button>); },
       moRong: (r) => {

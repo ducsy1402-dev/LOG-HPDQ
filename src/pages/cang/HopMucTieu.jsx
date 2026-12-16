@@ -7,6 +7,7 @@ import { khoaKy, dsKy, tenKy } from "@/lib/ky";
 import { cn } from "@/lib/utils";
 import SanLuongTab from "./SanLuongTab";
 import KhaiThacTau from "./KhaiThacTau";
+import XuatDuongBo from "./XuatDuongBo";
 import SanXuatKeHoach from "../kehoach/SanXuatKeHoach";
 
 // Hộp Đặt mục tiêu có BỐN mục (anh Sỹ 20/11/2026), theo thứ tự: Kế hoạch nhập Cảng · Kế hoạch xuất Cảng (mục tiêu cảng theo nhóm hàng, hai hướng của bảng cũ) · Kế hoạch sản xuất (bảng Tên hàng · Tổng, trước là tab của Kế hoạch tổng hợp › Kế hoạch dài hạn) · Kế hoạch vận tải (= bảng Mục tiêu vận tải, trước nằm ở Thiết bị cơ giới › Kế hoạch dài hạn).
@@ -72,7 +73,7 @@ export function HopThucTe({ thang0, onClose, onLuu }) {
   return (
     <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Sản lượng thực tế" description="Nhập sản lượng thực tế theo ngày, mỗi ngày một dòng (tấn): cảng nhập / xuất, hoặc vận tải (kế hoạch sản xuất). Tab Khai thác theo tàu: khối lượng (kg) từng tàu, làm số cho biểu đồ cơ cấu theo cảng. Cột có mục tiêu tháng hiện sẵn; mục chưa có kế hoạch tháng nhập ở Hộp phát sinh (vẫn tính vào tổng).">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <MucTab muc={muc} setMuc={setMuc} ds={[["cang", "Cảng nhập / xuất"], ["tau", "Khai thác theo tàu"], ["van_tai", "Vận tải"]]} />
+        <MucTab muc={muc} setMuc={setMuc} ds={[["cang", "Cảng nhập / xuất"], ["tau", "Khai thác theo tàu"], ["van_tai", "Vận tải"], ["duong_bo", "Xuất đường bộ"]]} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
         <NativeSelect className="h-7 w-48 text-xs" value={thang} onChange={(e) => setThang(e.target.value)} aria-label="Tháng"
           options={Array.from({ length: 13 }, (_, i) => congThang(thangCua(D.now), i - 6)).map((x) => [x, tenThang(x) + (x === thangCua(D.now) ? " (này)" : "")])} />
@@ -80,6 +81,7 @@ export function HopThucTe({ thang0, onClose, onLuu }) {
       </div>
       <div className={muc === "cang" ? "" : "hidden"}><SanLuongTab nhom="cang" thang={thang} kyLoai="thang" che="thucTe" onLuu={onLuu} /></div>
       {muc === "tau" && <KhaiThacTau thang={thang} />}
+      {muc === "duong_bo" && <XuatDuongBo thang={thang} />}
       <div className={muc === "van_tai" ? "" : "hidden"}><SanLuongTab nhom="van_tai" thang={thang} kyLoai="thang" che="thucTe" onLuu={onLuu} /></div>
     </Dialog>
   );

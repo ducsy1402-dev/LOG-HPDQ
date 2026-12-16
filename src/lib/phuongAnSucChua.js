@@ -44,3 +44,18 @@ export function kiemTraPA(rows) {
   }
   return null;
 }
+
+// ---------- Đợt 2 (16/12/2026): gộp tên kho / bãi của web CTH với Danh mục kho bãi ----------
+// Mã bãi trong web CTH (C1, D2, Kho G…) → tên khai báo ở Danh mục (Bãi C1 CTH, Kho G…). CHỈ đổi khi tên đích CÓ trong Danh mục; không có thì giữ nguyên chữ nhập và báo "chưa khớp".
+// KHÔNG tự ghép: A1, A2 (web này chỉ có "Bãi A CTH", chưa rõ A1 / A2 là gì), H1–H4, BTP B6, BTP B7 (web này chưa có) → để anh Sỹ khai báo ở Danh mục › Khai báo & quy hoạch.
+export const TEN_BAI_CTH = { a: "Bãi A CTH", b: "Bãi B CTH", c1: "Bãi C1 CTH", c2: "Bãi C2 CTH", d1: "Bãi D1 CTH", d2: "Bãi D2 CTH", e1: "Bãi E1 CTH", e2: "Bãi E2 CTH", f: "Kho F", g: "Kho G" };
+// ten: chữ người nhập; dsTenBai: các tên kho / bãi có trong Danh mục. Trả { ten, khop: true / false, doi: true nếu đã đổi sang tên Danh mục }
+export function chuanHoaTenBai(ten, dsTenBai) {
+  const goc = String(ten ?? "").trim(); if (!goc) return { ten: goc, khop: false, doi: false };
+  const k = khoaTenBai(goc), co = (dsTenBai || []).find((t) => khoaTenBai(t) === k);
+  if (co) return { ten: co, khop: true, doi: co !== goc };
+  const bo = k.replace(/^(bai|kho)/, ""), dich = TEN_BAI_CTH[bo] || TEN_BAI_CTH[k], tim = dich && (dsTenBai || []).find((t) => khoaTenBai(t) === khoaTenBai(dich));
+  return tim ? { ten: tim, khop: true, doi: true } : { ten: goc, khop: false, doi: false };
+}
+// Các tên kho / bãi trong các phương án chưa khớp Danh mục (mỗi tên một lần)
+export const tenBaiChuaKhop = (rows, dsTenBai) => [...new Set((rows || []).map((r) => String(r.ten_bai ?? "").trim()).filter((t) => t && !chuanHoaTenBai(t, dsTenBai).khop))];
