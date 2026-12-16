@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Pencil } from "lucide-react";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,15 +10,17 @@ import { soSanhPA, KHOA_PA } from "@/lib/phuongAnSucChua";
 import { so } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const PhuongAnSoanThao = lazy(() => import("../DanhMuc").then((m) => ({ default: m.PhuongAnSoanThao }))); // bảng thêm / sửa / import (nằm ở DanhMuc.jsx, tải khi bấm nút)
+
 // Tab Phương án sức chứa của Khai thác kho bãi (anh Sỹ 16/12/2026): bày như tab "Định mức phương án" của web CTH (Danh mục phương án sức chứa: Mã PA · Bãi · Hàng · Phương án / thiết bị · Gốc · Đã quy đổi · Trạng thái),
-// lọc theo bãi, ghi chú các phương án không cộng dồn. Dữ liệu là bảng Danh mục › Kho bãi › Phương án sức chứa (thêm / sửa / import ở đó, cần quyền sửa Danh mục kho bãi).
+// lọc theo bãi, ghi chú các phương án không cộng dồn. Thêm / sửa / import bằng nút "Thêm / sửa phương án" ngay tại tab này (cần quyền sửa Danh mục kho bãi); dữ liệu lưu ở bảng danh_muc_bang 'pa_suc_chua'.
 // Khác web CTH: KHÔNG có nút "Chọn PA cho bãi" (anh Sỹ chốt phương án chỉ để tham khảo, không đổi sức chứa khả dụng / % lấp đầy); thay vào đó cột "So với khai báo" đối chiếu với sức chứa khả dụng của các gian / lô cùng kho / bãi.
 const Chip = ({ children, warn }) => <span className={cn("inline-flex rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-medium", warn ? "border-warn/50 bg-warn/10 text-warn" : "border-ok/40 bg-ok/10 text-ok")}>{children}</span>;
 
 export default function PhuongAnSucChua() {
   const { D, quyen } = useApp();
   const hanghoa = useThietBi()?.D?.hanghoa;
-  const [bai, setBai] = useState("");
+  const [bai, setBai] = useState(""), [soan, setSoan] = useState(false);
   const rows = useMemo(() => (D.dmBang || []).filter((r) => r.bang === KHOA_PA).map((r) => ({ id: r.id, ...r.data })), [D.dmBang]);
   const dsBai = useMemo(() => [...new Set(rows.map((r) => r.ten_bai).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true })), [rows]);
   const ds = rows.filter((r) => !bai || r.ten_bai === bai);
@@ -32,7 +34,7 @@ export default function PhuongAnSucChua() {
           <label className="flex items-center gap-2 text-xs text-muted-foreground">Lọc theo bãi
             <NativeSelect className="h-8 w-44" value={bai} onChange={(e) => setBai(e.target.value)} placeholder="Tất cả bãi" options={dsBai} />
           </label>
-          <Button size="sm" variant="outline" asChild><a href="#/danh-muc/kho" title={quyen.suaDmKho ? "Thêm / sửa / import phương án ở Danh mục › Kho bãi › Phương án sức chứa" : "Chỉ người có quyền sửa Danh mục kho bãi mới thêm / sửa được"}><Pencil />Thêm / sửa phương án</a></Button>
+          <Button size="sm" variant={soan ? "secondary" : "outline"} aria-pressed={soan} onClick={() => setSoan(!soan)} title={quyen.suaDmKho ? "Mở bảng thêm / sửa / import phương án" : "Bạn chỉ xem được; cần quyền sửa Danh mục kho bãi để thêm / sửa"}><Pencil />{soan ? "Đóng bảng sửa" : "Thêm / sửa phương án"}</Button>
         </div>
         <div className="mt-3 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs">Các phương án khác nhau của cùng một bãi <b>không cộng dồn</b> (mỗi phương án là một cách xếp). Số liệu chỉ để tham khảo, không đổi sức chứa khả dụng và % lấp đầy của kho bãi.</div>
         {ds.length ? (
@@ -53,8 +55,9 @@ export default function PhuongAnSucChua() {
               })}</tbody>
             </table>
           </div>
-        ) : <div className="py-10 text-center text-sm text-muted-foreground">Chưa có phương án sức chứa nào. Thêm hoặc import ở Danh mục › Kho bãi › Phương án sức chứa.</div>}
+        ) : <div className="py-10 text-center text-sm text-muted-foreground">Chưa có phương án sức chứa nào. Bấm "Thêm / sửa phương án" để nhập.</div>}
       </CardContent></Card>
+      {soan && <Suspense fallback={<div className="py-4 text-sm text-muted-foreground">Đang tải…</div>}><PhuongAnSoanThao /></Suspense>}
     </div>
   );
 }

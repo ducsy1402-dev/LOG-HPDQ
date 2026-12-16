@@ -52,7 +52,10 @@ function TabNho({ khoa, ds }) {
 }
 
 // tab, onTab: tab chính nằm trong đường dẫn #/danh-muc/<tab> (khung điều hướng truyền vào); tab nhỏ vẫn nhớ trong trình duyệt
-export default function DanhMuc({ tab: tabUrl, onTab }) {
+// Bảng soạn thảo Phương án sức chứa (thêm / sửa tại dòng / import / xóa) dùng ở Khai thác kho bãi › Phương án sức chứa (anh Sỹ 16/12/2026: bỏ tab này khỏi Danh mục kho bãi)
+export function PhuongAnSoanThao() { return <DanhMuc soloPA />; }
+
+export default function DanhMuc({ tab: tabUrl, onTab, soloPA = false }) {
   const { D, quyen, api, run, toast } = useApp();
   const tb = useThietBi();
   const tbD = tb?.D;
@@ -281,7 +284,6 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
       ["khai-bao", "Khai báo & quy hoạch", MapPinned, canSql08 || <BangSua key="kbqh" nguon={nguonKhaiBao()} icon={MapPinned} />],
       ["thanh-pham", TEN_KHO_KIEN, Boxes, <BangSua nguon={nguonKho("thanh_pham")} icon={Boxes} />],
       ["nguyen-lieu", TEN_KHO_ROI, Warehouse, <BangSua nguon={nguonKho("nguyen_lieu")} icon={Warehouse} />],
-      ["pa-suc-chua", "Phương án sức chứa", Gauge, canSql08 || <BangSua key="pasc" nguon={nguonPA()} icon={Gauge} />],
     ]} />],
     ["ben", "Danh mục cầu bến", Anchor, canCang || <TabNho key="cb" khoa="ben" ds={[
       ["ds", "Danh sách bến", Anchor, <BangSua nguon={nguonBen("Cầu bến", cotBen, "Mã bến theo file danh mục: TL (bến tàu lai), B01…B11, HH2, HH3, 6CTH, 7CTH; cột Tên khác giữ mã cũ (1A, 1…11) để dán / nhập kiểu cũ vẫn nhận. Mớn ghi ≤ là giới hạn cứng khi kiểm tra tàu – bến.")} icon={Anchor} />],
@@ -289,6 +291,7 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
         "Các bến cùng tuyến nối tiếp nhau trên một đoạn cầu cảng thẳng (tàu cập được hai bến liền nhau). Đầu góc vuông ghi dau (phía mét nhỏ) hoặc cuoi. Dùng cho lịch cầu bến theo mét và sơ đồ cầu bến.")} icon={Route} />]] : []),
     ]} />],
   ];
+  if (soloPA) return canSql08 || <BangSua nguon={nguonPA()} icon={Gauge} />;
   return (
     <>
       <PageHead title="Danh mục dùng chung" desc="Nhập một lần, dùng cho cả web. Bốn nhóm: thiết bị cơ giới, hàng hóa, kho bãi, cầu bến; mỗi nhóm chia các tab nhỏ." />
