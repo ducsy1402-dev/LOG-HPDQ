@@ -406,6 +406,21 @@ export function canhBaoKho(th, { voyages = [], giaoDich = [], nguong = NGUONG_KH
   return out;
 }
 
+// Cảnh báo theo KẾ HOẠCH kho (anh Sỹ 16/12/2026, lấy ý từ "Điều độ kho bãi" của web CTH): kế hoạch nhập / xuất của 30 ngày tới (bảng kho_ke_hoach, chia đều theo ngày của kỳ)
+// làm tồn dự kiến của gian / lô VƯỢT sức chứa, hoặc kế hoạch xuất vượt tồn dự kiến (tồn hiện tại + nhập − xuất < 0). Gian / lô đang vượt sức chứa sẵn thì không báo lại.
+export function canhBaoKeHoachKho(th, keHoach, { now = Date.now(), soNgay = 30 } = {}) {
+  if (!th || !keHoach?.length) return [];
+  const d0 = new Date(now), homNay = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+  const ds = th.dong.filter((d) => !d.saiBai), kh = keHoachKhuTheoKy(keHoach, ds, homNay, homNay + soNgay * DAY).khu, out = [];
+  for (const d of ds) {
+    const k = kh.get(d.key); if (!k) continue;
+    const du = d.ton + k.nhap - k.xuat, ten = `${d.ten_bai} › ${d.ten}`;
+    if (du < -1e-6) out.push({ muc: "bad", ma: "kh_xuat_vuot", bai: d.ten_bai, nd: `Kế hoạch ${soNgay} ngày tới: xuất vượt tồn dự kiến ở ${ten} (thiếu ${so(-du)} t)` });
+    else if (d.sucChua > 0 && du > d.sucChua * 1.0001 && !(d.lapDay > 1.0001)) out.push({ muc: "warn", ma: "kh_vuot", bai: d.ten_bai, nd: `Kế hoạch nhập ${soNgay} ngày tới làm ${ten} vượt sức chứa (dự kiến ${so(du, 0)} t / ${so(d.sucChua, 0)} t)` });
+  }
+  return out;
+}
+
 // ---------- Kế hoạch so với thực tế theo bãi nhỏ (Tổng quan › Quản lý kho bãi) ----------
 // Kế hoạch lấy từ bảng kho_ke_hoach (tab Kế hoạch Xuất/Nhập tồn của trang Kho): mỗi dòng là khối lượng nhập hoặc xuất của một bãi nhỏ trong một tháng.
 // Kỳ ngắn hơn tháng (ngày) lấy kế hoạch tháng chia theo số ngày của tháng; kỳ dài hơn (quý) cộng các tháng.

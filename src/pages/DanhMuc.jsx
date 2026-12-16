@@ -15,7 +15,8 @@ import { DanhSachNhanSu } from "@/thietbi/tabs/Staffing";
 import { DEFAULT_NHA_THAU } from "@/thietbi/lib/plan";
 import DM_BANG from "@/data/dmBang.json";
 import CotThem from "@/components/CotThem";
-import { tuTinhSucChua, khoaTenBai, kiemTraTenBai, loaiQuyHoach, TEN_KHO_KIEN, TEN_KHO_ROI } from "@/lib/kho";
+import { tuTinhSucChua, khoaTenBai, kiemTraTenBai, loaiQuyHoach, sucChua, TEN_KHO_KIEN, TEN_KHO_ROI } from "@/lib/kho";
+import { KHOA_PA, PA_BANG, soSanhPA, kiemTraPA } from "@/lib/phuongAnSucChua";
 import QuyHoachBai from "@/pages/kho/QuyHoachBai";
 
 // Danh mục dùng chung cho cả web. Mỗi danh sách cùng giao diện Danh mục xe: Thêm, Import, Xuất Excel; Sửa / Xóa ở từng dòng (sửa trong hộp riêng).
@@ -71,9 +72,9 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
 
   // Bảng danh mục phụ (bảng danh_muc_bang, SQL 08): cột theo dòng tiêu đề của sheet trong file Danh_muc_tong_hop.xlsx
   const bangPhu = (key) => {
-    const c = DM_BANG[key], k0 = c.cot[0][0], k1 = key === "cau_dm" ? c.cot[1]?.[0] : null;
+    const c = DM_BANG[key] || PA_BANG[key], k0 = c.cot[0][0], k1 = key === "cau_dm" ? c.cot[1]?.[0] : null;
     return {
-      ten: c.ten, khoa: "id", batBuoc: k0, coSua: key === "bai_lon" ? quyen.suaDmKho : quyen.quanTri || quyen.suaDmThietBi, ai: "quản trị", bang: "dm_" + key,
+      ten: c.ten, khoa: "id", batBuoc: k0, coSua: key === "bai_lon" || key === KHOA_PA ? quyen.suaDmKho : quyen.quanTri || quyen.suaDmThietBi, ai: "quản trị", bang: "dm_" + key,
       rows: (D.dmBang || []).filter((r) => r.bang === key).map((r) => ({ id: r.id, ...r.data })),
       cot: c.cot.map(([k, t, l]) => [k, t, l, l === "so" ? 100 : Math.min(220, Math.max(110, t.length * 7))]),
       mo: c.cot.length && !(D.dmBang || []).some((r) => r.bang === key) ? "Chưa có dữ liệu (sheet trong file mới có tiêu đề). Bấm Thêm hoặc Import để nhập." : null,
@@ -164,6 +165,35 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
     };
   };
 
+  // Phương án sức chứa (anh Sỹ 16/12/2026, gộp từ "Định mức phương án" của web CTH): mỗi dòng một phương án xếp hàng của một kho / bãi; CHỈ THAM KHẢO, không đổi sức chứa khả dụng
+  // của gian / lô. Bấm biểu tượng ở từng dòng để so với sức chứa khả dụng các gian / lô của cùng kho / bãi trong Khai báo & quy hoạch.
+  const nguonPA = () => {
+    const goc = bangPhu(KHOA_PA), tenBai = [...new Set((D.khoBai || []).map((r) => r.ten_bai).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+    const suc = (r) => sucChua(r, dsHang);
+    return {
+      ...goc, gonNut: true, chuaPhanBo: ["ten_bai", "hang"],
+      mo: null,
+      moDau: <>Các phương án xếp hàng của kho / bãi (hàng, cách xếp, thiết bị, sức chứa). Các phương án của <b>cùng một bãi không cộng dồn</b> (mỗi phương án là một cách xếp khác nhau). Bảng này chỉ để <b>tham khảo</b>: không đổi sức chứa khả dụng mà web dùng tính % lấp đầy. Chọn <b>Kho / bãi</b> đúng tên ở Khai báo & quy hoạch thì bấm biểu tượng ở từng dòng sẽ so được với sức chứa các gian / lô.</>,
+      goiY: { ten_bai: tenBai, hang: [...new Set([...dsHang.map((h) => h.loai).filter(Boolean), ...dsHang.map((h) => h.nhom).filter(Boolean)])] },
+      luu: (rows) => { const e = kiemTraPA(rows); if (e) { toast(e, "bad"); return false; } return goc.luu(rows); },
+      nutDong: (r, { mo, bam }) => { const n = soSanhPA(r, D.khoBai, suc).soGianLo; return (
+        <button type="button" className={"btn sm" + (mo ? " pri" : "")} title="So với sức chứa khả dụng của kho / bãi" aria-label={`So sánh phương án ${r.ma_pa}`} onClick={bam}><Gauge size={13} />{n > 0 && <span style={{ marginLeft: 2 }}>{n}</span>}</button>); },
+      moRong: (r) => {
+        const kq = soSanhPA(r, D.khoBai, suc);
+        if (!kq.soGianLo) return <div className="muted" style={{ fontSize: 12 }}>Chưa khớp kho / bãi nào trong Khai báo & quy hoạch với "{r.ten_bai || "(chưa chọn)"}": chọn đúng tên kho / bãi từ gợi ý ở cột Kho / bãi.</div>;
+        return (
+          <div style={{ display: "grid", gap: 6, fontSize: 12, position: "sticky", left: 8, maxWidth: "min(820px, calc(100vw - 340px))" }}>
+            <div><b>{kq.dong[0].ten_bai}</b>: {kq.soGianLo} gian / lô · tổng sức chứa khả dụng <b>{kq.tongKhaDung != null ? `${so(kq.tongKhaDung, 0)} t` : "chưa có"}</b>
+              {kq.sucChuaPA != null && <> · phương án <b>{so(kq.sucChuaPA, 0)} t</b>{kq.chenh != null && <> · chênh <b style={{ color: kq.chenh < 0 ? "var(--bad)" : "var(--ok)" }}>{kq.chenh > 0 ? "+" : ""}{so(kq.chenh, 0)} t</b></>}</>}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(120px,1fr) minmax(160px,2fr) minmax(140px,1fr)", gap: "2px 14px" }}>
+              <b>Gian / lô</b><b>Hàng đang chứa</b><b style={{ textAlign: "right" }}>Sức chứa khả dụng (t)</b>
+              {kq.dong.map((d) => <Fragment key={d.id ?? d.ten_khu}><span>{d.ten_khu || "—"}</span><span>{d.hang || "—"}</span><span style={{ textAlign: "right" }}>{suc(d).tan != null ? so(suc(d).tan, 0) : "chưa có"}</span></Fragment>)}
+            </div>
+          </div>);
+      },
+    };
+  };
+
   // Kho hàng kiện (thành phẩm) / Kho hàng rời: các gian / lô ĐÃ quy hoạch (tab Khai báo & quy hoạch) và thông tin của từng gian / lô:
   // hàng đang chứa, sức chứa danh nghĩa, hệ số lưu chứa, sức chứa khả dụng, số lớp xếp (hàng kiện) / chiều cao đống (hàng rời)…
   const nguonKho = (loai) => {
@@ -248,6 +278,7 @@ export default function DanhMuc({ tab: tabUrl, onTab }) {
       ["khai-bao", "Khai báo & quy hoạch", MapPinned, canSql08 || <BangSua key="kbqh" nguon={nguonKhaiBao()} icon={MapPinned} />],
       ["thanh-pham", TEN_KHO_KIEN, Boxes, <BangSua nguon={nguonKho("thanh_pham")} icon={Boxes} />],
       ["nguyen-lieu", TEN_KHO_ROI, Warehouse, <BangSua nguon={nguonKho("nguyen_lieu")} icon={Warehouse} />],
+      ["pa-suc-chua", "Phương án sức chứa", Gauge, canSql08 || <BangSua key="pasc" nguon={nguonPA()} icon={Gauge} />],
     ]} />],
     ["ben", "Danh mục cầu bến", Anchor, canCang || <TabNho key="cb" khoa="ben" ds={[
       ["ds", "Danh sách bến", Anchor, <BangSua nguon={nguonBen("Cầu bến", cotBen, "Mã bến theo file danh mục: TL (bến tàu lai), B01…B11, HH2, HH3, 6CTH, 7CTH; cột Tên khác giữ mã cũ (1A, 1…11) để dán / nhập kiểu cũ vẫn nhận. Mớn ghi ≤ là giới hạn cứng khi kiểm tra tàu – bến.")} icon={Anchor} />],
