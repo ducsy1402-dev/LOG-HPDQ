@@ -19,7 +19,7 @@ export const TRANG = [
   { id: "cang/linetime", ten: "Linetime tàu cập bến", icon: Ship, ph: "cang", cang: true, xem: "linetime" },
   { id: "cang/muc-tieu", ten: "Kế hoạch tổng hợp", icon: Target, ph: "cang", cang: true, xem: "ke_hoach_th" },
   { id: "kho", ten: "Khai thác kho bãi", icon: Warehouse, ph: "kho", kho: true, xem: "kho",
-    tabs: [["overview", "Overview"], ["so-do-cth", "Sơ đồ CTH"], ["hang-kien", TEN_KHO_KIEN], ["hang-roi", TEN_KHO_ROI]] },
+    tabs: [["overview", "Overview"], ["so-do-cth", "Sơ đồ CTH"], ["hang-kien", TEN_KHO_KIEN], ["xuat-hrc", "HRC"], ["hang-roi", TEN_KHO_ROI], ["phuong-an", "Phương án sức chứa"]] },
   { id: "danh-muc", ten: "Danh mục", icon: Database, ph: "he-thong", xem: "danh_muc",
     tabs: [["thiet-bi", "Thiết bị cơ giới"], ["hang", "Hàng hóa"], ["kho", "Kho bãi"], ["ben", "Cầu bến"]] },
   { id: "phan-quyen", ten: "Phân quyền", icon: ShieldCheck, ph: "he-thong", quanTri: true },

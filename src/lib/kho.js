@@ -492,7 +492,9 @@ export const TAB_KHO = [
   { id: "overview", ten: "Overview" },
   { id: "so-do-cth", ten: "Sơ đồ CTH" }, // ảnh mặt bằng Cảng tổng hợp + ghim lấp đầy từng bãi (không có loai: xem mọi kho / bãi)
   { id: "hang-kien", ten: TEN_KHO_KIEN, loai: "thanh_pham" },
+  { id: "xuat-hrc", ten: "HRC" }, // (id khác "hrc" vì kho/hrc là đường dẫn cũ của Kho HRC, vẫn mở Kho hàng kiện) dựng lại web HRC của đồng nghiệp (Tổng quan, Cảng & tàu, Lịch sử tàu, Xuất đường bộ), số liệu của chính web này; nằm cạnh Kho hàng kiện
   { id: "hang-roi", ten: TEN_KHO_ROI, loai: "nguyen_lieu" },
+  { id: "phuong-an", ten: "Phương án sức chứa" }, // danh mục phương án sức chứa kho / bãi (như tab Định mức phương án của web CTH)
 ];
 // Đường dẫn cũ (kho/hrc, kho/thanh-cuon, kho/nguyen-lieu) vẫn mở đúng tab mới
 export const TAB_KHO_CU = { hrc: "hang-kien", "thanh-cuon": "hang-kien", "nguyen-lieu": "hang-roi" };

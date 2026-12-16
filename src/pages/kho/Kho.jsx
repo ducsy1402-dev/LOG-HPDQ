@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Map as MapIc } from "lucide-react";
+import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Map as MapIc, Flame, LayoutGrid } from "lucide-react";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import { KIEU_TONE, KIEU_NGAN, Chi, Thanh, NgayDay, ThongQua, LuuBai, T_NGAY_DAY, T_LUU_BAI, T_THONG_QUA, T_NHAP_XUAT } from "./khoUi";
 import SoDoKhoBai from "./SoDoKhoBai";
 import SoDoCTH from "./SoDoCTH";
+import HRC from "./HRC";
+import PhuongAnSucChua from "./PhuongAnSucChua";
 import BieuDoTonKien, { BieuDoTonRoi } from "./BieuDoTonKien";
 import { useKho } from "./useKho";
 import GiaoDichForm, { SuaKiemKe } from "./GiaoDichForm";
@@ -138,7 +140,7 @@ function KhoTab({ tab, kho }) {
   );
 }
 
-const IC_TAB = { overview: Network, "so-do-cth": MapIc, "hang-kien": Boxes, "hang-roi": Warehouse };
+const IC_TAB = { overview: Network, "so-do-cth": MapIc, "xuat-hrc": Flame, "phuong-an": LayoutGrid, "hang-kien": Boxes, "hang-roi": Warehouse };
 // Đường dẫn cũ (kho/hrc, kho/thanh-cuon, kho/nguyen-lieu) vẫn mở đúng tab mới
 const tabTheoRoute = (r) => TAB_KHO.find((t) => `kho/${t.id}` === r)?.id || TAB_KHO_CU[String(r).replace(/^kho\//, "")] || "overview";
 
@@ -173,6 +175,9 @@ export default function Kho({ route = "kho", onTab }) {
         <TabsContent value="so-do-cth">
           {tabId === "so-do-cth" && <div className="mt-3"><SoDoCTH kho={kho} onMo={setMoBai} /></div>}
         </TabsContent>
+
+        <TabsContent value="xuat-hrc">{tabId === "xuat-hrc" && <HRC kho={kho} />}</TabsContent>
+        <TabsContent value="phuong-an">{tabId === "phuong-an" && <PhuongAnSucChua />}</TabsContent>
 
         {TAB_KHO.filter((t) => t.loai).map((t) => (
           <TabsContent key={t.id} value={t.id}>{tabId === t.id && <KhoTab tab={t} kho={khoTab} />}</TabsContent>
