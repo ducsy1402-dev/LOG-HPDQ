@@ -490,6 +490,7 @@ export const TEN_KHO_KIEN = "Kho hàng kiện (thành phẩm)";
 export const TEN_KHO_ROI = "Kho hàng rời";
 export const TAB_KHO = [
   { id: "overview", ten: "Overview" },
+  { id: "so-do-cth", ten: "Sơ đồ CTH" }, // ảnh mặt bằng Cảng tổng hợp + ghim lấp đầy từng bãi (không có loai: xem mọi kho / bãi)
   { id: "hang-kien", ten: TEN_KHO_KIEN, loai: "thanh_pham" },
   { id: "hang-roi", ten: TEN_KHO_ROI, loai: "nguyen_lieu" },
 ];

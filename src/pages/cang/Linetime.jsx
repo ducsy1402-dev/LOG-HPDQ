@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Trash2, ClipboardPaste, CalendarRange, CalendarClock, CalendarCheck, Rows3, Rows4, List, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Anchor, Clock3, Ruler, Link2 } from "lucide-react";
+import { Plus, Trash2, ClipboardPaste, CalendarRange, CalendarClock, CalendarCheck, Rows3, Rows4, List, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Anchor, Clock3, Ruler, Link2, Map as MapIc } from "lucide-react";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import DanNhanh from "./DanNhanh";
 import ResetLine from "./ResetLine";
 import SapDen from "./SapDen";
 import KeHoachNgay from "./KeHoachNgay";
+import SoDoCang from "./SoDoCang";
 
 const homNay = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 // "vua" = các ngày vừa khít bề rộng khung (cột tự co theo số ngày, không phải cuộn ngang); các mức sau là độ rộng cố định mỗi ngày (px)
@@ -83,6 +84,7 @@ export default function Linetime() {
         <TabsList>
           <TabsTrigger value="gantt"><CalendarRange />Lịch cầu bến</TabsTrigger>
           <TabsTrigger value="ben"><Rows3 />Tàu theo bến</TabsTrigger>
+          <TabsTrigger value="so-do" title="Ảnh tổng đồ cầu bến, ghim các tàu đang ở bến"><MapIc />Sơ đồ cảng</TabsTrigger>
           <TabsTrigger value="kh"><CalendarCheck />KH ngày tới</TabsTrigger>
           <TabsTrigger value="sap" title="Tàu sắp đến trong 7 ngày tới"><CalendarClock />Tàu sắp đến</TabsTrigger>
           <TabsTrigger value="ds" title="Danh sách chuyến"><List />Danh sách</TabsTrigger>
@@ -123,6 +125,8 @@ export default function Linetime() {
         </TabsContent>
 
         <TabsContent value="ben"><Card><CardContent className="pt-4"><BangTauBen /></CardContent></Card></TabsContent>
+
+        <TabsContent value="so-do">{tab === "so-do" && <SoDoCang voyages={loc} />}</TabsContent>
 
         <TabsContent value="kh"><KeHoachNgay voyages={loc} /></TabsContent>
 
