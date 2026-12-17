@@ -7,10 +7,11 @@ import { khoaKy, dsKy, tenKy } from "@/lib/ky";
 import { cn } from "@/lib/utils";
 import SanLuongTab from "./SanLuongTab";
 import KhaiThacTau from "./KhaiThacTau";
-import XuatDuongBo from "./XuatDuongBo";
+import DuongBoThucTe from "./DuongBoThucTe";
+import KeHoachDuongBo from "./KeHoachDuongBo";
 import SanXuatKeHoach from "../kehoach/SanXuatKeHoach";
 
-// Hộp Đặt mục tiêu có BỐN mục (anh Sỹ 20/11/2026), theo thứ tự: Kế hoạch nhập Cảng · Kế hoạch xuất Cảng (mục tiêu cảng theo nhóm hàng, hai hướng của bảng cũ) · Kế hoạch sản xuất (bảng Tên hàng · Tổng, trước là tab của Kế hoạch tổng hợp › Kế hoạch dài hạn) · Kế hoạch vận tải (= bảng Mục tiêu vận tải, trước nằm ở Thiết bị cơ giới › Kế hoạch dài hạn).
+// Hộp Đặt mục tiêu có BỐN mục (anh Sỹ 20/11/2026), theo thứ tự: Kế hoạch nhập hàng · Kế hoạch xuất hàng (đổi tên từ "… Cảng" 17/12/2026; mục tiêu cảng theo nhóm hàng + phần Đường bộ nhập / xuất bằng xe: KeHoachDuongBo, hai hướng của bảng cũ) · Kế hoạch sản xuất (bảng Tên hàng · Tổng, trước là tab của Kế hoạch tổng hợp › Kế hoạch dài hạn) · Kế hoạch vận tải (= bảng Mục tiêu vận tải, trước nằm ở Thiết bị cơ giới › Kế hoạch dài hạn).
 // Sản lượng thực tế có hai mục: Cảng nhập / xuất và Vận tải (bảng thực tế vận tải cũng chuyển từ Thiết bị cơ giới sang).
 // Hai hộp của trang Mục tiêu sản lượng › Khai thác cảng, dùng lại các bảng cũ (SanLuongTab) nhưng mỗi hộp chỉ một bảng:
 //   Đặt mục tiêu: mục tiêu sản lượng nhập / xuất theo nhóm hàng, theo THÁNG / QUÝ / NĂM (quản lý trở lên sửa; quý / năm nhập riêng, SQL 10);
@@ -35,9 +36,9 @@ export function HopDatMucTieu({ thang0, onClose, onLuu }) {
   const phanBo = (huongVT) => { setLocDau(huongVT); setLanVT((n) => n + 1); setMuc("van_tai"); }; // sau khi phân bổ vận tải: chuyển sang mục Kế hoạch vận tải (tab Phục vụ cảng / Phục vụ sản xuất)
   const [muc, setMuc] = useState("nhap"); // nhap | xuat | van_tai | san_xuat; các bảng mục tiêu luôn được dựng sẵn, chỉ ẩn / hiện, để chuyển mục không mất số đang gõ
   return (
-    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Kế hoạch dài hạn" description="Kế hoạch nhập Cảng, kế hoạch xuất Cảng (theo nhóm hàng), kế hoạch sản xuất và kế hoạch vận tải (loại xe, Hòa Phát / Thuê ngoài) của tháng, quý hoặc năm. Chỉ Quản lý / Quản trị đặt mục tiêu.">
+    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Kế hoạch dài hạn" description="Kế hoạch nhập hàng, kế hoạch xuất hàng (theo nhóm hàng; mỗi mục có phần Đường bộ), kế hoạch sản xuất và kế hoạch vận tải (loại xe, Hòa Phát / Thuê ngoài) của tháng, quý hoặc năm. Chỉ Quản lý / Quản trị đặt mục tiêu.">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <MucTab muc={muc} setMuc={setMuc} ds={[["nhap", "Kế hoạch nhập Cảng"], ["xuat", "Kế hoạch xuất Cảng"], ["san_xuat", "Kế hoạch sản xuất"], ["van_tai", "Kế hoạch vận tải"]]} />
+        <MucTab muc={muc} setMuc={setMuc} ds={[["nhap", "Kế hoạch nhập hàng"], ["xuat", "Kế hoạch xuất hàng"], ["san_xuat", "Kế hoạch sản xuất"], ["van_tai", "Kế hoạch vận tải"]]} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
         <div className="inline-flex overflow-hidden rounded-md border" role="tablist" aria-label="Kỳ mục tiêu">
           {KY.map(([k, ten]) => (
@@ -49,6 +50,7 @@ export function HopDatMucTieu({ thang0, onClose, onLuu }) {
         </div>
       </div>
       <div className={muc === "van_tai" || muc === "san_xuat" ? "hidden" : ""}><SanLuongTab nhom="cang" thang={ky} kyLoai={kyLoai} che="mucTieu" onLuu={onLuu} huongHien={muc === "xuat" ? "xuat" : "nhap"} onPhanBo={phanBo} /></div>
+      {(muc === "nhap" || muc === "xuat") && <KeHoachDuongBo huong={muc} kyLoai={kyLoai} ky={ky} />}
       <div className={muc === "van_tai" ? "" : "hidden"}><SanLuongTab key={`vt-${lanVT}`} nhom="van_tai" thang={ky} kyLoai={kyLoai} che="mucTieu" onLuu={onLuu} locDau={locDau} /></div>
       {muc === "san_xuat" && <SanXuatKeHoach kyLoai={kyLoai} ky={ky} onPhanBo={phanBo} />}
     </Dialog>
@@ -71,9 +73,9 @@ export function HopThucTe({ thang0, onClose, onLuu }) {
   const [thang, setThang] = useState(thang0 || thangCua(D.now));
   const [muc, setMuc] = useState("cang");
   return (
-    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Sản lượng thực tế" description="Nhập sản lượng thực tế theo ngày, mỗi ngày một dòng (tấn): cảng nhập / xuất, hoặc vận tải (kế hoạch sản xuất). Tab Khai thác theo tàu: khối lượng (kg) từng tàu, làm số cho biểu đồ cơ cấu theo cảng. Cột có mục tiêu tháng hiện sẵn; mục chưa có kế hoạch tháng nhập ở Hộp phát sinh (vẫn tính vào tổng).">
+    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Sản lượng thực tế" description="Nhập sản lượng thực tế theo ngày, mỗi ngày một dòng (tấn): cảng nhập / xuất, hoặc vận tải (kế hoạch sản xuất). Tab Khai thác theo tàu: khối lượng (kg) từng tàu, làm số cho biểu đồ cơ cấu theo cảng. Tab Đường bộ nhập/xuất: sản lượng nhập / xuất bằng xe theo ngày (kế hoạch đặt ở Kế hoạch dài hạn). Cột có mục tiêu tháng hiện sẵn; mục chưa có kế hoạch tháng nhập ở Hộp phát sinh (vẫn tính vào tổng).">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <MucTab muc={muc} setMuc={setMuc} ds={[["cang", "Cảng nhập / xuất"], ["tau", "Khai thác theo tàu"], ["van_tai", "Vận tải"], ["duong_bo", "Xuất đường bộ"]]} />
+        <MucTab muc={muc} setMuc={setMuc} ds={[["cang", "Cảng nhập / xuất"], ["tau", "Khai thác theo tàu"], ["van_tai", "Vận tải"], ["duong_bo", "Đường bộ nhập/xuất"]]} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
         <NativeSelect className="h-7 w-48 text-xs" value={thang} onChange={(e) => setThang(e.target.value)} aria-label="Tháng"
           options={Array.from({ length: 13 }, (_, i) => congThang(thangCua(D.now), i - 6)).map((x) => [x, tenThang(x) + (x === thangCua(D.now) ? " (này)" : "")])} />
@@ -81,7 +83,7 @@ export function HopThucTe({ thang0, onClose, onLuu }) {
       </div>
       <div className={muc === "cang" ? "" : "hidden"}><SanLuongTab nhom="cang" thang={thang} kyLoai="thang" che="thucTe" onLuu={onLuu} /></div>
       {muc === "tau" && <KhaiThacTau thang={thang} />}
-      {muc === "duong_bo" && <XuatDuongBo thang={thang} />}
+      {muc === "duong_bo" && <DuongBoThucTe thang={thang} />}
       <div className={muc === "van_tai" ? "" : "hidden"}><SanLuongTab nhom="van_tai" thang={thang} kyLoai="thang" che="thucTe" onLuu={onLuu} /></div>
     </Dialog>
   );

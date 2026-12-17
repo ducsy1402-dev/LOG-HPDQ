@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tongHopDuongBo, docDongDuongBo } from "./xuatDuongBo";
+import { tongHopDuongBo, docDongDuongBo, huongCua, tongTheoNhomDB, bangDuongBo } from "./xuatDuongBo";
 
 const ngays = Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
 
@@ -22,5 +22,19 @@ describe("xuất đường bộ", () => {
     const r = docDongDuongBo([["Ngày", "Tấn"], ["01/12/2026", "120,5"], ["02/12/2026", "x"], ["03/01/2027", "5"], ["lẻ"]], docNgay, docTan, "2026-12");
     expect(r.ok).toEqual([{ ngay: "2026-12-01", tan: 120.5 }]);
     expect(r.loi).toHaveLength(3);
+  });
+});
+
+describe("đường bộ nhập / xuất", () => {
+  it("dòng cũ chưa có hướng là xuất", () => { expect(huongCua({ tan: 1 })).toBe("xuat"); expect(huongCua({ huong: "nhap" })).toBe("nhap"); });
+  it("cộng theo nhóm hàng, không phân biệt hoa thường / dấu, tách theo hướng", () => {
+    const rows = [{ nhom_hang: "HRC", tan: 10, huong: "xuat" }, { nhom_hang: "hrc", tan: 5 }, { nhom_hang: "HRC", tan: 7, huong: "nhap" }, { nhom_hang: "Phôi", tan: 3, huong: "xuat" }];
+    const x = tongTheoNhomDB(rows, "xuat"), n = tongTheoNhomDB(rows, "nhap");
+    expect(x.get("hrc").tan).toBe(15); expect(x.get("phoi").tan).toBe(3); expect(n.get("hrc").tan).toBe(7); expect(n.size).toBe(1);
+  });
+  it("bảng kế hoạch / thực hiện: nhóm chỉ có thực tế thì kh = null, có kế hoạch thì tính % đạt", () => {
+    const b = bangDuongBo({ kh: [{ nhom_hang: "HRC", tan: 100, huong: "xuat" }, { nhom_hang: "Than", tan: 50, huong: "nhap" }], ngay: [{ nhom_hang: "HRC", tan: 40, huong: "xuat" }, { nhom_hang: "Phôi", tan: 8, huong: "xuat" }] }, "xuat");
+    expect(b.map((r) => r.nhom)).toEqual(["HRC", "Phôi"]);
+    expect(b[0]).toMatchObject({ kh: 100, tt: 40, dat: 0.4 }); expect(b[1]).toMatchObject({ kh: null, tt: 8, dat: null });
   });
 });

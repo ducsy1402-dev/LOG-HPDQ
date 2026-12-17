@@ -223,20 +223,26 @@ export function makeSupabaseApi() {
       await song([...chunk(them, 300).map((c) => async () => ok(await sb.from("khai_thac_tau").insert(c.map((r) => ({ ...r, updated_at: now() }))))),
         ...sua.map(({ id, ...r }) => async () => ok(await sb.from("khai_thac_tau").update({ ...r, updated_at: now() }).eq("id", id)))]);
     },
-    // Xuất đường bộ (SQL 36): { ngay: [{ ngay, nhom_hang, tan, ghi_chu }] của tháng, kh: [{ thang, nhom_hang, tan }] }; null = chưa chạy SQL 36
-    async docXuatDuongBo(thang) {
-      const [a, b] = await Promise.all([
-        sb.from("xuat_duong_bo").select("*").gte("ngay", thang + "-01").lt("ngay", congThang(thang, 1) + "-01").order("ngay").range(0, 999),
-        sb.from("ke_hoach_duong_bo").select("*").eq("thang", thang).range(0, 999),
-      ]);
-      return a.error || b.error ? null : { ngay: a.data, kh: b.data };
+    // Đường bộ nhập / xuất (SQL 36 + 37) của các tháng `thangs` (yyyy-mm, liền nhau hoặc không):
+    //   { ngay: [{ ngay, nhom_hang, huong, tan, ghi_chu }] (sản lượng theo ngày), kh: [{ thang, nhom_hang, huong, tan }] (kế hoạch tháng), coHuong }; null = chưa chạy SQL 36;
+    //   coHuong = false: chưa chạy SQL 37 (bảng chưa có cột huong, mọi dòng coi là xuất, chưa ghi được đường bộ nhập)
+    async docDuongBo(thangs) {
+      const ds = [...thangs].sort(), tu = ds[0] + "-01", den = congThang(ds[ds.length - 1], 1) + "-01";
+      try {
+        const [a, b, h] = await Promise.all([
+          fetchAll(() => sb.from("xuat_duong_bo").select("*").gte("ngay", tu).lt("ngay", den).order("ngay").order("id")),
+          fetchAll(() => sb.from("ke_hoach_duong_bo").select("*").in("thang", ds).order("id")),
+          sb.from("xuat_duong_bo").select("huong").limit(1),
+        ]);
+        return { ngay: a, kh: b, coHuong: !h.error };
+      } catch { return null; }
     },
-    // { ghi: [{ ngay, nhom_hang, tan }] (thay số của ngày đó), xoa: [{ ngay, nhom_hang }], kh: [{ thang, nhom_hang, tan }] (tan = null thì xóa kế hoạch của nhóm hàng đó) }
-    async saveXuatDuongBo({ ghi = [], xoa = [], kh = [] }) {
-      await song([...chunk(ghi, 300).map((c) => async () => ok(await sb.from("xuat_duong_bo").upsert(c.map((r) => ({ ...r, updated_at: now() })), { onConflict: "ngay,nhom_hang" }))),
-        ...xoa.map((r) => async () => ok(await sb.from("xuat_duong_bo").delete().eq("ngay", r.ngay).eq("nhom_hang", r.nhom_hang))),
-        ...kh.filter((r) => r.tan != null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").upsert({ ...r, updated_at: now() }, { onConflict: "thang,nhom_hang" }))),
-        ...kh.filter((r) => r.tan == null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").delete().eq("thang", r.thang).eq("nhom_hang", r.nhom_hang)))]);
+    // { ghi: [{ ngay, nhom_hang, huong, tan }] (thay số của ngày đó), xoa: [{ ngay, nhom_hang, huong }], kh: [{ thang, nhom_hang, huong, tan }] (tan = null thì xóa kế hoạch của nhóm hàng đó) }
+    async saveDuongBo({ ghi = [], xoa = [], kh = [] }) {
+      await song([...chunk(ghi, 300).map((c) => async () => ok(await sb.from("xuat_duong_bo").upsert(c.map((r) => ({ ...r, updated_at: now() })), { onConflict: "ngay,nhom_hang,huong" }))),
+        ...xoa.map((r) => async () => ok(await sb.from("xuat_duong_bo").delete().eq("ngay", r.ngay).eq("nhom_hang", r.nhom_hang).eq("huong", r.huong))),
+        ...kh.filter((r) => r.tan != null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").upsert({ ...r, updated_at: now() }, { onConflict: "thang,nhom_hang,huong" }))),
+        ...kh.filter((r) => r.tan == null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").delete().eq("thang", r.thang).eq("nhom_hang", r.nhom_hang).eq("huong", r.huong)))]);
     },
     // Kế hoạch sản lượng theo ngày, theo chuyến tàu (SQL 13): các dòng { id, voyage_id, ngay, khoi_luong } từ ngày tu đến ngày den (yyyy-mm-dd); null = chưa chạy SQL 13
     async docKeHoachNgay(tu, den) {

@@ -19,7 +19,7 @@ export const TRANG = [
   { id: "cang/linetime", ten: "Linetime tàu cập bến", icon: Ship, ph: "cang", cang: true, xem: "linetime" },
   { id: "cang/muc-tieu", ten: "Kế hoạch tổng hợp", icon: Target, ph: "cang", cang: true, xem: "ke_hoach_th" },
   { id: "kho", ten: "Khai thác kho bãi", icon: Warehouse, ph: "kho", kho: true, xem: "kho",
-    tabs: [["overview", "Overview"], ["so-do-cth", "Sơ đồ CTH"], ["hang-kien", TEN_KHO_KIEN], ["xuat-hrc", "HRC"], ["hang-roi", TEN_KHO_ROI], ["phuong-an", "Phương án sức chứa"]] },
+    tabs: [["overview", "Overview"], ["hang-kien", TEN_KHO_KIEN], ["hang-roi", TEN_KHO_ROI]] },
   { id: "danh-muc", ten: "Danh mục", icon: Database, ph: "he-thong", xem: "danh_muc",
     tabs: [["thiet-bi", "Thiết bị cơ giới"], ["hang", "Hàng hóa"], ["kho", "Kho bãi"], ["ben", "Cầu bến"]] },
   { id: "phan-quyen", ten: "Phân quyền", icon: ShieldCheck, ph: "he-thong", quanTri: true },
@@ -30,7 +30,7 @@ export const CHUYEN_CU = {
   "thiet-bi/su-kien": "thiet-bi/khai-bao/su-kien",
   "thiet-bi/nhan-su": "thiet-bi/khai-bao/quan-so",
   "thiet-bi/ke-hoach": "cang/muc-tieu", "thiet-bi/ke-hoach/ngay": "cang/muc-tieu", "thiet-bi/ke-hoach/dai": "cang/muc-tieu", "thiet-bi/ke-hoach/chien-dich": "cang/muc-tieu",
-  "kho/hrc": "kho/hang-kien", "kho/thanh-cuon": "kho/hang-kien", "kho/nguyen-lieu": "kho/hang-roi",
+  "kho/hrc": "kho/hang-kien", "kho/thanh-cuon": "kho/hang-kien", "kho/nguyen-lieu": "kho/hang-roi", "kho/so-do-cth": "kho/hang-kien", "kho/xuat-hrc": "kho/hang-kien", "kho/phuong-an": "kho/hang-kien",
 };
 
 // Đường dẫn cũ của "Kế hoạch & báo cáo" không còn trang riêng mà mở hộp Kế hoạch vận tải của Kế hoạch tổng hợp (MucTieuCang đọc sessionStorage "lg-mo-hop")

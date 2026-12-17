@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Map as MapIc, Flame, LayoutGrid } from "lucide-react";
+import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Building2 } from "lucide-react";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,9 +14,7 @@ import { NGUONG_KHO, TAB_KHO, TAB_KHO_CU, locKhoTheoTab, khaiBaoBai } from "@/li
 import { cn } from "@/lib/utils";
 import { KIEU_TONE, KIEU_NGAN, Chi, Thanh, NgayDay, ThongQua, LuuBai, T_NGAY_DAY, T_LUU_BAI, T_THONG_QUA, T_NHAP_XUAT } from "./khoUi";
 import SoDoKhoBai from "./SoDoKhoBai";
-import SoDoCTH from "./SoDoCTH";
-import HRC from "./HRC";
-import PhuongAnSucChua from "./PhuongAnSucChua";
+import DieuHanhCTH from "./DieuHanhCTH";
 import BieuDoTonKien, { BieuDoTonRoi } from "./BieuDoTonKien";
 import { useKho } from "./useKho";
 import GiaoDichForm, { SuaKiemKe } from "./GiaoDichForm";
@@ -106,6 +104,7 @@ function KhoTab({ tab, kho }) {
   const { quyen } = useApp();
   const [mo, setMo] = useState(null); // ke-hoach | xem-kh | nhap (gồm lịch sử) | phan-loai | dan
   const [sua, setSua] = useState(null); // lượt đang sửa (mở từ Lịch sử)
+  const [moBai, setMoBai] = useState(null); // bãi lớn đang xem chi tiết (mở từ ghim của Sơ đồ CTH)
   const loai = tab.loai, nhap = quyen.kho.theoLoai(loai);
   const tenBai = useMemo(() => new Set(kho.dong.map((d) => d.ten_bai)), [kho]);
   const dong = () => { setMo(null); };
@@ -121,6 +120,7 @@ function KhoTab({ tab, kho }) {
         <NutKho icon={PenLine} ngan="Nhập / Xuất" title={nhap ? "Xuất/nhập kho" : "Xuất/nhập kho (cần quyền nhập liệu)"} onClick={() => setMo("nhap")} disabled={!nhap} chinh />
 
         <NutKho icon={Layers} ngan="Phân loại" title="Phân loại tồn (cần giải phóng / đầu cơ)" onClick={() => setMo("phan-loai")} />
+        {loai === "thanh_pham" && <NutKho icon={Building2} ngan="Điều hành kho bãi CTH" title="Điều hành kho bãi CTH: Sơ đồ CTH (ghim lấp đầy từng bãi) và Phương án sức chứa" onClick={() => setMo("dieu-hanh-cth")} />}
         <span className="ml-auto text-xs text-muted-foreground">{tab.ten}: {kho.dong.length} gian / lô · tồn {so(kho.dong.reduce((s, d) => s + d.ton, 0), 0)} t</span>
       </div>
 
@@ -128,6 +128,9 @@ function KhoTab({ tab, kho }) {
 
       {hop("ke-hoach", `Kế hoạch xuất/nhập kho · ${tab.ten}`, "Kế hoạch nhập / xuất của các bãi nhỏ theo ngày, tuần, tháng, năm.", <KeHoachKho loai={loai} kho={kho} nhan={tab.ten} />)}
       {hop("xem-kh", `Xem kế hoạch · ${tab.ten}`, "Kế hoạch so với thực tế theo sổ nhập – xuất.", <XemKeHoach kho={kho} />)}
+
+      {loai === "thanh_pham" && hop("dieu-hanh-cth", "Điều hành kho bãi CTH", "Sơ đồ mặt bằng Cảng tổng hợp (bấm ghim xem chi tiết bãi) và danh mục phương án sức chứa của kho / bãi.", <DieuHanhCTH kho={kho} onMoBai={setMoBai} />, "max-w-[min(1500px,calc(100vw-24px))]")}
+      {moBai && kho.bai?.some((b) => b.ten_bai === moBai) && <ChiTietBai b={kho.bai.find((b) => b.ten_bai === moBai)} kho={kho} onClose={() => setMoBai(null)} />}
 
       {hop("phan-loai", `Phân loại tồn · ${tab.ten}`, undefined, <PhanLoaiTon loai={loai} kho={kho} />)}
 
@@ -140,7 +143,7 @@ function KhoTab({ tab, kho }) {
   );
 }
 
-const IC_TAB = { overview: Network, "so-do-cth": MapIc, "xuat-hrc": Flame, "phuong-an": LayoutGrid, "hang-kien": Boxes, "hang-roi": Warehouse };
+const IC_TAB = { overview: Network,  "hang-kien": Boxes, "hang-roi": Warehouse };
 // Đường dẫn cũ (kho/hrc, kho/thanh-cuon, kho/nguyen-lieu) vẫn mở đúng tab mới
 const tabTheoRoute = (r) => TAB_KHO.find((t) => `kho/${t.id}` === r)?.id || TAB_KHO_CU[String(r).replace(/^kho\//, "")] || "overview";
 
@@ -171,13 +174,6 @@ export default function Kho({ route = "kho", onTab }) {
             ? <div className="mt-3"><SoDoKhoBai bai={kho.bai} kho={kho} ten="Kho bãi" onMo={setMoBai} /></div>
             : <Empty>Chưa có kho / bãi. Thêm ở Danh mục › Kho bãi.</Empty>}
         </TabsContent>
-
-        <TabsContent value="so-do-cth">
-          {tabId === "so-do-cth" && <div className="mt-3"><SoDoCTH kho={kho} onMo={setMoBai} /></div>}
-        </TabsContent>
-
-        <TabsContent value="xuat-hrc">{tabId === "xuat-hrc" && <HRC kho={kho} />}</TabsContent>
-        <TabsContent value="phuong-an">{tabId === "phuong-an" && <PhuongAnSucChua />}</TabsContent>
 
         {TAB_KHO.filter((t) => t.loai).map((t) => (
           <TabsContent key={t.id} value={t.id}>{tabId === t.id && <KhoTab tab={t} kho={khoTab} />}</TabsContent>

@@ -490,14 +490,12 @@ export const TEN_KHO_KIEN = "Kho hàng kiện (thành phẩm)";
 export const TEN_KHO_ROI = "Kho hàng rời";
 export const TAB_KHO = [
   { id: "overview", ten: "Overview" },
-  { id: "so-do-cth", ten: "Sơ đồ CTH" }, // ảnh mặt bằng Cảng tổng hợp + ghim lấp đầy từng bãi (không có loai: xem mọi kho / bãi)
   { id: "hang-kien", ten: TEN_KHO_KIEN, loai: "thanh_pham" },
-  { id: "xuat-hrc", ten: "HRC" }, // (id khác "hrc" vì kho/hrc là đường dẫn cũ của Kho HRC, vẫn mở Kho hàng kiện) dựng lại web HRC của đồng nghiệp (Tổng quan, Cảng & tàu, Lịch sử tàu, Xuất đường bộ), số liệu của chính web này; nằm cạnh Kho hàng kiện
   { id: "hang-roi", ten: TEN_KHO_ROI, loai: "nguyen_lieu" },
-  { id: "phuong-an", ten: "Phương án sức chứa" }, // danh mục phương án sức chứa kho / bãi (như tab Định mức phương án của web CTH)
 ];
 // Đường dẫn cũ (kho/hrc, kho/thanh-cuon, kho/nguyen-lieu) vẫn mở đúng tab mới
-export const TAB_KHO_CU = { hrc: "hang-kien", "thanh-cuon": "hang-kien", "nguyen-lieu": "hang-roi" };
+// (17/12/2026: các tab Sơ đồ CTH, HRC, Phương án sức chứa đã bỏ khỏi hàng tab; Sơ đồ CTH + Phương án sức chứa nằm trong nút "Điều hành kho bãi CTH" của tab Kho hàng kiện, tab HRC đã xóa: link cũ mở Kho hàng kiện)
+export const TAB_KHO_CU = { hrc: "hang-kien", "thanh-cuon": "hang-kien", "nguyen-lieu": "hang-roi", "so-do-cth": "hang-kien", "xuat-hrc": "hang-kien", "phuong-an": "hang-kien" };
 // Quy hoạch chứa của gian / lô: Hàng rời = kho nguyên liệu, Hàng kiện = kho thành phẩm
 export const QUY_HOACH_CHUA = [["nguyen_lieu", "Hàng rời"], ["thanh_pham", "Hàng kiện"]];
 export const tenQuyHoach = (loai) => (loai === "thanh_pham" ? "Hàng kiện" : loai === "nguyen_lieu" ? "Hàng rời" : "Trống"); // Trống = loai_kho null: chưa hiện ở hai tab kho
