@@ -8,14 +8,16 @@ import { Badge } from "@/components/ui/badge";
 import { so, plain } from "@/lib/format";
 import { docSo } from "@/lib/paste";
 import { khuCuaKeHoach, nhomCua, ngayStr } from "@/lib/kho";
-import { LOAI_KY, kyCuaNgay, kyHienTai, dichKy, nhanKy, thangCuaKy, ngayCuaKy, ngayDauKy, kyCua, cungKy, ngayCuaKeHoach, trungNgay } from "@/lib/keHoachKy";
+import { LOAI_KY, kyCuaNgay, kyHienTai, dichKy, nhanKy, thangCuaKy, ngayCuaKy, ngayDauKy, cungKy, trungBinhCapTren, khoaNhomKH } from "@/lib/keHoachKy";
 import { cn } from "@/lib/utils";
 import DanKeHoach from "./DanKeHoach";
 
-// Kế hoạch xuất / nhập kho (nút Kế hoạch của trang Khai thác kho bãi): chọn kỳ NGÀY / TUẦN / THÁNG / NĂM, mỗi bãi nhỏ một dòng với hai ô: khối lượng nhập, khối lượng xuất (tấn).
+// Kế hoạch xuất / nhập kho (nút Kế hoạch của trang Khai thác kho bãi): chọn kỳ NGÀY / TUẦN / THÁNG / QUÝ / NĂM, mỗi bãi nhỏ một dòng với hai ô: khối lượng nhập, khối lượng xuất (tấn).
 // Mỗi ô có số là một dòng kế hoạch trong bảng kho_ke_hoach (hướng nhập / xuất); khối lượng chia đều theo ngày của kỳ khi vẽ biểu đồ và so với thực tế.
 // Hàng hóa để trống thì tự điền theo hàng chứa trong bãi nhỏ; nhóm hàng theo Danh mục › Hàng hóa.
-// Kỳ ngày / tuần / năm cần SQL 12 (cột loai_ky, ky); chưa chạy thì chỉ lập được kế hoạch tháng. Hai kỳ chồng nhau của cùng bãi nhỏ + hàng + hướng không cho lưu (khỏi tính trùng).
+// Kỳ ngày / tuần / năm cần SQL 12 (cột loai_ky, ky), kỳ quý cần thêm SQL 39; chưa chạy SQL 12 thì chỉ lập được kế hoạch tháng.
+// Các kỳ CHỒNG NHAU của cùng bãi nhỏ + hàng + hướng lập được (năm ⊃ quý ⊃ tháng ⊃ tuần ⊃ ngày; anh Sỹ 17/12/2026): mỗi ngày chỉ tính kế hoạch của kỳ ngắn nhất (rutGonKeHoach ở lib/keHoachKy.js).
+// Mỗi kỳ có hai cột nhạt TB nhập / TB xuất = kế hoạch các kỳ cao hơn chia đều (0 nếu chưa có); bãi nhỏ chỉ có ở kỳ cao tự hiện thành dòng (ô Nhập / Xuất của kỳ này để trống).
 const tenKhu = (d) => `${d.ten_bai} › ${d.ten}`;
 const hangCua = (d) => [...new Set([d?.hang, ...(d?.chua || []).map((c) => c.hang)].map((x) => String(x || "").trim()).filter(Boolean))];
 const ss = (a, b) => String(a).localeCompare(String(b), "vi", { numeric: true, sensitivity: "base" });
@@ -32,6 +34,9 @@ export function ChonKy({ loai, ky, coKy, homNay, onDoi }) {
       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => onDoi(loai, dichKy(loai, ky, -1))} aria-label="Kỳ trước" title="Kỳ trước"><ChevronLeft /></Button>
       {loai === "ngay" || loai === "tuan" ? <Input type="date" className="h-7 w-36 text-xs" value={ngayDauKy(loai, ky)} onChange={(e) => e.target.value && onDoi(loai, kyCuaNgay(loai, e.target.value))} aria-label="Ngày" />
         : loai === "thang" ? <Input type="month" className="h-7 w-36 text-xs" value={ky} onChange={(e) => e.target.value && onDoi(loai, e.target.value)} aria-label="Tháng" />
+        : loai === "quy" ? <>
+          <NativeSelect className="h-7 w-20 text-xs" value={ky.slice(6, 7)} onChange={(e) => onDoi(loai, `${ky.slice(0, 4)}-Q${e.target.value}`)} options={[["1", "Quý 1"], ["2", "Quý 2"], ["3", "Quý 3"], ["4", "Quý 4"]]} aria-label="Quý" />
+          <Input type="number" className="h-7 w-20 text-xs" value={ky.slice(0, 4)} min={2000} max={2100} onChange={(e) => /^\d{4}$/.test(e.target.value) && onDoi(loai, `${e.target.value}-Q${ky.slice(6, 7)}`)} aria-label="Năm của quý" /></>
         : <Input type="number" className="h-7 w-24 text-xs" value={ky} min={2000} max={2100} onChange={(e) => /^\d{4}$/.test(e.target.value) && onDoi(loai, e.target.value)} aria-label="Năm" />}
       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => onDoi(loai, dichKy(loai, ky, 1))} aria-label="Kỳ sau" title="Kỳ sau"><ChevronRight /></Button>
       <Button size="xs" variant="ghost" onClick={() => onDoi(loai, kyHienTai(loai, homNay))}>Hôm nay</Button>
@@ -70,14 +75,24 @@ export default function KeHoachKho({ loai, kho, nhan = "" }) {
   };
   // Bảng chỉ có các dòng kế hoạch ĐÃ LƯU của kỳ (không để sẵn mọi bãi nhỏ); người lập bấm "Thêm dòng" khi cần lập thêm.
   // Dòng kế hoạch của bãi nhỏ đã xóa vẫn hiện để xóa được
+  // Trung bình từ kế hoạch các kỳ cao hơn (khóa: bãi nhỏ + hàng + hướng); năm không có kỳ cao hơn
+  const coTB = coKy && loaiKy !== "nam";
+  const tbCap = useMemo(() => (coTB ? trungBinhCapTren(D.khoKeHoach, loaiKy, ky) : new Map()), [D.khoKeHoach, loaiKy, ky, coTB]);
   const goc = useMemo(() => {
     const m = dongCuaKy(loaiKy, ky), out = [], dung = new Set();
     for (const d of dong) {
       for (const [mk, r] of [...m.entries()].filter(([, r]) => r.khu_key === d.key)) { out.push({ ...r, coDinh: true }); dung.add(mk); }
     }
     for (const [mk, r] of m) if (!dung.has(mk)) out.push({ ...r, coDinh: false });
-    return out;
-  }, [D.khoKeHoach, loaiKy, ky, dong, loai]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Bãi nhỏ + hàng chỉ có ở kế hoạch kỳ cao hơn: hiện thành dòng (ô Nhập / Xuất của kỳ này để trống, bấm x để ẩn)
+    const co = new Set(out.map((r) => `${r.khu_key}|${plain(r.hang || "")}`)), them = new Map();
+    for (const o of tbCap.values()) {
+      const d = khuCuaKeHoach(o, dong); if (!d || !lienQuan(o)) continue;
+      const k = `${d.key}|${plain(o.hang || "")}`; if (co.has(k) || them.has(k)) continue;
+      them.set(k, { _k: `tb|${k}`, khu_key: d.key, mat: false, ten_bai: d.ten_bai, ten_khu: d.ten, hang: o.hang || "", nhom: o.nhom || "", nhap: "", xuat: "", idNhap: null, idXuat: null, ghi_chu: "", coDinh: false, tb: true });
+    }
+    return [...out, ...them.values()];
+  }, [D.khoKeHoach, loaiKy, ky, dong, loai, tbCap]); // eslint-disable-line react-hooks/exhaustive-deps
   const [f, setF] = useState(goc);
   // Chỉ nạp lại bảng khi NỘI DUNG kế hoạch đã lưu đổi (không phải mỗi lần web tải lại dữ liệu), khỏi mất dòng đang nhập
   const chuKy = useMemo(() => JSON.stringify(goc), [goc]);
@@ -86,7 +101,7 @@ export default function KeHoachKho({ loai, kho, nhan = "" }) {
 
   const giong = (a, b) => ["khu_key", "hang", "ghi_chu"].every((k) => String(a[k] || "").trim() === String(b[k] || "").trim()) && (docSo(a.nhap) || 0) === (docSo(b.nhap) || 0) && (docSo(a.xuat) || 0) === (docSo(b.xuat) || 0);
   const gocTheo = new Map(goc.map((r) => [r._k, r]));
-  const xoaMat = goc.filter((r) => !r.coDinh && !f.some((x) => x._k === r._k)); // dòng bãi đã xóa bị bỏ khỏi bảng
+  const xoaMat = goc.filter((r) => !r.coDinh && !r.tb && !f.some((x) => x._k === r._k)); // dòng bãi đã xóa bị bỏ khỏi bảng
   const dat = (k, v) => setF((o) => o.map((r) => (r._k === k ? { ...r, ...v } : r)));
   const doi = f.filter((r) => { const g = gocTheo.get(r._k); return g ? !giong(r, g) : (docSo(r.nhap) > 0 || docSo(r.xuat) > 0); }).length + xoaMat.length;
   const chonHang = (r, hang) => dat(r._k, { hang, nhom: hang ? nhomCua(hang, kho.hangHoa) || r.nhom : "" });
@@ -126,7 +141,7 @@ export default function KeHoachKho({ loai, kho, nhan = "" }) {
 
   const luu = async () => {
     const out = { them: [], sua: [], xoa: xoaMat.flatMap((r) => [r.idNhap, r.idXuat].filter(Boolean)) };
-    const ngayKy = new Set(ngayCuaKy(loaiKy, ky)), viTri = new Map(); // viTri: bãi nhỏ + hàng đã gặp trong bảng
+    const viTri = new Map(); // viTri: bãi nhỏ + hàng đã gặp trong bảng
     for (const r of f) {
       const g = gocTheo.get(r._k), d = dongTheoKey.get(r.khu_key);
       const nhapS = String(r.nhap || "").trim(), xuatS = String(r.xuat || "").trim();
@@ -148,17 +163,14 @@ export default function KeHoachKho({ loai, kho, nhan = "" }) {
         else if (doiNen || (docSo(cu) || 0) !== kl) out.sua.push({ id, ...nen, huong, khoi_luong: kl });
       }
     }
-    // Không cho hai kỳ chồng nhau của cùng bãi nhỏ + hàng + hướng (khỏi tính trùng kế hoạch)
-    const dangSua = new Set(f.flatMap((r) => [r.idNhap, r.idXuat]).filter(Boolean));
-    const khac = (D.khoKeHoach || []).filter((r) => !dangSua.has(r.id) && !out.xoa.includes(r.id));
-    for (const m of [...out.them, ...out.sua]) {
-      const hit = khac.find((r) => r.huong === m.huong && (r.khu_key === m.khu_key || (plain(r.ten_bai) === plain(m.ten_bai) && plain(r.ten_khu) === plain(m.ten_khu))) && plain(r.hang || "") === plain(m.hang || "") && trungNgay(ngayCuaKeHoach(r), [...ngayKy]));
-      if (hit) { const k = kyCua(hit); toast(`${m.ten_bai} › ${m.ten_khu}: ${m.huong === "xuat" ? "xuất" : "nhập"} đã có kế hoạch ${nhanKy(k.loai, k.ky).toLowerCase()} trùng thời gian với ${nhanKy(loaiKy, ky).toLowerCase()}. Sửa hoặc xóa kế hoạch kia trước.`, "bad"); return; }
-    }
     if (!out.them.length && !out.sua.length && !out.xoa.length) return;
     await run(() => api.saveKeHoachKho(out), `Đã lưu kế hoạch ${nhanKy(loaiKy, ky).toLowerCase()}`);
   };
   const tong = (c) => f.reduce((s, r) => s + (docSo(r[c]) || 0), 0);
+  // Trung bình từ kỳ cao hơn của một dòng (nhập / xuất)
+  const tbSo = (r, huong) => { const d = dongTheoKey.get(r.khu_key); return tbCap.get(khoaNhomKH({ ten_bai: d?.ten_bai ?? r.ten_bai, ten_khu: d?.ten ?? r.ten_khu, hang: r.hang || autoHang(r.khu_key), huong }))?.tan || 0; };
+  const tongTB = (huong) => f.reduce((s, r) => s + tbSo(r, huong), 0);
+  const phTB = (v) => (v > 0 ? so(v) : "0");
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -169,19 +181,20 @@ export default function KeHoachKho({ loai, kho, nhan = "" }) {
           <span><span className="text-muted-foreground">Nhập</span> <b className="tabular-nums text-ok">{so(tong("nhap"))}</b></span>
           <span><span className="text-muted-foreground">Xuất</span> <b className="tabular-nums text-warn">{so(tong("xuat"))}</b></span>
           <span><span className="text-muted-foreground">chênh</span> <b className="tabular-nums">{so(tong("nhap") - tong("xuat"))} t</b></span>
+          {coTB && <span className="text-muted-foreground" title="Trung bình từ kế hoạch các kỳ cao hơn, chia đều theo ngày">TB nhập {so(tongTB("nhap"))} · TB xuất {so(tongTB("xuat"))}</span>}
         </div>
       </div>
-      {!coKy && <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-1.5 text-xs">Chỉ lập được kế hoạch theo tháng. Quản trị chạy <b>sql/12_bai_nho_ke_hoach_ky.sql</b> trong Supabase để lập theo ngày / tuần / năm.</p>}
+      {!coKy && <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-1.5 text-xs">Chỉ lập được kế hoạch theo tháng. Quản trị chạy <b>sql/12_bai_nho_ke_hoach_ky.sql</b> trong Supabase để lập theo ngày / tuần / quý / năm (quý cần thêm <b>sql/39</b>).</p>}
       <div className="scroll-x max-h-[60vh] rounded-md border">
         <table className="tbl text-xs">
-          <thead><tr><th className="min-w-[200px]">Bãi › Gian/lô</th><th className="min-w-[170px]">Hàng hóa</th><th className="num">Nhập (t)</th><th className="num">Xuất (t)</th><th>Ghi chú</th>{sua && <th></th>}</tr></thead>
+          <thead><tr><th className="min-w-[200px]">Bãi › Gian/lô</th><th className="min-w-[170px]">Hàng hóa</th><th className="num">Nhập (t)</th><th className="num">Xuất (t)</th>{coTB && <><th className="num font-normal text-muted-foreground" title="Trung bình từ kế hoạch các kỳ cao hơn chia đều theo ngày; chỉ để đối chiếu (0 nếu chưa có kế hoạch cấp cao)">TB nhập (t)</th><th className="num font-normal text-muted-foreground" title="Trung bình từ kế hoạch các kỳ cao hơn chia đều theo ngày; chỉ để đối chiếu (0 nếu chưa có kế hoạch cấp cao)">TB xuất (t)</th></>}<th>Ghi chú</th>{sua && <th></th>}</tr></thead>
           <tbody>
             {f.map((r) => {
               const d = dongTheoKey.get(r.khu_key), hs = hangCua(d), g = gocTheo.get(r._k), sa = g ? !giong(r, g) : docSo(r.nhap) > 0 || docSo(r.xuat) > 0;
               const phHang = hs.length ? (hs.length === 1 ? hs[0] : `${hs.length} hàng trong bãi nhỏ`) : "Hàng trong bãi nhỏ";
               return (
                 <tr key={r._k} className={cn(sa && sua && "bg-warn/5")}>
-                  <td className="whitespace-nowrap">{sua && !r.coDinh
+                  <td className="whitespace-nowrap">{sua && !r.coDinh && !r.tb
                     ? <div className="flex gap-1.5">
                       <NativeSelect className="h-8 min-w-[130px]" value={r.bai ?? d?.ten_bai ?? ""} onChange={(e) => chonBai(r, e.target.value)} placeholder="Chọn bãi" options={baiOpts} aria-label="Bãi" />
                       <NativeSelect className="h-8 min-w-[130px]" value={r.khu_key} onChange={(e) => dat(r._k, { khu_key: e.target.value, hang: autoHang(e.target.value), mat: false })} placeholder="Chọn gian/lô" options={khuCuaBai(r.bai ?? d?.ten_bai ?? "").map((x) => [x.key, x.ten])} aria-label="Gian/lô" />
@@ -189,18 +202,19 @@ export default function KeHoachKho({ loai, kho, nhan = "" }) {
                     : <span className="font-medium">{d ? tenKhu(d) : `${r.ten_bai} › ${r.ten_khu}`}</span>}
                     {r.mat && <Badge tone="bad" className="ml-1" title="Bãi nhỏ này không còn trong Danh mục › Kho bãi">Bãi đã xóa</Badge>}</td>
                   <td>{sua ? <ChonGo className="min-w-[160px]" value={r.hang} onChange={(x) => chonHang(r, x)} options={hs} placeholder={phHang} /> : r.hang || <span className="text-muted-foreground">{phHang}</span>}</td>
-                  <td className="num">{sua ? <Input className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={r.nhap} placeholder="0" onChange={(e) => dat(r._k, { nhap: e.target.value })} aria-label="Khối lượng nhập" /> : r.nhap}</td>
-                  <td className="num">{sua ? <Input className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={r.xuat} placeholder="0" onChange={(e) => dat(r._k, { xuat: e.target.value })} aria-label="Khối lượng xuất" /> : r.xuat}</td>
+                  <td className="num">{sua ? <Input className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={r.nhap} placeholder={phTB(tbSo(r, "nhap"))} onChange={(e) => dat(r._k, { nhap: e.target.value })} aria-label="Khối lượng nhập" /> : r.nhap}</td>
+                  <td className="num">{sua ? <Input className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={r.xuat} placeholder={phTB(tbSo(r, "xuat"))} onChange={(e) => dat(r._k, { xuat: e.target.value })} aria-label="Khối lượng xuất" /> : r.xuat}</td>
+                  {coTB && <><td className="num tabular-nums text-muted-foreground/80">{so(tbSo(r, "nhap"))}</td><td className="num tabular-nums text-muted-foreground/80">{so(tbSo(r, "xuat"))}</td></>}
                   <td>{sua ? <Input className="h-8" value={r.ghi_chu} onChange={(e) => dat(r._k, { ghi_chu: e.target.value })} aria-label="Ghi chú" /> : r.ghi_chu}</td>
                   {sua && <td className="w-8">{!r.coDinh && <button type="button" className="rounded p-1 text-muted-foreground hover:text-bad" onClick={() => setF((o) => o.filter((x) => x._k !== r._k))} title="Bỏ dòng" aria-label="Bỏ dòng"><X className="h-4 w-4" /></button>}</td>}
                 </tr>);
             })}
-            {!f.length && <tr><td colSpan={sua ? 6 : 5} className="py-6 text-center text-muted-foreground">{dong.length ? <>Kỳ này chưa có kế hoạch.{sua && <> Bấm <b>Thêm dòng</b> để lập.</>}</> : "Kho này chưa có bãi nhỏ nào. Thêm ở Danh mục › Kho bãi."}</td></tr>}
+            {!f.length && <tr><td colSpan={(sua ? 6 : 5) + (coTB ? 2 : 0)} className="py-6 text-center text-muted-foreground">{dong.length ? <>Kỳ này chưa có kế hoạch.{sua && <> Bấm <b>Thêm dòng</b> để lập.</>}</> : "Kho này chưa có bãi nhỏ nào. Thêm ở Danh mục › Kho bãi."}</td></tr>}
           </tbody>
         </table>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-[0.6875rem] text-muted-foreground">Bấm Thêm dòng, chọn bãi và gian / lô rồi nhập khối lượng nhập và / hoặc xuất của kỳ (tấn). Hàng hóa để trống thì tự điền theo hàng chứa trong gian / lô. Muốn bỏ kế hoạch đã lưu thì xóa số ở hai ô rồi bấm Lưu.</p>
+        <p className="flex-1 text-[0.6875rem] text-muted-foreground">Bấm Thêm dòng, chọn bãi và gian / lô rồi nhập khối lượng nhập và / hoặc xuất của kỳ (tấn). Hàng hóa để trống thì tự điền theo hàng chứa trong gian / lô. Muốn bỏ kế hoạch đã lưu thì xóa số ở hai ô rồi bấm Lưu.{coTB && <> Hai cột <b>TB nhập / TB xuất</b> (màu nhạt) là kế hoạch các kỳ cao hơn chia đều theo ngày (0 nếu chưa có), chỉ để đối chiếu; bãi nhỏ chỉ có ở kỳ cao tự hiện thành dòng. Các kỳ chồng nhau cùng tồn tại: mỗi ngày chỉ tính kế hoạch của kỳ ngắn nhất.</>}</p>
         {sua && <Button size="sm" variant="outline" onClick={them}><Plus />Thêm dòng</Button>}
         {sua && <Button size="sm" disabled={!doi} onClick={luu}><Save />Lưu kế hoạch{doi ? ` (${doi} thay đổi)` : ""}</Button>}
       </div>

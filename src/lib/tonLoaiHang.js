@@ -7,7 +7,7 @@
 import { khuCuaKeHoach, ngayStr } from "./kho";
 import { khoaDiem } from "./bieuDoSanLuong";
 import { plain } from "./format";
-import { ngayCuaKeHoach } from "./keHoachKy";
+import { ngayCuaKeHoach, rutGonKeHoach, ngayHieuLuc } from "./keHoachKy";
 
 const DAY = 864e5, r2 = (x) => Math.round((+x || 0) * 100) / 100;
 const KHONG_NHOM = "(chưa có nhóm)";
@@ -39,11 +39,11 @@ export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], now =
     m.set(k, (m.get(k) || 0) + (+g.so_luong || 0) / soNgayBQ);
   }
   const dongOk = kho.dong.filter((d) => !d.saiBai), khNhap = new Map();
-  for (const r of keHoach) {
+  for (const r of rutGonKeHoach(keHoach)) {
     if (r.huong === "xuat") continue;
     const d = khuCuaKeHoach(r, dongOk); if (!d || d.loai !== loai) continue;
     const hang = r.hang || d.hang; if (!hang) continue;
-    const nd = ngayCuaKeHoach(r); if (!nd.includes(homNay)) continue; // chỉ kế hoạch đang có hiệu lực hôm nay
+    const nd = ngayCuaKeHoach(r); if (!ngayHieuLuc(r).includes(homNay)) continue; // chỉ kế hoạch đang có hiệu lực hôm nay
     const k = nhanCua(nhomOf, hang).k;
     khNhap.set(k, (khNhap.get(k) || 0) + (+r.khoi_luong || 0) / (nd.length || 1));
   }
@@ -72,11 +72,11 @@ export function duBaoTonDiem(kyInfo, { c, kho, loai, nhomOf, keHoach = [], giaoD
   const cong = (m, k, n, v) => { if (!m.has(k)) m.set(k, new Map()); m.get(k).set(n, (m.get(k).get(n) || 0) + v); };
   // Kế hoạch: k -> Map(ngày -> tấn)
   const khNhap = new Map(), khXuat = new Map(), dongOk = kho.dong.filter((d) => !d.saiBai);
-  for (const r of keHoach) {
+  for (const r of rutGonKeHoach(keHoach)) {
     const d = khuCuaKeHoach(r, dongOk); if (!d || d.loai !== loai) continue;
     const hang = r.hang || d.hang; if (!hang) continue;
     const nd = ngayCuaKeHoach(r), k = nhanCua(nhomOf, hang).k, moi = (+r.khoi_luong || 0) / (nd.length || 1);
-    for (const n of nd) cong(r.huong === "xuat" ? khXuat : khNhap, k, n, moi);
+    for (const n of ngayHieuLuc(r)) cong(r.huong === "xuat" ? khXuat : khNhap, k, n, moi);
   }
   const coKH = (k) => [khNhap.get(k), khXuat.get(k)].some((m) => m && [...m].some(([n, v]) => n >= ngayToi && v > 0)); // còn kế hoạch từ ngày mai
   // Trung bình thực tế: k -> tấn / ngày

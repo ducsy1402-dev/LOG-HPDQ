@@ -3,7 +3,7 @@ import { useApp } from "@/store";
 import { Empty } from "@/components/common";
 import { so, pct } from "@/lib/format";
 import { khuCuaKeHoach, ngayStr } from "@/lib/kho";
-import { kyHienTai, ngayCuaKy, ngayCuaKeHoach, nhanKy } from "@/lib/keHoachKy";
+import { kyHienTai, ngayCuaKy, ngayCuaKeHoach, ngayHieuLuc, rutGonKeHoach, nhanKy } from "@/lib/keHoachKy";
 import { cn } from "@/lib/utils";
 import { ChonKy } from "./KeHoachKho";
 
@@ -25,8 +25,8 @@ export default function XemKeHoach({ kho }) {
   const dong = useMemo(() => kho.dong.filter((d) => !d.saiBai), [kho]);
   const { ds, tong } = useMemo(() => {
     const trongKy = new Set(ngays), m = new Map(), lay = (d) => { if (!m.has(d.key)) m.set(d.key, { d, nhapKH: 0, xuatKH: 0, nhapTT: 0, xuatTT: 0 }); return m.get(d.key); };
-    for (const r of D.khoKeHoach || []) {
-      const nd = ngayCuaKeHoach(r), chung = nd.filter((n) => trongKy.has(n)).length;
+    for (const r of rutGonKeHoach(D.khoKeHoach)) {
+      const nd = ngayCuaKeHoach(r), chung = ngayHieuLuc(r).filter((n) => trongKy.has(n)).length;
       if (!chung) continue;
       const d = khuCuaKeHoach(r, dong); if (!d) continue;
       lay(d)[r.huong === "xuat" ? "xuatKH" : "nhapKH"] += (+r.khoi_luong || 0) * chung / nd.length;

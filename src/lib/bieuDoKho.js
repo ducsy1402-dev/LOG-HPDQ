@@ -2,7 +2,7 @@
 // Dùng chung chuẩn kỳ với bieuDoSanLuong.js (kyInfo = khoangKy(...)). Giao dịch kho truyền vào phải phủ từ ngày đầu kỳ đến hôm nay.
 import { tonTheoNgay, khuCuaKeHoach, nhomCua } from "./kho";
 import { plain } from "./format";
-import { ngayCuaKeHoach } from "./keHoachKy";
+import { ngayCuaKeHoach, rutGonKeHoach, ngayHieuLuc } from "./keHoachKy";
 import { khoaDiem, nhanDiem } from "./bieuDoSanLuong";
 
 const DAY_MS = 864e5;
@@ -46,12 +46,12 @@ export function chuoiKho(kyInfo, { kho, loai, nhom = "", bai = "", keHoach = [],
     if (!tap.has(n) || (g.loai !== "nhap" && g.loai !== "xuat") || loaiOf(g.ten_bai, g.hang) !== loai || !khop(g.hang) || (bai && g.ten_bai !== bai)) continue;
     cong(g.loai === "nhap" ? nhapTT : xuatTT, n, +g.so_luong || 0);
   }
-  for (const r of keHoach) {
+  for (const r of rutGonKeHoach(keHoach)) {
     const d = khuCuaKeHoach(r, dongOk);
     if (!d || d.loai !== loai || (bai && d.ten_bai !== bai)) continue;
     if (nhom && plain(theoHang ? r.hang || d.hang : r.nhom || nhomHangKho(r.hang || d.hang, kho)) !== plain(nhom)) continue;
-    const nd = ngayCuaKeHoach(r), moi = (+r.khoi_luong || 0) / nd.length; // kế hoạch ngày / tuần / tháng / năm chia đều theo ngày của kỳ
-    for (const n of nd) if (tap.has(n)) cong(r.huong === "xuat" ? xuatKH : nhapKH, n, moi);
+    const nd = ngayCuaKeHoach(r), moi = (+r.khoi_luong || 0) / nd.length; // kế hoạch ngày / tuần / tháng / quý / năm chia đều theo ngày của kỳ
+    for (const n of ngayHieuLuc(r)) if (tap.has(n)) cong(r.huong === "xuat" ? xuatKH : nhapKH, n, moi);
   }
   const tonHT = nhom ? kho.cap.filter((c) => c.loai === loai && khop(c.hang) && (!bai || c.ten_bai === bai)).reduce((s, c) => s + c.ton, 0) : kho.dong.filter((d) => d.loai === loai && (!bai || d.ten_bai === bai)).reduce((s, d) => s + d.ton, 0);
   const ton = tonCacNgay(kyInfo, tonHT, giaoDich, (b, h) => loaiOf(b, h) === loai && khop(h) && (!bai || b === bai), now);

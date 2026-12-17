@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ngayCuaKy, ngayCuaKeHoach, kyCuaNgay, thuHai, dichKy, nhanKy, thangCuaKy, kyCua, trungNgay } from "./keHoachKy";
+import { ngayCuaKy, ngayCuaKeHoach, kyCuaNgay, thuHai, dichKy, nhanKy, thangCuaKy, kyCua, trungNgay, ngayDauKy, rutGonKeHoach, ngayHieuLuc, trungBinhCapTren } from "./keHoachKy";
 import { keHoachKhuTheoKy } from "./kho";
 
 // Kế hoạch kho theo ngày / tuần / tháng / năm (SQL 12, 13/11/2026)
@@ -54,5 +54,38 @@ describe("keHoachKhuTheoKy với kế hoạch nhiều loại kỳ", () => {
   it("kế hoạch năm chia đều 365 ngày; quý 4 (92 ngày) lấy 92/365", () => {
     const kh = [{ khu_key: "k1", huong: "nhap", khoi_luong: 36500, thang: "2026-01", loai_ky: "nam", ky: "2026" }];
     expect(keHoachKhuTheoKy(kh, dong, t("2026-10-01"), t("2027-01-01")).khu.get("k1").nhap).toBeCloseTo(9200, 5);
+  });
+});
+
+describe("kỳ quý và các kỳ chồng nhau", () => {
+  const r = (loai_ky, ky, khoi_luong, huong = "nhap") => ({ ten_bai: "Kho G", ten_khu: "G1", hang: "HRC", huong, loai_ky, ky, khoi_luong });
+  it("quý: ngày, khóa, dịch kỳ, nhãn", () => {
+    expect(ngayCuaKy("quy", "2026-Q4").length).toBe(92);
+    expect(ngayCuaKy("quy", "2026-Q1").length).toBe(90);
+    expect(ngayCuaKy("quy", "2026-Q4")[0]).toBe("2026-10-01");
+    expect(kyCuaNgay("quy", "2026-11-13")).toBe("2026-Q4");
+    expect(ngayDauKy("quy", "2026-Q3")).toBe("2026-07-01");
+    expect(thangCuaKy("quy", "2026-Q2")).toBe("2026-04");
+    expect(dichKy("quy", "2026-Q4", 1)).toBe("2027-Q1");
+    expect(dichKy("quy", "2026-Q1", -1)).toBe("2025-Q4");
+    expect(dichKy("quy", "2026-Q2", -1)).toBe("2026-Q1");
+    expect(nhanKy("quy", "2026-Q4")).toBe("Quý 4/2026");
+  });
+  it("không cộng trùng: mỗi ngày chỉ lấy kỳ ngắn nhất", () => {
+    const rows = [r("nam", "2026", 36500), r("thang", "2026-11", 3000)];
+    const ra = rutGonKeHoach(rows), nam = ra.find((x) => x.ky === "2026"), th = ra.find((x) => x.ky === "2026-11");
+    expect(ngayHieuLuc(nam).length).toBe(365 - 30);
+    expect(ngayHieuLuc(th).length).toBe(30);
+    const tong = ra.reduce((s, x) => s + ngayHieuLuc(x).length * (x.khoi_luong / ngayCuaKeHoach(x).length), 0);
+    expect(tong).toBeCloseTo(100 * 335 + 3000, 3); // 335 ngày × 100 t + tháng 11 = 3.000 t
+  });
+  it("trung bình từ kỳ cao hơn", () => {
+    const rows = [r("nam", "2026", 36500), r("quy", "2026-Q4", 9200), r("nam", "2026", 1000, "xuat")];
+    const tb = trungBinhCapTren(rows, "thang", "2026-11"); // nhập: quý 9200 ÷ 92 × 30 = 3000 (quý ngắn hơn năm); xuất: năm 1000 ÷ 365 × 30
+    const v = (h) => [...tb.values()].find((x) => x.huong === h)?.tan;
+    expect(v("nhap")).toBeCloseTo(3000, 3);
+    expect(v("xuat")).toBeCloseTo((1000 / 365) * 30, 3);
+    expect(trungBinhCapTren(rows, "nam", "2026").size).toBe(0);
+    expect(trungBinhCapTren([r("thang", "2026-11", 500)], "thang", "2026-11").size).toBe(0);
   });
 });

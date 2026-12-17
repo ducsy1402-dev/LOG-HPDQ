@@ -2,7 +2,7 @@
 //   Sức chứa (tấn) = diện tích (m²) × chiều cao chất đống (m) × tỉ trọng hàng (t/m³); có ô sức chứa nhập tay thì dùng ô đó.
 //   Lấp đầy = tồn ÷ sức chứa. Vàng từ 85%, đỏ từ 95%.
 //   Nguyên liệu: số ngày cấp còn lại = tồn ÷ tiêu thụ bình quân mỗi ngày (30 ngày gần nhất, hoặc nhập tay).
-import { ngayCuaKeHoach } from "./keHoachKy";
+import { ngayCuaKeHoach, rutGonKeHoach, ngayHieuLuc } from "./keHoachKy";
 import { plain, DAY, so } from "./format";
 import { thangTrongKy } from "./ky";
 import { tonKhoTheoSo } from "./tonDau";
@@ -432,8 +432,8 @@ export function khuCuaKeHoach(r, dong) {
 export function keHoachKhuTheoKy(keHoach, dong, tu, den) {
   const a = ngayStr(tu), z = ngayStr(den - 1), khu = new Map();
   let mat = 0;
-  for (const r of keHoach || []) {
-    const nd = ngayCuaKeHoach(r), ty = nd.filter((n) => n >= a && n <= z).length / nd.length; // kế hoạch ngày / tuần / tháng / năm: phần của kỳ nằm trong [tu, den)
+  for (const r of rutGonKeHoach(keHoach)) {
+    const nd = ngayCuaKeHoach(r), ty = ngayHieuLuc(r).filter((n) => n >= a && n <= z).length / nd.length; // kế hoạch ngày / tuần / tháng / quý / năm: phần của kỳ nằm trong [tu, den) (ngày đã có kế hoạch kỳ ngắn hơn thì không tính lại)
     if (!ty) continue;
     const d = khuCuaKeHoach(r, dong);
     if (!d) { mat++; continue; }
