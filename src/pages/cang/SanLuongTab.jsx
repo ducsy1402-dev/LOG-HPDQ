@@ -22,6 +22,8 @@ import HopDanSL from "./HopDanSL";
 import { useNhomHang } from "./useNhomHang";
 import { gomTheoO, suaTayO, thayO } from "@/lib/tenHang";
 import HopPhanBoVT from "./HopPhanBoVT";
+import { useDuongBo } from "./useDuongBo";
+import { tongTheoNhomDB, khoaNhomDB } from "@/lib/xuatDuongBo";
 
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const fmt = (n) => (n == null ? "" : soGon(n));
@@ -137,21 +139,45 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
   const goiYHang = useLoaiHangGoiY(useMemo(() => [...new Set(thRows.map((r) => r.hang).filter(Boolean))], [thRows]));
   const dsDV = dsDonVi();
   const sua = quyen.sl(nhom).datMucTieu; // đặt mục tiêu: quản lý trở lên, hoặc nhóm xuat_nhap (cảng) / van_tai (vận tải)
+  // ĐƯỜNG BỘ (anh Sỹ 17/12/2026): ở Kế hoạch nhập hàng / xuất hàng (nhóm cảng, một hướng) bảng có thêm các cột Đường bộ (kế hoạch, thực hiện, đạt) CHUNG dòng nhóm hàng với mục tiêu cảng.
+  // Kế hoạch đường bộ lưu ở bảng ke_hoach_duong_bo (theo tháng, SQL 36 + 37), lưu cùng nút Lưu mục tiêu; kỳ Quý / Năm = cộng các tháng, chỉ xem. Thực hiện = sản lượng đường bộ đã nhập theo ngày.
+  const coDB = nhom === "cang" && !!huongHien;
+  const thangsDB = useMemo(() => { if (!coDB) return []; if (!kyMode) return [thang]; const { tu, den } = khoangKy(kyLoai, thang); return thangTrongKy(tu, den).map((x) => x.thang); }, [coDB, kyMode, kyLoai, thang]);
+  const dbq = useDuongBo(thangsDB, coDB);
+  const dbOk = !!(coDB && dbq && dbq.coHuong), cotBo = dbOk; // cột Đường bộ chỉ hiện khi đã có số liệu (đã chạy SQL 36 + 37)
+  const { khDB, ttDB } = useMemo(() => (dbOk ? { khDB: tongTheoNhomDB(dbq.kh, huongHien), ttDB: tongTheoNhomDB(dbq.ngay, huongHien) } : { khDB: new Map(), ttDB: new Map() }), [dbOk, dbq, huongHien]);
+  const [fb, setFb] = useState({}); // kế hoạch đường bộ đang gõ: khóa nhóm hàng -> chữ ("" = xóa kế hoạch đường bộ của nhóm đó)
+  const boGoc = (nk) => (khDB.has(nk) ? soGon(khDB.get(nk).tan) : "");
+  const boHienTai = (nk) => (nk in fb ? fb[nk] : boGoc(nk));
+  const doiBo = Object.keys(fb).filter((nk) => fb[nk].trim() !== boGoc(nk));
+  const suaBo = sua && !kyMode;
   const dong = useMemo(() => { const o = { ...f }; for (const k of xoa) delete o[k]; return o; }, [f, xoa]);
   const rong = { tan: "", ghi_chu: "" };
   const giong = (a, b) => (a?.tan || "").trim() === (b?.tan || "").trim() && (a?.ghi_chu || "").trim() === (b?.ghi_chu || "").trim();
   const daXoa = [...xoa].filter((k) => goc[k]);
   const doi = [...Object.keys(dong).filter((k) => !giong(dong[k], goc[k] || rong)), ...daXoa];
-  const dat1 = (k, key, val) => setF({ ...f, [k]: { ...dong[k], [key]: val } });
+  const dat1 = (k, key, val, base) => setF({ ...f, [k]: { ...(dong[k] || base), [key]: val } }); // base: dòng chỉ có kế hoạch đường bộ (chưa có mục tiêu cảng) khi bắt đầu gõ mục tiêu cảng
   const xoaDong = (k) => { setXoa((o) => new Set(o).add(k)); setF((o) => { const n = { ...o }; delete n[k]; return n; }); };
+  // Bỏ cả dòng nhóm hàng: mục tiêu cảng và kế hoạch đường bộ của nhóm đó (chưa xóa thật cho tới khi bấm Lưu)
+  const xoaHang = (k, r) => { xoaDong(k); if (coDB) setFb((o) => ({ ...o, [khoaNhomDB(r.loai)]: "" })); };
+  // Dòng chỉ có kế hoạch đường bộ (chưa có mục tiêu cảng) vẫn hiện trong bảng của hướng đang xem
+  const kemBo = (huong, ds) => {
+    if (!coDB || huong !== huongHien) return ds;
+    const co = new Set(ds.map(([, r]) => khoaNhomDB(r.loai))), them = [];
+    for (const [nk, o] of khDB) if (!co.has(nk) && fb[nk] !== "") them.push([khoaDong(huong, o.nhom), { huong, loai: o.nhom, donVi: "", hang: "", tan: "", ghi_chu: "" }]);
+    return [...ds, ...them.sort((a, b) => a[1].loai.localeCompare(b[1].loai, "vi"))];
+  };
   const themDong = (huong) => {
     const t = them[huong] || {}, loai = (t.loai || "").trim(); if (!loai) return;
+    const bo = (t.bo || "").trim(); // kế hoạch đường bộ nhập ngay ở dòng thêm (tùy chọn)
+    if (bo && !(docSo(bo) >= 0)) return toast(`"${bo}" không phải số tấn`, "bad");
+    if (bo) setFb((o) => ({ ...o, [khoaNhomDB(loai)]: bo }));
     const donVi = c.coDonVi ? t.donVi || DON_VI[0][0] : "", hang = c.coLoaiHang ? (t.hang || "").trim() : "", k = khoaDong(huong, loai, donVi, hang);
     const tan = (t.tan || "").trim(); // khối lượng nhập ngay ở dòng thêm (tùy chọn)
     if (tan && !(docSo(tan) >= 0)) return toast(`"${tan}" không phải số tấn`, "bad");
     if (!dong[k]) { setF({ ...f, [k]: { huong, loai, donVi, hang, tan, ghi_chu: "" } }); setDangSua((o) => new Set(o).add(k)); setXoa((o) => { const n = new Set(o); n.delete(k); return n; }); }
     else if (tan) setF({ ...f, [k]: { ...dong[k], tan } }); // dòng đã có: cập nhật khối lượng
-    setThem({ ...them, [huong]: { ...t, loai: "", hang: "", tan: "" } });
+    setThem({ ...them, [huong]: { ...t, loai: "", hang: "", tan: "", bo: "" } });
   };
   // Vận tải: bảng theo form Excel (Loại hàng · Hướng · Loại xe · ĐVT · Tổng · Hòa Phát · Thuê ngoài · Ghi chú), mỗi dòng gộp hai dòng CSDL (hai đơn vị)
   const vt = !!c.coDonVi;
@@ -175,7 +201,8 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
     setThemV({ ...themV, loai: "", hang: "" });
   };
   // Số dòng chờ lưu theo cách người dùng thấy: vận tải gộp Hòa Phát + Thuê ngoài thành một dòng
-  const soDongDoi = vt ? new Set(doi.map((k) => { const r = dong[k] || goc[k]; return r ? `${r.huong}|${plain(r.loai)}|${plain(r.hang)}|${plain(r.nv || "")}` : k; })).size : doi.length;
+  const soDongDoi = vt ? new Set(doi.map((k) => { const r = dong[k] || goc[k]; return r ? `${r.huong}|${plain(r.loai)}|${plain(r.hang)}|${plain(r.nv || "")}` : k; })).size : new Set([...doi.map((k) => { const r = dong[k] || goc[k]; return r ? khoaNhomDB(r.loai) : k; }), ...doiBo]).size;
+  const coThayDoi = doi.length > 0 || doiBo.length > 0;
   const truoc = congThang(thang, -1);
   const [dsTruoc, setDsTruoc] = useState(null);
   useEffect(() => { let huy = false; if (sua && !kyMode) api.docSanLuongThang(nhom, truoc).then((r) => { if (!huy) setDsTruoc(r?.mucTieu || []); }).catch(() => {}); return () => { huy = true; }; }, [api, nhom, truoc, sua, kyMode]);
@@ -213,7 +240,15 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
       if (txt && !(tan >= 0)) return toast(`${r.loai}: mục tiêu phải là số tấn`, "bad");
       rows.push({ thang, huong: r.huong, loai: r.loai, donVi: r.donVi, hang: r.hang, nv: r.nv, tan, ghi_chu: r.ghi_chu.trim() || null });
     }
-    if (await run(() => (kyMode ? api.saveMucTieuKy(nhom, rows) : api.saveMucTieuNhom(nhom, rows)), `Đã lưu mục tiêu ${tenK} (${rows.length} dòng)`)) onLuu();
+    // Kế hoạch đường bộ đã đổi (chữ nhóm hàng lấy theo kế hoạch đã lưu, không có thì theo dòng trong bảng)
+    const chuNhom = new Map(Object.values(dong).filter((r) => r.huong === huongHien).map((r) => [khoaNhomDB(r.loai), r.loai]));
+    const khRows = [];
+    for (const nk of doiBo) {
+      const t = fb[nk].trim(), v = t ? docSo(t) : null; if (t && !(v >= 0)) return toast(`${khDB.get(nk)?.nhom || chuNhom.get(nk) || nk}: kế hoạch đường bộ phải là số tấn`, "bad");
+      khRows.push({ thang, nhom_hang: khDB.get(nk)?.nhom || chuNhom.get(nk) || nk, huong: huongHien, tan: v });
+    }
+    const ghi = async () => { if (rows.length) await (kyMode ? api.saveMucTieuKy(nhom, rows) : api.saveMucTieuNhom(nhom, rows)); if (khRows.length) await api.saveDuongBo({ kh: khRows }); };
+    if (await run(ghi, `Đã lưu mục tiêu ${tenK} (${soDongDoi} dòng${khRows.length ? `, ${khRows.length} kế hoạch đường bộ` : ""})`)) onLuu();
   };
   // Tổng theo hướng, chỉ tính các dòng đang hiện (theo bộ lọc đội xe)
   const tongMT = (huong) => Object.values(dong).filter((r) => r.huong === huong && loc(r)).reduce((s, r) => s + (docSo(r.tan) || 0), 0);
@@ -238,12 +273,16 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
       }
       hang.push(["Tổng", "", "", "", "", tHP, tTN, ...(kyMode ? [tSg] : []), tTT, tHP + tTN ? Math.round((tTT / (tHP + tTN)) * 10000) / 100 : "", ""]);
     } else {
-      hang.push(["Hướng", c.nhanLoai, ...(c.coLoaiHang ? ["Loại hàng"] : []), "Mục tiêu (t)", ...(kyMode ? ["Σ các tháng (t)"] : []), "Thực hiện (t)", "Đạt (%)", "Ghi chú"]);
+      hang.push(["Hướng", c.nhanLoai, ...(c.coLoaiHang ? ["Loại hàng"] : []), "Mục tiêu (t)", ...(kyMode ? ["Σ các tháng (t)"] : []), "Thực hiện (t)", "Đạt (%)", ...(cotBo ? ["Đường bộ (t)", "TH đường bộ (t)", "Đạt ĐB (%)"] : []), "Ghi chú"]);
       for (const [huong, ten] of dsHuong) {
-        const ds = Object.entries(dong).filter(([, r]) => r.huong === huong && loc(r)).sort((a, b) => (docSo(b[1].tan) || 0) - (docSo(a[1].tan) || 0) || a[1].loai.localeCompare(b[1].loai, "vi"));
-        for (const [k, r] of ds) { const mt = docSo(r.tan) || 0, tt = th.get(k) || 0; hang.push([ten, r.loai, ...(c.coLoaiHang ? [r.hang || "Mọi hàng"] : []), mt, ...(kyMode ? [tongThang.has(k) ? tongThang.get(k).tan : ""] : []), tt, mt ? Math.round((tt / mt) * 10000) / 100 : "", r.ghi_chu || ""]); }
+        const ds = kemBo(huong, Object.entries(dong).filter(([, r]) => r.huong === huong && loc(r)).sort((a, b) => (docSo(b[1].tan) || 0) - (docSo(a[1].tan) || 0) || a[1].loai.localeCompare(b[1].loai, "vi")));
+        const db = cotBo && huong === huongHien; let bk = 0, bt = 0;
+        for (const [k, r] of ds) {
+          const mt = docSo(r.tan) || 0, tt = th.get(k) || 0, nk = khoaNhomDB(r.loai), kh = docSo(boHienTai(nk)) || 0, ttb = ttDB.get(nk)?.tan || 0; bk += kh; bt += ttb;
+          hang.push([ten, r.loai, ...(c.coLoaiHang ? [r.hang || "Mọi hàng"] : []), mt, ...(kyMode ? [tongThang.has(k) ? tongThang.get(k).tan : ""] : []), tt, mt ? Math.round((tt / mt) * 10000) / 100 : "", ...(cotBo ? (db ? [kh || "", ttb || "", kh ? Math.round((ttb / kh) * 10000) / 100 : ""] : ["", "", ""]) : []), r.ghi_chu || ""]);
+        }
         const mtT = tongMT(huong), thT = tongTH(huong);
-        hang.push([`Tổng ${ten}`, "", ...(c.coLoaiHang ? [""] : []), mtT, ...(kyMode ? [""] : []), thT, mtT ? Math.round((thT / mtT) * 10000) / 100 : "", ""]);
+        hang.push([`Tổng ${ten}`, "", ...(c.coLoaiHang ? [""] : []), mtT, ...(kyMode ? [""] : []), thT, mtT ? Math.round((thT / mtT) * 10000) / 100 : "", ...(cotBo ? (db ? [bk, bt, bk ? Math.round((bt / bk) * 10000) / 100 : ""] : ["", "", ""]) : []), ""]);
       }
     }
     return xuatExcel(`${vt ? "Ke-hoach-van-tai" : "Muc-tieu-cang"}-${thang}`, [{ ten: `${vt ? "Kế hoạch vận tải" : "Mục tiêu"} ${tenK}`, hang }], { toast, fail });
@@ -264,8 +303,11 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
       {!thuMT && <>{vt ? <BangMucTieuVT ds={nhomVT} dong={dong} th={th} dangSua={dangSua} batSua={batSua} kyMode={kyMode} tongThang={tongThang} sua={sua} doi={doi} datO={datO} datGhiChu={datGhiChu} xoaNhom={xoaNhom} them={themV} setThem={setThemV} themNhom={themNhom} goiY={goiY} goiYHang={goiYHang} />
       : <div className={cn("grid items-start gap-3", dsHuong.length > 1 && "lg:grid-cols-2")}>
         {dsHuong.map(([huong, ten]) => {
-          const ds = Object.entries(dong).filter(([, r]) => r.huong === huong && loc(r)).sort((a, b) => (docSo(b[1].tan) || 0) - (docSo(a[1].tan) || 0) || a[1].loai.localeCompare(b[1].loai, "vi") || a[1].hang.localeCompare(b[1].hang, "vi"));
+          const ds = kemBo(huong, Object.entries(dong).filter(([, r]) => r.huong === huong && loc(r)).sort((a, b) => (docSo(b[1].tan) || 0) - (docSo(a[1].tan) || 0) || a[1].loai.localeCompare(b[1].loai, "vi") || a[1].hang.localeCompare(b[1].hang, "vi")));
           const mtT = tongMT(huong), thT = tongTH(huong), t = them[huong] || {};
+          const dbHuong = cotBo && huong === huongHien; // hướng này có các cột Đường bộ
+          const boKH = (r) => { const nk = khoaNhomDB(r.loai); return docSo(boHienTai(nk)) || 0; }, boTT = (r) => ttDB.get(khoaNhomDB(r.loai))?.tan || 0;
+          const boKHT = ds.reduce((x, [, r]) => x + boKH(r), 0), boTTT = ds.reduce((x, [, r]) => x + boTT(r), 0);
           return (
             <div key={huong} className="rounded-md border">
               <button type="button" onClick={() => daoH(huong)} aria-expanded={!thuH[huong]} title={thuH[huong] ? `Mở bảng ${ten}` : `Thu gọn bảng ${ten}`}
@@ -274,7 +316,7 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
                 <span className="ml-auto text-xs font-normal text-muted-foreground">{ds.length} dòng{thuH[huong] ? ` · mục tiêu ${so(mtT)} t · thực hiện ${so(thT)} t${mtT ? ` (${pct(thT / mtT)})` : ""}` : ""}</span></button>
               {!thuH[huong] && <><div className="scroll-x tfoot-cd cao-bang">
                 <table className="tbl text-xs">
-                  <thead><tr><th>{c.nhanLoai}</th>{c.coDonVi && <th>Đơn vị</th>}{c.coLoaiHang && <th>Loại hàng</th>}<th className="num">Mục tiêu (t)</th>{kyMode && <th className="num">Σ các tháng</th>}<th className="num">Thực hiện</th><th className="num">Đạt</th><th>Ghi chú</th>{sua && <th className="w-16" />}</tr></thead>
+                  <thead><tr><th>{c.nhanLoai}</th>{c.coDonVi && <th>Đơn vị</th>}{c.coLoaiHang && <th>Loại hàng</th>}<th className="num">Mục tiêu (t)</th>{kyMode && <th className="num">Σ các tháng</th>}<th className="num">Thực hiện</th><th className="num">Đạt</th>{dbHuong && <><th className="num border-l" title="Kế hoạch hàng đường bộ, không qua cảng">Đường bộ (t)</th><th className="num" title="Sản lượng đường bộ đã nhập theo ngày (Sản lượng thực tế › Đường bộ nhập/xuất)">TH đường bộ</th><th className="num">Đạt ĐB</th></>}<th>Ghi chú</th>{sua && <th className="w-16" />}</tr></thead>
                   <tbody>
                     {ds.map(([k, r]) => {
                       const mt = docSo(r.tan) || 0, tt = th.get(k) || 0, tauT = tau?.theoLoai.get(khoaLoai(huong, r.loai))?.tau;
@@ -284,20 +326,29 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
                           {c.coDonVi && <td className="whitespace-nowrap">{tenDonVi(r.donVi)}</td>}
                           {c.coLoaiHang && <td className="whitespace-nowrap">{r.hang || <span className="text-muted-foreground">Mọi hàng</span>}</td>}
                           <td className="num">{sua && dangSua.has(k)
-                            ? <Input className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={r.tan} placeholder="—" onChange={(e) => dat1(k, "tan", e.target.value)} autoFocus aria-label={`Mục tiêu ${r.loai} ${r.hang}`} />
+                            ? <Input className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={r.tan} placeholder="—" onChange={(e) => dat1(k, "tan", e.target.value, r)} autoFocus aria-label={`Mục tiêu ${r.loai} ${r.hang}`} />
                             : sua && nhom === "cang" ? <button type="button" onClick={(e) => setPb({ k, huong, loai: r.loai, neo: e.currentTarget })} title="Bấm để phân bổ vận tải (Băng tải / Chạy xe)" className={cn("ml-auto flex h-8 min-w-[7rem] items-center justify-end rounded-md border border-transparent px-2 tabular-nums transition-colors hover:border-input hover:bg-accent", pb?.k === k && "border-primary bg-primary/10")}>{r.tan || "—"}</button>
                             : (r.tan || "—")}</td>
                           {kyMode && <td className="num text-muted-foreground">{tongThang.has(k) ? so(tongThang.get(k).tan) : "—"}</td>}
                           <td className="num">{so(tt)}</td>
                           <td className={cn("num", mt > 0 && tt >= mt && "font-semibold text-ok")}>{mt ? pct(tt / mt) : ""}</td>
-                          <td className="min-w-[110px]">{sua && dangSua.has(k) ? <Input className="h-8" value={r.ghi_chu} onChange={(e) => dat1(k, "ghi_chu", e.target.value)} aria-label={`Ghi chú ${r.loai} ${r.hang}`} /> : r.ghi_chu}</td>
+                          {dbHuong && (() => {
+                            const nk = khoaNhomDB(r.loai), kh = boKH(r), ttb = boTT(r);
+                            return <>
+                              <td className="num border-l">{suaBo && dangSua.has(k)
+                                ? <Input className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={boHienTai(nk)} placeholder="—" onChange={(e) => setFb((o) => ({ ...o, [nk]: e.target.value }))} aria-label={`Kế hoạch đường bộ ${r.loai}`} />
+                                : <span className={cn(nk in fb && fb[nk].trim() !== boGoc(nk) && "bg-warn/10")}>{kh ? so(kh) : "—"}</span>}</td>
+                              <td className="num">{so(ttb)}</td>
+                              <td className={cn("num", kh > 0 && ttb >= kh && "font-semibold text-ok")}>{kh ? pct(ttb / kh) : ""}</td></>;
+                          })()}
+                          <td className="min-w-[110px]">{sua && dangSua.has(k) ? <Input className="h-8" value={r.ghi_chu} onChange={(e) => dat1(k, "ghi_chu", e.target.value, r)} aria-label={`Ghi chú ${r.loai} ${r.hang}`} /> : r.ghi_chu}</td>
                           {sua && <td className="w-16 whitespace-nowrap"><button type="button" className={cn("rounded p-1 hover:text-primary", dangSua.has(k) ? "text-primary" : "text-muted-foreground")} onClick={() => batSua(k)} title={dangSua.has(k) ? "Xong sửa (khóa dòng)" : "Sửa dòng"} aria-label={`${dangSua.has(k) ? "Xong sửa" : "Sửa"} dòng ${r.loai} ${r.hang}`}>{dangSua.has(k) ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}</button>
-                            <button type="button" className="rounded p-1 text-muted-foreground hover:text-bad" onClick={() => xoaDong(k)} title={`Xóa dòng ${r.loai}`} aria-label={`Xóa dòng ${r.loai} ${r.hang}`}><X className="h-4 w-4" /></button></td>}
+                            <button type="button" className="rounded p-1 text-muted-foreground hover:text-bad" onClick={() => xoaHang(k, r)} title={`Xóa dòng ${r.loai}`} aria-label={`Xóa dòng ${r.loai} ${r.hang}`}><X className="h-4 w-4" /></button></td>}
                         </tr>);
                     })}
-                    {!ds.length && <tr><td colSpan={(sua ? 6 : 5) + soCotPhu + (kyMode ? 1 : 0)} className="py-4 text-center text-muted-foreground">Chưa có dòng nào. Chọn {c.nhanLoai.toLowerCase()}{c.coLoaiHang ? ", loại hàng" : ""} ở ô bên dưới rồi bấm Thêm, nhập mục tiêu và bấm Lưu.</td></tr>}
+                    {!ds.length && <tr><td colSpan={(sua ? 6 : 5) + soCotPhu + (kyMode ? 1 : 0) + (dbHuong ? 3 : 0)} className="py-4 text-center text-muted-foreground">Chưa có dòng nào. Chọn {c.nhanLoai.toLowerCase()}{c.coLoaiHang ? ", loại hàng" : ""} ở ô bên dưới rồi bấm Thêm, nhập mục tiêu và bấm Lưu.</td></tr>}
                   </tbody>
-                  <tfoot><tr className="font-semibold"><td>Tổng</td>{c.coDonVi && <td />}{c.coLoaiHang && <td />}<td className="num">{so(mtT)}</td>{kyMode && <td className="num text-muted-foreground">{so([...tongThang.values()].filter((r) => r.huong === huong && loc(r)).reduce((s, r) => s + r.tan, 0))}</td>}<td className="num">{so(thT)}</td><td className="num">{mtT ? pct(thT / mtT) : ""}</td><td />{sua && <td />}</tr></tfoot>
+                  <tfoot><tr className="font-semibold"><td>Tổng</td>{c.coDonVi && <td />}{c.coLoaiHang && <td />}<td className="num">{so(mtT)}</td>{kyMode && <td className="num text-muted-foreground">{so([...tongThang.values()].filter((r) => r.huong === huong && loc(r)).reduce((s, r) => s + r.tan, 0))}</td>}<td className="num">{so(thT)}</td><td className="num">{mtT ? pct(thT / mtT) : ""}</td>{dbHuong && <><td className="num border-l">{so(boKHT)}</td><td className="num">{so(boTTT)}</td><td className="num">{boKHT ? pct(boTTT / boKHT) : ""}</td></>}<td />{sua && <td />}</tr></tfoot>
                 </table>
               </div>
               {sua && (
@@ -307,6 +358,8 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
                   {c.coDonVi && <NativeSelect className="h-9 w-40" value={t.donVi || DON_VI[0][0]} onChange={(e) => setThem({ ...them, [huong]: { ...t, donVi: e.target.value } })} options={dsDV} aria-label="Đơn vị thực hiện" />}
                   <Input className="w-36 text-right tabular-nums" inputMode="decimal" value={t.tan || ""} placeholder="Khối lượng (t)" aria-label="Khối lượng mục tiêu (tấn)"
                     onChange={(e) => setThem({ ...them, [huong]: { ...t, tan: e.target.value } })} onKeyDown={(e) => e.key === "Enter" && themDong(huong)} />
+                  {dbHuong && suaBo && <Input className="w-36 text-right tabular-nums" inputMode="decimal" value={t.bo || ""} placeholder="Đường bộ (t)" aria-label="Kế hoạch đường bộ (tấn)"
+                    onChange={(e) => setThem({ ...them, [huong]: { ...t, bo: e.target.value } })} onKeyDown={(e) => e.key === "Enter" && themDong(huong)} />}
                   <Button size="sm" variant="outline" disabled={!(t.loai || "").trim()} onClick={() => themDong(huong)}><Plus />Thêm</Button>
                 </div>)}</>}
             </div>);
@@ -314,7 +367,8 @@ function BangMucTieu({ nhom, thang, kyLoai = "thang", mucTieu, mucTieuThang = []
       </div>}
       <div className="flex flex-wrap items-center gap-2">
         <p className="flex-1 text-[0.6875rem] text-muted-foreground">{sua ? "Gõ số tấn (vd 400.000). Cột Thực hiện là tổng số đã nhập ở bảng thực tế bên dưới. Xóa số hoặc bấm x là bỏ mục tiêu dòng đó (bấm Lưu mới xóa hẳn). " : "Chỉ Quản lý / Quản trị đặt mục tiêu. Cột Thực hiện là tổng số đã nhập ở bảng thực tế bên dưới. "}{kyMode ? " Mục tiêu quý / năm nhập riêng; dòng nào chưa nhập thì Tổng quan cộng mục tiêu các tháng." : ""}</p>
-        {sua && <Button size="sm" disabled={!doi.length} onClick={luu}><Save />Lưu mục tiêu{doi.length ? ` (${soDongDoi} dòng)` : ""}</Button>}
+        {coDB && dbq !== undefined && !dbOk && <span className="text-[0.6875rem] text-warn">Cột Đường bộ cần chạy sql/36 và sql/37 trong Supabase.</span>}
+        {sua && <Button size="sm" disabled={!coThayDoi} onClick={luu}><Save />Lưu mục tiêu{coThayDoi ? ` (${soDongDoi} dòng)` : ""}</Button>}
       </div></>}
       {pb && dong[pb.k] && <HopPhanBoVT key={pb.k} neo={pb.neo} onDong={() => setPb(null)} tong={docSo(dong[pb.k].tan) || 0} hang={pb.loai} hangVT={pb.loai} nghiepVu={[pb.huong === "nhap" ? "Nhập tàu" : "Xuất tàu"]} huongVT="phuc_vu_cang" kyLoai={kyLoai} ky={thang} sua={sua} onXong={onPhanBo} />}
       {dan && <HopDanSL loai="muc_tieu" nhom={nhom} daCo={[...new Set((mucTieu || []).map((r) => r.loai_hang).filter(Boolean))]} onApDung={luuDan} onClose={() => setDan(false)} />}

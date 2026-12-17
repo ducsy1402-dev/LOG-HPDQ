@@ -8,10 +8,9 @@ import { cn } from "@/lib/utils";
 import SanLuongTab from "./SanLuongTab";
 import KhaiThacTau from "./KhaiThacTau";
 import DuongBoThucTe from "./DuongBoThucTe";
-import KeHoachDuongBo from "./KeHoachDuongBo";
 import SanXuatKeHoach from "../kehoach/SanXuatKeHoach";
 
-// Hộp Đặt mục tiêu có BỐN mục (anh Sỹ 20/11/2026), theo thứ tự: Kế hoạch nhập hàng · Kế hoạch xuất hàng (đổi tên từ "… Cảng" 17/12/2026; mục tiêu cảng theo nhóm hàng + phần Đường bộ nhập / xuất bằng xe: KeHoachDuongBo, hai hướng của bảng cũ) · Kế hoạch sản xuất (bảng Tên hàng · Tổng, trước là tab của Kế hoạch tổng hợp › Kế hoạch dài hạn) · Kế hoạch vận tải (= bảng Mục tiêu vận tải, trước nằm ở Thiết bị cơ giới › Kế hoạch dài hạn).
+// Hộp Đặt mục tiêu có BỐN mục (anh Sỹ 20/11/2026), theo thứ tự: Kế hoạch nhập hàng · Kế hoạch xuất hàng (đổi tên từ "… Cảng" 17/12/2026; mục tiêu cảng theo nhóm hàng; cột Đường bộ nằm CHUNG bảng (SanLuongTab › BangMucTieu), hai hướng của bảng cũ) · Kế hoạch sản xuất (bảng Tên hàng · Tổng, trước là tab của Kế hoạch tổng hợp › Kế hoạch dài hạn) · Kế hoạch vận tải (= bảng Mục tiêu vận tải, trước nằm ở Thiết bị cơ giới › Kế hoạch dài hạn).
 // Sản lượng thực tế có hai mục: Cảng nhập / xuất và Vận tải (bảng thực tế vận tải cũng chuyển từ Thiết bị cơ giới sang).
 // Hai hộp của trang Mục tiêu sản lượng › Khai thác cảng, dùng lại các bảng cũ (SanLuongTab) nhưng mỗi hộp chỉ một bảng:
 //   Đặt mục tiêu: mục tiêu sản lượng nhập / xuất theo nhóm hàng, theo THÁNG / QUÝ / NĂM (quản lý trở lên sửa; quý / năm nhập riêng, SQL 10);
@@ -36,7 +35,7 @@ export function HopDatMucTieu({ thang0, onClose, onLuu }) {
   const phanBo = (huongVT) => { setLocDau(huongVT); setLanVT((n) => n + 1); setMuc("van_tai"); }; // sau khi phân bổ vận tải: chuyển sang mục Kế hoạch vận tải (tab Phục vụ cảng / Phục vụ sản xuất)
   const [muc, setMuc] = useState("nhap"); // nhap | xuat | van_tai | san_xuat; các bảng mục tiêu luôn được dựng sẵn, chỉ ẩn / hiện, để chuyển mục không mất số đang gõ
   return (
-    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Kế hoạch dài hạn" description="Kế hoạch nhập hàng, kế hoạch xuất hàng (theo nhóm hàng; mỗi mục có phần Đường bộ), kế hoạch sản xuất và kế hoạch vận tải (loại xe, Hòa Phát / Thuê ngoài) của tháng, quý hoặc năm. Chỉ Quản lý / Quản trị đặt mục tiêu.">
+    <Dialog onOpenChange={(o) => !o && onClose()} className={RONG} title="Kế hoạch dài hạn" description="Kế hoạch nhập hàng, kế hoạch xuất hàng (theo nhóm hàng, kèm cột Đường bộ), kế hoạch sản xuất và kế hoạch vận tải (loại xe, Hòa Phát / Thuê ngoài) của tháng, quý hoặc năm. Chỉ Quản lý / Quản trị đặt mục tiêu.">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <MucTab muc={muc} setMuc={setMuc} ds={[["nhap", "Kế hoạch nhập hàng"], ["xuat", "Kế hoạch xuất hàng"], ["san_xuat", "Kế hoạch sản xuất"], ["van_tai", "Kế hoạch vận tải"]]} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -50,7 +49,6 @@ export function HopDatMucTieu({ thang0, onClose, onLuu }) {
         </div>
       </div>
       <div className={muc === "van_tai" || muc === "san_xuat" ? "hidden" : ""}><SanLuongTab nhom="cang" thang={ky} kyLoai={kyLoai} che="mucTieu" onLuu={onLuu} huongHien={muc === "xuat" ? "xuat" : "nhap"} onPhanBo={phanBo} /></div>
-      {(muc === "nhap" || muc === "xuat") && <KeHoachDuongBo huong={muc} kyLoai={kyLoai} ky={ky} />}
       <div className={muc === "van_tai" ? "" : "hidden"}><SanLuongTab key={`vt-${lanVT}`} nhom="van_tai" thang={ky} kyLoai={kyLoai} che="mucTieu" onLuu={onLuu} locDau={locDau} /></div>
       {muc === "san_xuat" && <SanXuatKeHoach kyLoai={kyLoai} ky={ky} onPhanBo={phanBo} />}
     </Dialog>
