@@ -98,10 +98,10 @@ export default function KeHoachCth() {
           {[["lich", "Lịch nhập – xuất"], ["chi-tieu", "Chỉ tiêu năm & tháng"]].map(([k, t]) => (
             <button key={k} type="button" role="tab" aria-selected={muc === k} onClick={() => doiMuc(k)} className={cn("rounded px-3 py-1 font-medium transition-colors", muc === k ? "bg-card text-foreground shadow-sm dark:bg-accent" : "text-muted-foreground hover:text-foreground")}>{t}</button>))}
         </div>
-        <NativeSelect className="h-8 w-32" value={String(nam)} onChange={(e) => setNam(+e.target.value)} options={dsNam.map((y) => [String(y), `Năm ${y}`])} aria-label="Năm kế hoạch" />
-        <NativeSelect className="h-8 w-48" value={bai} onChange={(e) => setBai(e.target.value)} placeholder="Tất cả kho / bãi" options={dsBai} aria-label="Lọc kho / bãi" />
-        <NativeSelect className="h-8 w-40" value={thang} onChange={(e) => setThang(e.target.value)} placeholder="Tất cả tháng" options={Array.from({ length: 12 }, (_, i) => [String(i + 1), `Tháng ${i + 1}`])} aria-label="Lọc tháng" />
-        <Input className="h-8 w-40" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm loại hàng…" aria-label="Tìm loại hàng" />
+        <NativeSelect className="h-7 w-32 text-xs" value={String(nam)} onChange={(e) => setNam(+e.target.value)} options={dsNam.map((y) => [String(y), `Năm ${y}`])} aria-label="Năm kế hoạch" />
+        <NativeSelect className="h-7 w-48 text-xs" value={bai} onChange={(e) => setBai(e.target.value)} placeholder="Tất cả kho / bãi" options={dsBai} aria-label="Lọc kho / bãi" />
+        <NativeSelect className="h-7 w-40 text-xs" value={thang} onChange={(e) => setThang(e.target.value)} placeholder="Tất cả tháng" options={Array.from({ length: 12 }, (_, i) => [String(i + 1), `Tháng ${i + 1}`])} aria-label="Lọc tháng" />
+        <Input className="h-7 w-40 text-xs" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm loại hàng…" aria-label="Tìm loại hàng" />
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="outline" onClick={xuat}><Download />Xuất Excel</Button>
           {sua && (muc === "lich"

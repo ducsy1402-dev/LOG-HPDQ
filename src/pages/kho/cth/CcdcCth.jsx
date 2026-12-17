@@ -76,8 +76,8 @@ export default function CcdcCth() {
   return (
     <div className="mt-3 grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect className="h-8 w-44" value={khu} onChange={(e) => setKhu(e.target.value)} placeholder="Tất cả vị trí" options={dsKhu.map((k) => [k, tenBaiCth(k)])} aria-label="Lọc theo bãi" />
-        <Input className="h-8 w-56" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm thiết bị, công năng, mã…" aria-label="Tìm CCDC" />
+        <NativeSelect className="h-7 w-44 text-xs" value={khu} onChange={(e) => setKhu(e.target.value)} placeholder="Tất cả vị trí" options={dsKhu.map((k) => [k, tenBaiCth(k)])} aria-label="Lọc theo bãi" />
+        <Input className="h-7 w-56 text-xs" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm thiết bị, công năng, mã…" aria-label="Tìm CCDC" />
         <span className="text-xs text-muted-foreground">{rowsBai.length} dòng theo bãi · {so(sl(rowsBai), 0)} thiết bị theo hồ sơ</span>
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="outline" onClick={xuat}><Download />Xuất Excel</Button>
@@ -90,7 +90,7 @@ export default function CcdcCth() {
         <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Tra cứu CCDC tổng hợp cấp Cảng tổng hợp ({cang.length} dòng)</summary>
         <div className="grid gap-2 border-t p-2">
           <div className="flex flex-wrap items-center gap-2">
-            <NativeSelect className="h-8 w-48" value={nhomCang} onChange={(e) => setNhomCang(e.target.value)} placeholder="Tất cả nhóm" options={dsNhom} aria-label="Lọc theo nhóm CCDC" />
+            <NativeSelect className="h-7 w-48 text-xs" value={nhomCang} onChange={(e) => setNhomCang(e.target.value)} placeholder="Tất cả nhóm" options={dsNhom} aria-label="Lọc theo nhóm CCDC" />
             <span className="text-xs text-muted-foreground">Nguồn: PORT_CCDC_BANG_DOI_CHIEU_DU_LIEU.xlsx · cột CTH. Bảng này chưa phân bổ đến từng bãi.</span>
           </div>
           <BangSua cot={COT_CANG} rows={rowsCang} sua={sua} onLuu={luuDong("cang")} onXoa={xoaDong} moi={{ khu: nhomCang || "", ten: "", ma: "", don_vi: "", so_luong: "" }} goiY={dsNhom} />
