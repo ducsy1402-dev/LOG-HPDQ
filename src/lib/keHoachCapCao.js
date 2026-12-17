@@ -35,3 +35,30 @@ export function nhanTrungBinh(m) {
   for (const o of m.values()) co.set(o.nhan, o.chia);
   return [...co].map(([n, c]) => `${n} ÷ ${c}`).join(" · ");
 }
+
+// ---- Trung bình MỖI NGÀY từ mục tiêu (dòng Trung bình ngày ở Kế hoạch Cảng, anh Sỹ 17/12/2026) ----
+const soNgayKy = (loai, ky) => {
+  if (loai === "thang") { const [y, m] = ky.split("-").map(Number); return new Date(y, m, 0).getDate(); }
+  if (loai === "quy") { const [y, q] = ky.split("-Q").map(Number); return [0, 1, 2].reduce((s, i) => s + new Date(y, (q - 1) * 3 + i + 1, 0).getDate(), 0); }
+  const y = +ky; return new Date(y, 1, 29).getMonth() === 1 ? 366 : 365;
+};
+const phang = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+// nguon = { thang, quy, nam }: mỗi kỳ là danh sách dòng mục tiêu { huong, loai_hang, tan } của kỳ ĐANG xem (thang) và các kỳ cấp trên.
+// Với mỗi dòng (hướng + nhóm hàng): tháng > 0 thì tháng ÷ số ngày của tháng; không thì quý ÷ số ngày của quý; không thì năm ÷ số ngày của năm.
+// Chỉ tính hướng `huong` và nhóm hàng `nhom` (trống = mọi nhóm). Trả { tan: trung bình mỗi ngày, nhan: "tháng ÷ 31 ngày" | "quý ÷ 92 ngày" … }
+export function trungBinhNgay(thang, nguon, huong, nhom = "") {
+  const lop = [["thang", thang, nguon?.thang], ["quy", `${thang.slice(0, 4)}-Q${Math.floor((+thang.slice(5, 7) - 1) / 3) + 1}`, nguon?.quy], ["nam", thang.slice(0, 4), nguon?.nam]];
+  const tong = lop.map(([loai, ky, rows]) => {
+    const m = new Map();
+    for (const r of rows || []) { if (r.huong !== huong || (nhom && phang(r.loai_hang) !== phang(nhom))) continue; m.set(phang(r.loai_hang), (m.get(phang(r.loai_hang)) || 0) + (+r.tan || 0)); }
+    return { loai, ky, m, n: soNgayKy(loai, ky) };
+  });
+  const khoa = new Set(tong.flatMap((x) => [...x.m.keys()])), nhan = new Map();
+  let tan = 0;
+  for (const k of khoa) {
+    const x = tong.find((y) => (y.m.get(k) || 0) > 0);
+    if (x) { tan += x.m.get(k) / x.n; nhan.set(x.loai, x.n); }
+  }
+  const ten = { thang: "tháng", quy: "quý", nam: "năm" };
+  return { tan, nhan: [...nhan].map(([l, n]) => `${ten[l]} ÷ ${n} ngày`).join(" · ") };
+}

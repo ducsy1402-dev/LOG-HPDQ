@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { capChaCua, gopTrungBinh, nhanTrungBinh } from "./keHoachCapCao";
+import { capChaCua, gopTrungBinh, nhanTrungBinh, trungBinhNgay } from "./keHoachCapCao";
 
 describe("kế hoạch cấp cao chia xuống", () => {
   it("kỳ cấp trên", () => {
@@ -27,5 +27,18 @@ describe("kế hoạch cấp cao chia xuống", () => {
   it("bỏ dòng không có số", () => {
     expect(gopTrungBinh([{ chia: 4, nhan: "năm", rows: [{ k: "a", tan: 0 }] }]).size).toBe(0);
     expect(gopTrungBinh(null).size).toBe(0);
+  });
+  it("trung bình mỗi ngày: tháng, không có thì quý, rồi năm; lọc hướng và nhóm hàng", () => {
+    const nguon = {
+      thang: [{ huong: "xuat", loai_hang: "HRC", tan: 31000 }],
+      quy: [{ huong: "xuat", loai_hang: "HRC", tan: 9200 }, { huong: "xuat", loai_hang: "Slab", tan: 9200 }, { huong: "nhap", loai_hang: "Than", tan: 920 }],
+      nam: [{ huong: "xuat", loai_hang: "Phôi", tan: 36500 }],
+    };
+    const r = trungBinhNgay("2026-12", nguon, "xuat"); // HRC: tháng 31000 ÷ 31 = 1000; Slab: quý 9200 ÷ 92 = 100; Phôi: năm 36500 ÷ 365 = 100
+    expect(Math.round(r.tan)).toBe(1200);
+    expect(r.nhan).toBe("tháng ÷ 31 ngày · quý ÷ 92 ngày · năm ÷ 365 ngày");
+    expect(Math.round(trungBinhNgay("2026-12", nguon, "xuat", "hrc").tan)).toBe(1000);
+    expect(Math.round(trungBinhNgay("2026-12", nguon, "nhap").tan)).toBe(10);
+    expect(trungBinhNgay("2026-12", {}, "xuat").tan).toBe(0);
   });
 });

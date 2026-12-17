@@ -13,6 +13,7 @@ import { ngayCuaThang } from "@/lib/sanLuongTT";
 import { dongHang } from "@/lib/sanLuong";
 import { klCanLam, trangThai, TRANG_THAI, TRANG_THAI_HIEN, doanBen } from "@/lib/linetime";
 import { xepHangBen } from "./Gantt";
+import { trungBinhNgay } from "@/lib/keHoachCapCao";
 import { ngayCuaChuyen, chiaDeuTheoGio, thucTeNgay, ngayDia, dichKeHoach, dauMocKH } from "@/lib/keHoachNgay";
 import { cn } from "@/lib/utils";
 import { useNhomHang } from "./useNhomHang";
@@ -113,6 +114,7 @@ export default function HopKeHoachNgay({ thang0, onClose, onLuu, nhung, tiepTheo
   const [loc, setLoc] = useState({ nhom: "", huong: "" });
   const [raw, setRaw] = useState(undefined); // kế hoạch đã lưu trong CSDL (rộng hơn tháng ±60 ngày, để dời theo lịch tàu); undefined: đang tải · null: chưa chạy SQL 13
   const [thucTe, setThucTe] = useState([]);
+  const [mt, setMt] = useState({}); // mục tiêu cảng của tháng đang xem và quý, năm chứa nó (để tính dòng Trung bình ngày)
   const [lan, setLan] = useState(0);
   const [sua, setSua] = useState({}); // ô đã gõ: "mã chuyến|ngày" -> chữ
   const [cua, setCua] = useState({ co: 14, bat: 0 }); // cửa sổ ngày: số ngày (31 = cả tháng) và vị trí ngày đầu
@@ -134,8 +136,9 @@ export default function HopKeHoachNgay({ thang0, onClose, onLuu, nhung, tiepTheo
   useEffect(() => {
     let huy = false; setRaw(undefined); setSua({}); setPop(null);
     const moc = (n, k) => ngayDia(new Date(n + "T00:00:00").getTime() + k * DAY);
-    Promise.all([api.docKeHoachNgay(moc(ngays[0], -60), moc(ngays[ngays.length - 1], 60)), api.docSanLuongThang("cang", thang).catch(() => null)])
-      .then(([r, sl]) => { if (!huy) { setRaw(r); setThucTe(sl?.thucTe || []); } }).catch(() => { if (!huy) setRaw(null); });
+    const quy = `${thang.slice(0, 4)}-Q${Math.floor((+thang.slice(5, 7) - 1) / 3) + 1}`;
+    Promise.all([api.docKeHoachNgay(moc(ngays[0], -60), moc(ngays[ngays.length - 1], 60)), api.docSanLuongThang("cang", thang).catch(() => null), api.docMucTieuKy("cang", quy).catch(() => null), api.docMucTieuKy("cang", thang.slice(0, 4)).catch(() => null)])
+      .then(([r, sl, q, n]) => { if (!huy) { setRaw(r); setThucTe(sl?.thucTe || []); setMt({ thang: sl?.mucTieu || [], quy: q || [], nam: n || [] }); } }).catch(() => { if (!huy) setRaw(null); });
     return () => { huy = true; };
   }, [api, ngays, thang, lan]);
   // Kế hoạch đã dời theo lịch tàu hiện tại (lịch tàu đổi thì khối lượng các ngày chia lại theo tỉ lệ thời gian); rows: các ngày của tháng đang xem
@@ -267,6 +270,8 @@ export default function HopKeHoachNgay({ thang0, onClose, onLuu, nhung, tiepTheo
   // Lọc theo nhóm hàng: bên (nhập / xuất) không có tàu nào ứng với loại hàng đó thì ẩn dòng cộng của bên đó (anh Sỹ 17/11/2026)
   const coTauBen = (h) => loc2.some((x) => hDua(x.v) === h);
   const dongTong = [["nhap", "Kế hoạch nhập", "Thực nhập"], ["xuat", "Kế hoạch xuất", "Thực xuất"]].filter(([h]) => (!loc.huong || loc.huong === h) && (!loc.nhom || coTauBen(h)));
+  // Dòng "Trung bình ngày": mục tiêu tháng ÷ số ngày của tháng (tháng chưa lập thì quý, rồi năm), theo hướng và nhóm hàng đang lọc
+  const tbNgay = (h) => trungBinhNgay(thang, mt, h, loc.nhom);
   const W = hien.length * CW;
   const cotNgay = (n) => { const d = new Date(n + "T00:00:00"); return { cn0: d.getDay() === 0, hn: n === homNay, d }; };
   // Nền lưới ngày dùng chung cho mọi khối (cột hôm nay tô xanh nhạt, chủ nhật tô xám)
@@ -338,6 +343,7 @@ export default function HopKeHoachNgay({ thang0, onClose, onLuu, nhung, tiepTheo
       hang.push([v.ten_tau, hDua(v) === "xuat" ? "Xuất" : "Nhập", x.dong.map((d) => d.loai).join(", "), klCanLam(v), ...gt.map((q) => q || ""), tong || ""]);
     }
     hang.push(["Cộng", "", "", "", ...tongNgay.map((q) => q || ""), tongNgay.reduce((s, q) => s + q, 0)]);
+    for (const [h, ten] of [["nhap", "nhập"], ["xuat", "xuất"]]) if (!loc.huong || loc.huong === h) { const t = tbNgay(h); hang.push([`Trung bình ngày (${ten})`, "", t.nhan, "", ...ngays.map(() => Math.round(t.tan * 100) / 100), ""]); }
     return xuatExcel(`Ke-hoach-cang-${thang}`, [{ ten: `Kế hoạch Cảng ${thang}`, hang }], { toast, fail });
   };
 
@@ -415,6 +421,11 @@ export default function HopKeHoachNgay({ thang0, onClose, onLuu, nhung, tiepTheo
                       <div className="sticky left-0 z-10 flex shrink-0 flex-col justify-center border-r bg-card px-2 py-1" style={{ width: LABEL }}>
                         <span>{tenTt}{loc.nhom ? ` · ${loc.nhom}` : ""}</span><span className="text-[0.6875rem] font-normal tabular-nums text-muted-foreground">tháng {so(thuc[h].reduce((s, x) => s + x, 0), 0)} t</span></div>
                       {hien.map((n) => { const t = thuc[h][ngays.indexOf(n)], { hn } = cotNgay(n); return <div key={n} className={cn("shrink-0 border-l bg-card px-1.5 py-1 text-right tabular-nums", hn && "bg-primary/10")} style={{ width: CW }}>{t ? so(t, 0) : ""}</div>; })}
+                    </div>,
+                    <div key={h + "b"} className="flex border-b text-muted-foreground" title={`Mục tiêu ${h === "xuat" ? "xuất" : "nhập"} chia đều mỗi ngày (${tbNgay(h).nhan || "chưa có kế hoạch tháng, quý, năm"}). Chỉ để đối chiếu.`}>
+                      <div className="sticky left-0 z-10 flex shrink-0 flex-col justify-center border-r bg-card px-2 py-1" style={{ width: LABEL }}>
+                        <span className="font-medium">Trung bình ngày{loc.nhom ? ` · ${loc.nhom}` : ""}</span><span className="truncate text-[0.6875rem] tabular-nums">{tbNgay(h).nhan || "chưa có kế hoạch"}</span></div>
+                      {hien.map((n) => { const { hn } = cotNgay(n); return <div key={n} className={cn("shrink-0 border-l bg-card px-1.5 py-1 text-right tabular-nums opacity-80", hn && "bg-primary/10")} style={{ width: CW }}>{so(tbNgay(h).tan, 0)}</div>; })}
                     </div>,
                   ])}
                 </div>
