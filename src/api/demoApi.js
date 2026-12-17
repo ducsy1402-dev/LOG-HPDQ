@@ -7,6 +7,7 @@ import { demoData } from "../data/demoData";
 import { DEMO_ROLE, DEMO_NHOM } from "../config";
 import { NHOM, khoaDong, tuDb } from "../lib/sanLuongTT";
 import { congThang } from "../lib/format";
+import cthSeed from "../data/cthSeed.json";
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -181,6 +182,23 @@ export function makeDemoApi() {
       for (const r of xoa) db.xuatDuongBo = db.xuatDuongBo.filter((x) => !cung(x, r));
       for (const r of ghi) { db.xuatDuongBo = db.xuatDuongBo.filter((x) => !cung(x, r)); db.xuatDuongBo.push({ ghi_chu: null, ...r }); }
       for (const r of kh) { db.keHoachDuongBo = db.keHoachDuongBo.filter((x) => !(x.thang === r.thang && x.nhom_hang === r.nhom_hang && (x.huong || "xuat") === r.huong)); if (r.tan != null) db.keHoachDuongBo.push({ ...r }); }
+    },
+    // Điều hành kho bãi CTH (SQL 40), trong bộ nhớ: xem docCth / saveCth ở supabaseApi.js
+    async docCth() {
+      await wait(60);
+      if (!db.cth) { let n = 0; const id = (r) => ({ id: ++n, ...r }); db.cth = { ccdc: cthSeed.ccdc.map(id), chiTieu: cthSeed.chiTieu.map(id), lich: cthSeed.lich.map(id), n }; }
+      return clone({ ccdc: db.cth.ccdc, chiTieu: db.cth.chiTieu, lich: db.cth.lich });
+    },
+    async saveCth(bang, { ghi = [], xoa = [], thay = false }) {
+      can("nhap"); await wait(); await this.docCth();
+      const k = { cth_ccdc: "ccdc", cth_chi_tieu: "chiTieu", cth_lich: "lich" }[bang];
+      if (!k) throw new Error("Bảng CTH không hợp lệ");
+      if (thay) db.cth[k] = db.cth[k].filter((r) => (bang === "cth_lich" ? !r.tham_chieu : false));
+      db.cth[k] = db.cth[k].filter((r) => !xoa.includes(r.id));
+      for (const r of ghi) {
+        if (r.id == null) db.cth[k].push({ ...r, id: ++db.cth.n });
+        else db.cth[k] = db.cth[k].map((x) => (x.id === r.id ? { ...x, ...r } : x));
+      }
     },
     // Kế hoạch sản lượng theo ngày, theo chuyến tàu (SQL 13): dữ liệu mẫu trong bộ nhớ
     async docKeHoachTH(ky) { await wait(60); const k = db.khTH; return clone({ th: k.th.filter((x) => x.ky === ky), xe: k.xe.filter((x) => x.ky === ky), kho: k.kho.filter((x) => x.ky === ky) }); },

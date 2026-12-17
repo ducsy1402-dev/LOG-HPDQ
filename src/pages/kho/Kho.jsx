@@ -120,7 +120,7 @@ function KhoTab({ tab, kho }) {
         <NutKho icon={PenLine} ngan="Nhập / Xuất" title={nhap ? "Xuất/nhập kho" : "Xuất/nhập kho (cần quyền nhập liệu)"} onClick={() => setMo("nhap")} disabled={!nhap} chinh />
 
         <NutKho icon={Layers} ngan="Phân loại" title="Phân loại tồn (cần giải phóng / đầu cơ)" onClick={() => setMo("phan-loai")} />
-        {loai === "thanh_pham" && <NutKho icon={Building2} ngan="Điều hành kho bãi CTH" title="Điều hành kho bãi CTH: Sơ đồ CTH (ghim lấp đầy từng bãi) và Phương án sức chứa" onClick={() => setMo("dieu-hanh-cth")} />}
+        {loai === "thanh_pham" && <NutKho icon={Building2} ngan="Điều hành kho bãi CTH" title="Điều hành kho bãi CTH: Sơ đồ CTH, Phương án sức chứa, CCDC và Kế hoạch kho bãi CTH" onClick={() => setMo("dieu-hanh-cth")} />}
         <span className="ml-auto text-xs text-muted-foreground">{tab.ten}: {kho.dong.length} gian / lô · tồn {so(kho.dong.reduce((s, d) => s + d.ton, 0), 0)} t</span>
       </div>
 
@@ -129,7 +129,7 @@ function KhoTab({ tab, kho }) {
       {hop("ke-hoach", `Kế hoạch xuất/nhập kho · ${tab.ten}`, "Kế hoạch nhập / xuất của các bãi nhỏ theo ngày, tuần, tháng, năm.", <KeHoachKho loai={loai} kho={kho} nhan={tab.ten} />)}
       {hop("xem-kh", `Xem kế hoạch · ${tab.ten}`, "Kế hoạch so với thực tế theo sổ nhập – xuất.", <XemKeHoach kho={kho} />)}
 
-      {loai === "thanh_pham" && hop("dieu-hanh-cth", "Điều hành kho bãi CTH", "Sơ đồ mặt bằng Cảng tổng hợp (bấm ghim xem chi tiết bãi) và danh mục phương án sức chứa của kho / bãi.", <DieuHanhCTH kho={kho} onMoBai={setMoBai} />, "max-w-[min(1500px,calc(100vw-24px))]")}
+      {loai === "thanh_pham" && hop("dieu-hanh-cth", "Điều hành kho bãi CTH", "Sơ đồ mặt bằng Cảng tổng hợp, phương án sức chứa, danh mục CCDC và kế hoạch kho bãi CTH (CCDC và Kế hoạch CTH lưu riêng, độc lập với kho của web).", <DieuHanhCTH kho={kho} onMoBai={setMoBai} />, "max-w-[min(1500px,calc(100vw-24px))]")}
       {moBai && kho.bai?.some((b) => b.ten_bai === moBai) && <ChiTietBai b={kho.bai.find((b) => b.ten_bai === moBai)} kho={kho} onClose={() => setMoBai(null)} />}
 
       {hop("phan-loai", `Phân loại tồn · ${tab.ten}`, undefined, <PhanLoaiTon loai={loai} kho={kho} />)}

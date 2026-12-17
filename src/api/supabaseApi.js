@@ -245,6 +245,26 @@ export function makeSupabaseApi() {
         ...kh.filter((r) => r.tan != null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").upsert({ ...r, updated_at: now() }, { onConflict: "thang,nhom_hang,huong" }))),
         ...kh.filter((r) => r.tan == null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").delete().eq("thang", r.thang).eq("nhom_hang", r.nhom_hang).eq("huong", r.huong)))]);
     },
+    // ĐIỀU HÀNH KHO BÃI CTH (SQL 40): ba bảng RIÊNG cth_ccdc, cth_chi_tieu, cth_lich, ĐỘC LẬP với kho / kế hoạch / sản lượng của web chính. null = chưa chạy SQL 40
+    async docCth() {
+      try {
+        const [ccdc, chiTieu, lich] = await Promise.all([
+          fetchAll(() => sb.from("cth_ccdc").select("*").order("thu_tu").order("id")),
+          fetchAll(() => sb.from("cth_chi_tieu").select("*").order("nam").order("id")),
+          fetchAll(() => sb.from("cth_lich").select("*").order("ngay").order("id")),
+        ]);
+        return { ccdc, chiTieu, lich };
+      } catch { return null; }
+    },
+    // bang: "cth_ccdc" | "cth_chi_tieu" | "cth_lich"; ghi: dòng có id thì sửa, không có id thì thêm; xoa: danh sách id; thay: xóa trước (cth_lich: chỉ dòng tham chiếu Excel) rồi thêm các dòng ghi (nạp lại dữ liệu mẫu)
+    async saveCth(bang, { ghi = [], xoa = [], thay = false }) {
+      if (!["cth_ccdc", "cth_chi_tieu", "cth_lich"].includes(bang)) throw new Error("Bảng CTH không hợp lệ");
+      if (thay) { let q = sb.from(bang).delete().gte("id", 0); if (bang === "cth_lich") q = q.eq("tham_chieu", true); ok(await q); }
+      if (xoa.length) ok(await sb.from(bang).delete().in("id", xoa));
+      const moi = ghi.filter((r) => r.id == null).map(({ id: _i, ...r }) => ({ ...r, updated_at: now() }));
+      await song([...chunk(moi, 300).map((c) => async () => ok(await sb.from(bang).insert(c))),
+        ...ghi.filter((r) => r.id != null).map(({ id, ...r }) => async () => ok(await sb.from(bang).update({ ...r, updated_at: now() }).eq("id", id)))]);
+    },
     // Kế hoạch sản lượng theo ngày, theo chuyến tàu (SQL 13): các dòng { id, voyage_id, ngay, khoi_luong } từ ngày tu đến ngày den (yyyy-mm-dd); null = chưa chạy SQL 13
     async docKeHoachNgay(tu, den) {
       const r = await sb.from("ke_hoach_san_luong_ngay").select("*").gte("ngay", tu).lte("ngay", den).order("ngay").range(0, 9999);
