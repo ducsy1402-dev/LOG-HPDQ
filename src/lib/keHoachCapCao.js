@@ -26,6 +26,9 @@ export function gopTrungBinh(nguon) {
   return m;
 }
 
+// Ghi chú nguồn theo danh sách kỳ cấp trên (dùng khi chưa có số nào để chia): "quý ÷ 3 · năm ÷ 12"
+export const nhanCapCao = (ds) => (ds || []).map((g) => `${g.nhan} ÷ ${g.chia}`).join(" · ");
+
 // Ghi chú nguồn của cột: "quý ÷ 3 · năm ÷ 12"
 export function nhanTrungBinh(m) {
   const co = new Map();

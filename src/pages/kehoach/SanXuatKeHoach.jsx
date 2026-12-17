@@ -4,7 +4,7 @@ import { useApp } from "@/store";
 import { useKho } from "../kho/useKho";
 import { tenKy } from "@/lib/ky";
 import { plain } from "@/lib/format";
-import { capChaCua, gopTrungBinh, nhanTrungBinh } from "@/lib/keHoachCapCao";
+import { capChaCua, gopTrungBinh, nhanTrungBinh, nhanCapCao } from "@/lib/keHoachCapCao";
 import BangKeHoach from "./BangKeHoach";
 import { useLoaiHangGoiY } from "../cang/SanLuongTab";
 
@@ -37,5 +37,5 @@ export default function SanXuatKeHoach({ kyLoai, ky, onPhanBo }) {
   const dsHang = useLoaiHangGoiY(daCo);
   if (data === null) return <div className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">Chưa có bảng kế hoạch: quản trị chạy <b>sql/22_ke_hoach_xuat_ban.sql</b> trong Supabase › SQL Editor rồi tải lại web.</div>;
   if (data === undefined) return <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" />Đang tải kế hoạch sản xuất…</div>;
-  return <BangKeHoach loai="san_xuat" ky={ky} nhanKy={tenKy(kyLoai, ky)} data={data} kho={kho} sua={sua} dsHang={dsHang} loaiXe={[]} onLuu={() => setLan((n) => n + 1)} onPhanBo={onPhanBo} tbCap={tbCap} nhanTB={nhanTrungBinh(tbCap)} />;
+  return <BangKeHoach loai="san_xuat" ky={ky} nhanKy={tenKy(kyLoai, ky)} data={data} kho={kho} sua={sua} dsHang={dsHang} loaiXe={[]} onLuu={() => setLan((n) => n + 1)} onPhanBo={onPhanBo} tbCap={tbCap} coTB={capChaCua(kyLoai, ky).length > 0} nhanTB={nhanTrungBinh(tbCap) || nhanCapCao(capChaCua(kyLoai, ky))} />;
 }

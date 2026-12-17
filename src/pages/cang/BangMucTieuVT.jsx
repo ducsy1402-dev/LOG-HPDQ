@@ -13,7 +13,7 @@ import { NHOM, HUONG_NGAN, NGHIEP_VU, khoaCot } from "@/lib/sanLuongTT";
 // Mỗi dòng gộp hai dòng CSDL (Hòa Phát, Thuê ngoài); Tổng = Hòa Phát + Thuê ngoài (tự cộng, không nhập).
 // Thêm hai cột đối chiếu: Thực hiện (cộng từ bảng thực tế) và Đạt (%). Sản lượng thực tế không chia theo nghiệp vụ nên khi một cột thực tế (hướng + loại xe + loại hàng) dùng cho nhiều nghiệp vụ thì
 // Thực hiện / Đạt của các dòng đó để trống, chỉ cộng một lần ở dòng Tổng. Quý / năm có thêm cột Σ các tháng.
-export default function BangMucTieuVT({ ds, dong, th, dangSua, batSua, kyMode, tongThang, tbCap, nhanTB, sua, doi, datO, datGhiChu, xoaNhom, them, setThem, themNhom, goiY, goiYHang }) {
+export default function BangMucTieuVT({ ds, dong, th, dangSua, batSua, kyMode, tongThang, tbCap, coTB, nhanTB, sua, doi, datO, datGhiChu, xoaNhom, them, setThem, themNhom, goiY, goiYHang }) {
   const c = NHOM.van_tai;
   const v = (k) => (k ? dong[k]?.tan ?? "" : "");
   const num = (k) => (k ? docSo(String(v(k))) || 0 : 0);
@@ -27,7 +27,6 @@ export default function BangMucTieuVT({ ds, dong, th, dangSua, batSua, kyMode, t
   const tHP = ds.reduce((s, o) => s + num(o.hp), 0), tTN = ds.reduce((s, o) => s + num(o.tn) + o.khac.reduce((x, k) => x + num(k), 0), 0), tTong = tHP + tTN;
   const tTH = useMemo(() => { const seen = new Set(); let t = 0; for (const o of ds) for (const k of keysCua(o)) { const ck = cotTT(k); if (ck && !seen.has(ck)) { seen.add(ck); t += th.get(ck) || 0; } } return t; }, [ds, dong, th]); // eslint-disable-line react-hooks/exhaustive-deps
   const tThang = kyMode ? [...tongThang.values()].reduce((s, r) => s + r.tan, 0) : 0;
-  const coTB = !!tbCap && tbCap.size > 0;
   const tb = (o) => [o.hp, o.tn, ...o.khac].reduce((s, k) => s + (k && tbCap?.get(k)?.tan || 0), 0);
   const tTB = coTB ? ds.reduce((s, o) => s + tb(o), 0) : 0;
   const sigma = (o) => [o.hp, o.tn, ...o.khac].reduce((s, k) => s + (k && tongThang.has(k) ? tongThang.get(k).tan : 0), 0);
@@ -56,7 +55,7 @@ export default function BangMucTieuVT({ ds, dong, th, dangSua, batSua, kyMode, t
                   <td>Tấn</td>
                   <td className="num">{o_(o, "hp")}</td>
                   <td className="num" title={o.khac.length ? "Có số thuê ngoài cũ ghi theo từng nhà thầu, đã cộng vào Tổng" : undefined}>{o_(o, "tn")}</td>
-                  {coTB && <td className="num text-muted-foreground/80" title={tb(o) ? `Hòa Phát ${so(tbCap.get(o.hp)?.tan || 0)} · Thuê ngoài ${so(tb(o) - (tbCap.get(o.hp)?.tan || 0))}` : undefined}>{tb(o) ? so(tb(o)) : "—"}</td>}
+                  {coTB && <td className="num text-muted-foreground/80" title={tbCap?.size ? `Hòa Phát ${so(tbCap.get(o.hp)?.tan || 0)} · Thuê ngoài ${so(tb(o) - (tbCap.get(o.hp)?.tan || 0))}` : undefined}>{so(tb(o))}</td>}
                   {kyMode && <td className="num text-muted-foreground">{sigma(o) ? so(sigma(o)) : ""}</td>}
                   <td className="num" title={nhieu ? "Sản lượng thực tế nhập chung cho các nghiệp vụ cùng hướng, loại xe, loại hàng: xem dòng Tổng" : undefined}>{nhieu ? "" : so(tt)}</td>
                   <td className={cn("num", !nhieu && tong > 0 && tt >= tong && "font-semibold text-ok")}>{!nhieu && tong ? pct(tt / tong) : ""}</td>
