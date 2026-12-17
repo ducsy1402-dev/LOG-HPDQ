@@ -226,12 +226,13 @@ export function makeSupabaseApi() {
     // Đường bộ nhập / xuất (SQL 36 + 37) của các tháng `thangs` (yyyy-mm, liền nhau hoặc không):
     //   { ngay: [{ ngay, nhom_hang, huong, tan, ghi_chu }] (sản lượng theo ngày), kh: [{ thang, nhom_hang, huong, tan }] (kế hoạch tháng), coHuong }; null = chưa chạy SQL 36;
     //   coHuong = false: chưa chạy SQL 37 (bảng chưa có cột huong, mọi dòng coi là xuất, chưa ghi được đường bộ nhập)
+    // `thangs` có thể kèm khóa kế hoạch quý ("2026-Q4") và năm ("2026") (SQL 38): chỉ các khóa tháng quyết định khoảng ngày của sản lượng; kế hoạch lấy theo mọi khóa
     async docDuongBo(thangs) {
-      const ds = [...thangs].sort(), tu = ds[0] + "-01", den = congThang(ds[ds.length - 1], 1) + "-01";
+      const tat = [...new Set(thangs)], ds = tat.filter((t) => /^\d{4}-\d{2}$/.test(t)).sort(), tu = ds[0] + "-01", den = ds.length ? congThang(ds[ds.length - 1], 1) + "-01" : "";
       try {
         const [a, b, h] = await Promise.all([
-          fetchAll(() => sb.from("xuat_duong_bo").select("*").gte("ngay", tu).lt("ngay", den).order("ngay").order("id")),
-          fetchAll(() => sb.from("ke_hoach_duong_bo").select("*").in("thang", ds).order("id")),
+          ds.length ? fetchAll(() => sb.from("xuat_duong_bo").select("*").gte("ngay", tu).lt("ngay", den).order("ngay").order("id")) : Promise.resolve([]),
+          fetchAll(() => sb.from("ke_hoach_duong_bo").select("*").in("thang", tat).order("id")),
           sb.from("xuat_duong_bo").select("huong").limit(1),
         ]);
         return { ngay: a, kh: b, coHuong: !h.error };
