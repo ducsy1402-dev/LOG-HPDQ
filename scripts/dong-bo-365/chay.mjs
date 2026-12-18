@@ -48,6 +48,11 @@ export async function chayDongBo(deps) {
     const buf = congKhai ? info.buf : await deps.taiFile(token, info);
     const { bang, tenSheet } = deps.docBangTuExcel(buf, { tenSheet: env.M365_SHEET || "" });
     log(`Đọc sheet "${tenSheet}": ${bang.length} dòng`);
+    if (env.XEM_TAU) { // kiểm tra: in tiêu đề và các dòng có chứa chữ cần tìm (không phân biệt hoa thường)
+      const can = String(env.XEM_TAU).toLowerCase(), td = bang.find((r) => (r || []).some((c) => /^b[eế]n$/i.test(String(c ?? "").trim()))) || [];
+      log("XEM_TAU tiêu đề: " + JSON.stringify(td.map((c) => String(c ?? "").trim())));
+      bang.forEach((r, i) => { if ((r || []).some((c) => String(c ?? "").toLowerCase().includes(can))) log(`XEM_TAU dòng ${i + 1}: ` + JSON.stringify((r || []).map((c) => String(c ?? "").trim()))); });
+    }
     const du = await deps.taiDuLieu(now);
     let kq;
     if (chiXemThu) {

@@ -15,6 +15,10 @@ on:
         description: "Chạy lại dù file chưa đổi từ lần trước"
         type: boolean
         default: false
+      xem_tau:
+        description: "Chỉ để kiểm tra: in ra các dòng của file có chứa chữ này (VD tên tàu)"
+        type: string
+        default: ""
 concurrency:
   group: dong-bo-365
   cancel-in-progress: false
@@ -51,4 +55,5 @@ jobs:
           DONG_BO_EMAIL: ${{ secrets.DONG_BO_EMAIL }}
           DONG_BO_MAT_KHAU: ${{ secrets.DONG_BO_MAT_KHAU }}
           CHI_XEM_THU: ${{ github.event_name == 'workflow_dispatch' && inputs.chi_xem_thu && '1' || '0' }}
+          XEM_TAU: ${{ github.event_name == 'workflow_dispatch' && inputs.xem_tau || '' }}
           CHAY_LAI: ${{ github.event_name == 'workflow_dispatch' && inputs.chay_lai && '1' || '0' }}
