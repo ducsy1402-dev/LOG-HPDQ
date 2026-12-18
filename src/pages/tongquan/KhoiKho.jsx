@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/store";
 import EChart from "@/components/EChart";
-import { so, pct, r2, DAY } from "@/lib/format";
+import { so, pct, r2 } from "@/lib/format";
 import { chuoiKho, tonTheoTuoi, dsNhomKho, NHOM_TUOI, nhomTuoi } from "@/lib/bieuDoKho";
-import { useKho } from "../kho/useKho";
 import { MAU } from "./khung";
-import { Khung, ChuaCo, Chon, ChonDs, BangChiTiet, nghin } from "./khungBD";
+import { Khung, Chon, ChonDs, BangChiTiet, nghin } from "./khungBD";
 
 // Khối 5 biểu đồ kho phía dưới Linetime (Tổng quan), cùng kỳ (tuần / tháng / quý / năm) với khối sản lượng:
 //  1. Kho thành phẩm và 2. Kho nguyên liệu: kế hoạch – lũy kế nhập / xuất, tồn (kế hoạch lấy từ Kho › Kế hoạch Xuất/Nhập tồn), lọc theo loại hàng (nhóm hàng)

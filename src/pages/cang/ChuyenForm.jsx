@@ -9,7 +9,7 @@ import { NgayGio } from "@/components/ui/ngaygio";
 import { maChuyenMoi } from "@/lib/linetime";
 import { tachDanhSach } from "@/lib/danTau";
 import { benLienKe, laBenLienKe, tuyenCuaBen, benTheoViTri, tenTuyen } from "@/lib/capBen";
-import { toLocalInput, fromLocalInput, ms, plain, so, met, ngayGio, docSo } from "@/lib/format";
+import { toLocalInput, fromLocalInput, ms, plain, so, met, docSo } from "@/lib/format";
 import { tenBen, noiHaiBen } from "./BangTauBen";
 import { useThietBi } from "@/thietbi/Host";
 

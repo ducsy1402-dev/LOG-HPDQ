@@ -5,7 +5,7 @@ import { useApp as useLogistics, useHash } from "@/store";
 import { Card, Badge, Empty, StateBadge } from "../components/ui";
 import { tinhDieuDo } from "../lib/dieuDo";
 import { tinhDaiHan } from "./plan/LongTerm";
-import { chenhTone, chenhLabel, rateTone } from "../lib/compute";
+import { chenhTone, chenhLabel } from "../lib/compute";
 import { fmtD } from "../lib/plan";
 import { pct, vn, diffDays, thu, vnShort, shortTo } from "../lib/utils";
 import { TauLamHang, ThietBiGan, TonKhoBai, GiaoCa, HopXeRanh, useTauLamHang } from "./dieudo/KhoiDieuDo";

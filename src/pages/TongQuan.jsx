@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MucIcon, PageHead, Empty } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { tenBen, tenBenChuyen } from "./cang/BangTauBen";
+import { tenBenChuyen } from "./cang/BangTauBen";
 import { useThietBi } from "@/thietbi/Host";
 import { useKho } from "./kho/useKho";
 import { HopTQ } from "./tongquan/khung";

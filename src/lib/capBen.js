@@ -8,8 +8,7 @@
 // Tuyến bến, mốc mét từng bến lấy ở Danh mục › Cầu bến (cột Tuyến, Từ mét, Đến mét, Đầu góc vuông); chưa có thì theo bố trí mặc định dưới đây.
 // Chiều dài tàu là LOA của chuyến.
 import { doanBen } from "./linetime";
-import { plain, ms, met } from "./format";
-import { noiHaiBen } from "./tenBen";
+import { plain } from "./format";
 import { VI_TRI_MAC_DINH } from "../data/danhMucGoc";
 import { uocThongSo } from "./xepBen";
 

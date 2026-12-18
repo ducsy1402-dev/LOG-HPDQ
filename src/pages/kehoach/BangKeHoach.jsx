@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChonGo } from "@/components/ui/combobox";
 import { so, docSo, plain } from "@/lib/format";
-import { KE_HOACH, dongKeHoach, tongDong, r2, loaiKyCua } from "@/lib/keHoachTH";
+import { KE_HOACH, dongKeHoach, r2 } from "@/lib/keHoachTH";
 import HopPhanKho from "./HopPhanKho";
 import HopPhanXe from "./HopPhanXe";
 import HopSanXuatVT from "./HopSanXuatVT";

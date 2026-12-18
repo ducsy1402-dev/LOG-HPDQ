@@ -10,8 +10,11 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./index.css";
 import App from "./App";
+import { DEMO } from "./config";
+import { napDemo } from "./api/demoLoader";
 
-createRoot(document.getElementById("root")).render(<StrictMode><App /></StrictMode>);
+// Bản demo cần nạp mã dữ liệu mẫu trước khi vẽ; web thật vẽ ngay
+(DEMO ? napDemo() : Promise.resolve()).then(() => createRoot(document.getElementById("root")).render(<StrictMode><App /></StrictMode>));
 
 // ---- Ứng dụng cài được (PWA) ----
 // Chỉ đăng ký service worker ở bản build (web thật), không dùng khi chạy thử npm run dev.

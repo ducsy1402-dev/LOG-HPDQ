@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect, Field, Checkbox } from "@/components/ui/input";
+import { Input, NativeSelect, Field } from "@/components/ui/input";
 import { NgayGio } from "@/components/ui/ngaygio";
 import { Dialog } from "@/components/ui/dialog";
 import { KIEU_TP, MOC_TP, MOC_MAC_DINH } from "@/lib/laytime";

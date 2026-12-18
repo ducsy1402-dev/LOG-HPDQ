@@ -7,7 +7,7 @@ import { NgayGio } from "@/components/ui/ngaygio";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmButton, Empty } from "@/components/common";
 import { chiSo } from "@/lib/linetime";
-import { so, ngayGio, thoiLuong, ms, toLocalInput, fromLocalInput } from "@/lib/format";
+import { so, ngayGio, ms, toLocalInput, fromLocalInput } from "@/lib/format";
 import { docSo } from "@/lib/paste";
 import { tenBen, tenBenChuyen, noiHaiBen } from "./BangTauBen";
 import { benLienKe, laBenLienKe } from "@/lib/capBen";

@@ -12,7 +12,7 @@ import { MOC, DU_KIEN, chiSo, laChoHang } from "@/lib/linetime";
 import { mocDuKien } from "@/lib/xepBen";
 import { duToan, laCQD, tenMoc } from "@/lib/laytime";
 import { canhBaoChuyen } from "@/lib/checks";
-import { so, met, ngayGio, ngayGioNam, thoiLuong, toLocalInput, fromLocalInput, tien, pct, ms, docSo } from "@/lib/format";
+import { so, met, ngayGio, ngayGioNam, thoiLuong, toLocalInput, fromLocalInput, pct, ms, docSo } from "@/lib/format";
 import { LY_DO_DUNG, TRU_MAC_DINH, TRONG_MANG_MAC_DINH } from "@/data/danhMucGoc";
 import { cn } from "@/lib/utils";
 import ChuyenForm from "./ChuyenForm";
@@ -53,7 +53,7 @@ export function NoiDungPhieu({ v, onDaXoa }) {
   const stops = D.stopsOf(id);
   const cs = chiSo(v, stops, D.now);
   const dt = duToan(v, stops, null, D.now);
-  const canh = canhBaoChuyen(v, { stops, tien: t, nguong: D.nguong, now: D.now });
+  const canh = canhBaoChuyen(v, { stops, nguong: D.nguong, now: D.now });
   const b = D.bmap[v.ben_ma], bPhu = v.ben_phu ? D.bmap[v.ben_phu] : null;
   const viTriBen = viTriChu(v.vi_tri, v.loa); // vị trí mét trên tuyến bến, VD (230–397)
   const gioiHan = (x) => `${tenBen(x.ma)} ≤ ${so(x.dwt_max)} DWT, mớn ${x.mon_cung ? "≤" : ""}${so(x.mon_max, 2)} m, dài ${met(x.loa_max)} m`;

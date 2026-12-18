@@ -10,7 +10,7 @@ import { useThietBi } from "@/thietbi/Host";
 import { so, plain } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { docSo } from "@/lib/paste";
-import { NGUON_GD, LOAI_GD, ngayStr, goiYBai, khuNhan, khuChoPhepHang, nhomCua } from "@/lib/kho";
+import { NGUON_GD, LOAI_GD, ngayStr, goiYBai, khuNhan, khuChoPhepHang } from "@/lib/kho";
 import { trangThai } from "@/lib/linetime";
 
 const TEN_GD = Object.fromEntries(LOAI_GD);

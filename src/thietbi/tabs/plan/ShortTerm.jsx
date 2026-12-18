@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Upload, Plus, FileText, Printer, ClipboardList, Filter, ListChecks, Clock, AlertTriangle, CheckCircle2, Truck, Link2, Info, Settings2, HardHat, Pin, PinOff, CopyPlus, FilePenLine, FileSpreadsheet, Phone, Maximize2, Minimize2, CarFront, ChevronsUp, ChevronsDown, X } from "lucide-react";
+import { Upload, Plus, FileText, Printer, ClipboardList, Filter, ListChecks, Clock, AlertTriangle, CheckCircle2, Link2, Info, Settings2, HardHat, Pin, PinOff, CopyPlus, FilePenLine, FileSpreadsheet, Phone, Maximize2, Minimize2, ChevronsUp, ChevronsDown, X } from "lucide-react";
 import { useApp } from "../../store";
 import { docSo } from "@/lib/format";
-import { Card, Kpi, Badge, Select, Search, Modal, Field, Empty, ConfirmButton, Seg, MultiSelect } from "../../components/ui";
+import { Card, Badge, Select, Search, Modal, Field, Empty, ConfirmButton, Seg, MultiSelect } from "../../components/ui";
 import logo from "../../assets/logo_hpdq.png";
 import XemTruocPdf from "@/components/XemTruocPdf";
 import { blobPdfKeHoach, tenFilePdfKeHoach, MAU_PDF_KE_HOACH } from "../../lib/pdfKeHoach";

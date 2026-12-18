@@ -4,14 +4,11 @@ import { khoangBen, doanBen, trangThai, laUoc, chiSo, TRANG_THAI, TRANG_THAI_HIE
 import { choBatDau, kieuCho, PhanChoHang, ChuThichCho } from "./doanCho";
 import { laBenLienKe, benLienKe } from "@/lib/capBen";
 import { DAY, ngayGio, so, met, pad, iso, ms, tanK, pct } from "@/lib/format";
-import { Dialog } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { MucIcon } from "@/components/common";
 import { cn } from "@/lib/utils";
 import { tenBen, tenBenChuyen, noiHaiBen } from "./BangTauBen";
 import { viTriChu } from "@/lib/tenBen";
 import { thietBiChuyen } from "@/lib/phuongAn";
-import { dsGanCau } from "@/lib/thietBi";
 import { useCau } from "./useCau";
 import { MOC } from "@/lib/linetime";
 import { thoiLuong, ngayGioNam } from "@/lib/format";

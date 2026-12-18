@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DEMO } from "./config";
 import { supabaseApi } from "./api/supabaseApi";
-import { demoApi } from "./api/demoApi";
 import { derive, DEFAULT_T } from "./lib/compute";
 import { addDays, today } from "./lib/utils";
+import { giuThamChieu } from "../lib/giuThamChieu";
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -21,7 +21,11 @@ export function AppProvider({ children }) {
   const [phase, setPhase] = useState("loading"); // loading | login | norole | ready
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
-  const [raw, setRaw] = useState(null);
+  const [raw, setRawState] = useState(null);
+  const rawRef = useRef(null);
+  // Tải nền mà số liệu y hệt thì giữ nguyên bản cũ: web không tính lại / vẽ lại gì (không giật, không mất bộ lọc đang chọn)
+  const setRaw = useCallback((moi) => { const m = giuThamChieu(rawRef.current, moi); if (m === rawRef.current) return; rawRef.current = m; setRawState(m); }, []);
+  const dangTaiRef = useRef(false), taiLaiRef = useRef(false); // taiLaiRef: có lệnh tải mới đến lúc đang tải (vừa lưu xong) → tải lại một lần nữa sau đó
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   busyRef.current = busy;
@@ -49,15 +53,17 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     (async () => {
-      const a = DEMO ? await demoApi() : supabaseApi();
+      const a = DEMO ? await (await import("./api/demoApi")).demoApi() : supabaseApi();
       setApi(a);
     })().catch(fail);
   }, [fail]);
 
   const reload = useCallback(async (quiet = true) => {
     if (!api) return;
+    if (dangTaiRef.current) { taiLaiRef.current = true; return; } // đang tải rồi: khỏi chạy chồng, tải xong sẽ tải lại một lần để không sót số vừa lưu
+    dangTaiRef.current = true;
     try {
-      setBusy(true);
+      if (!quiet) setBusy(true); // tải nền thì không bật thanh "đang tải" (khỏi nhấp nháy khi người dùng đang thao tác)
       const t = today();
       // Dấu vân tay và dữ liệu lấy cùng lúc (không nối đuôi); thay đổi xảy ra trong lúc tải sẽ được phát hiện ở lượt kiểm tra sau
       const [dvt, r] = await Promise.all([api.dauVanTay?.().catch(() => null) ?? null, api.loadAll({ cutoff: addDays(t, -30 * (DEFAULT_T.luu_thang)), from: addDays(t, -1) })]);
@@ -67,9 +73,11 @@ export function AppProvider({ children }) {
       loadedAt.current = new Date();
       capNhatRef.current = Date.now();
       if (!quiet) toast("Đã tải dữ liệu mới");
-    } catch (e) { fail(e); } finally { setBusy(false); }
+    } catch (e) { fail(e); } finally { dangTaiRef.current = false; if (!quiet) setBusy(false); if (taiLaiRef.current) { taiLaiRef.current = false; setTimeout(() => reloadRef.current?.(true), 0); } }
   }, [api, toast, fail]);
 
+  const reloadRef = useRef(null);
+  reloadRef.current = reload;
   const enter = useCallback(async (u) => {
     setUser(u);
     try {
@@ -91,7 +99,7 @@ export function AppProvider({ children }) {
     // Mỗi 10 giây hỏi dấu vân tay dữ liệu (SQL 23), đổi thì mới tải lại; tải lại mỗi 5 phút cho chắc. Chưa có SQL 23: tải lại mỗi 1 phút.
     let dang = false;
     const kiem = async () => {
-      if (dang || document.hidden || busyRef.current) return;
+      if (dang || document.hidden || busyRef.current || dangTaiRef.current) return;
       const el = document.activeElement;
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return; // đang mở hộp nhập liệu / xem thông tin: không tải lại giữa chừng
@@ -99,7 +107,7 @@ export function AppProvider({ children }) {
       try {
         const fp = await api.dauVanTay?.().catch(() => null) ?? null;
         const tuoi = Date.now() - (loadedAt.current ? +loadedAt.current : 0);
-        if (busyRef.current) return;
+        if (busyRef.current || dangTaiRef.current) return;
         if (fp != null) {
           cheDoRef.current = "dau-van-tay";
           if (fp !== dauVTRef.current || tuoi >= 300e3) await reload();

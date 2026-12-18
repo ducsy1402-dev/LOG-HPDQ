@@ -1,6 +1,6 @@
 // Cảnh báo của phân hệ Cảng: mốc giờ, laytime, khối lượng (không còn cảnh báo tàu - bến, trùng bến, năng suất: anh Sỹ chốt 14/11/2026).
 // Mức: "bad" (đỏ), "warn" (vàng), "info" (xanh, lưu ý).
-import { plain, so, met, thoiLuong, ms } from "./format";
+import { plain, so } from "./format";
 import { chiSo, mocSaiThuTu, trangThai } from "./linetime";
 
 export const NGUONG_MAC_DINH = { nangSuatTyLe: 0.9 };

@@ -4,7 +4,6 @@
 //   Nguyên liệu: số ngày cấp còn lại = tồn ÷ tiêu thụ bình quân mỗi ngày (30 ngày gần nhất, hoặc nhập tay).
 import { ngayCuaKeHoach, rutGonKeHoach, ngayHieuLuc } from "./keHoachKy";
 import { plain, DAY, so } from "./format";
-import { thangTrongKy } from "./ky";
 import { tonKhoTheoSo } from "./tonDau";
 import DM_BANG from "../data/dmBang.json";
 

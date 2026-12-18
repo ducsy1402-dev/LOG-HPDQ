@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, AlertTriangle, X, ArrowLeft, Search as SearchIcon, ChevronDown } from "lucide-react";
+import { CheckCircle2, AlertTriangle, ArrowLeft, Search as SearchIcon, ChevronDown } from "lucide-react";
 import { NgayGio } from "@/components/ui/ngaygio";
 import { useToanManHinh, NutToanManHinh, useTrongHop } from "@/components/ui/toanManHinh";
 import { useApp } from "../store";

@@ -14,7 +14,7 @@ import { so, ngayGio, ms, DAY } from "@/lib/format";
 import { moTaTB } from "@/lib/thietBi";
 import { thietBiChuyen } from "@/lib/phuongAn";
 import { useCau } from "./useCau";
-import { tenBen, tenBenChuyen } from "./BangTauBen";
+import { tenBenChuyen } from "./BangTauBen";
 import { viTriChu } from "@/lib/tenBen";
 import KhaiBaoTT, { UuTien } from "./KhaiBaoTT";
 

@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import { tongTheoNhom } from "@/lib/bieuDoSanLuong";
 import { NGUONG, tone as toneNguong } from "@/lib/chiSoTQ";
 import { SoDem } from "../../khung/dongTac";
-import { MAU } from "./khung";
 import { Khung, ChuaCo, nghin } from "./khungBD";
 import { Delta } from "./TheChiSo";
 import { CAO } from "./BieuDoSanLuongTQ";

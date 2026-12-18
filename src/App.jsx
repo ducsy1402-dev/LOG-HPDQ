@@ -11,15 +11,9 @@ import { cn } from "./lib/utils";
 import { TEN_SUA, tenDangNhap } from "./lib/quyen";
 import { saoLuuExcel } from "./lib/backup";
 import { ThietBiProvider, useThietBi, TB, TBCho, TBToanCuc } from "./thietbi/Host";
-import KhaiBao from "./thietbi/tabs/KhaiBao";
-import DieuDo from "./thietbi/tabs/DieuDo";
-import LookupDialog from "./thietbi/components/LookupDialog";
-import { exportExcel } from "./thietbi/lib/excel";
 import TongQuan from "./pages/TongQuan";
-import Linetime from "./pages/cang/Linetime";
 import TuGhiATD from "./pages/cang/TuGhiATD";
 import TuDoiKeHoach from "./pages/cang/TuDoiKeHoach";
-import PhieuChuyen from "./pages/cang/PhieuChuyen";
 import DangNhap from "./pages/DangNhap";
 import { TRANG, PHAN_HE, CHUYEN_MO_HOP, tachRoute, duocDung } from "./khung/menu";
 import { ThanhBenMayTinh, NganKeoMenu } from "./khung/ThanhBen";
@@ -31,6 +25,12 @@ import AppBackground from "./khung/AppBackground";
 import "./khung/khung.css";
 import { batVuaManHinh } from "./khung/vuaManHinh";
 
+// Các trang nặng chỉ tải khi mở lần đầu (gói tải đầu nhẹ hơn, web vào nhanh hơn)
+const KhaiBao = lazy(() => import("./thietbi/tabs/KhaiBao"));
+const DieuDo = lazy(() => import("./thietbi/tabs/DieuDo"));
+const LookupDialog = lazy(() => import("./thietbi/components/LookupDialog"));
+const Linetime = lazy(() => import("./pages/cang/Linetime"));
+const PhieuChuyen = lazy(() => import("./pages/cang/PhieuChuyen"));
 const DanhMuc = lazy(() => import("./pages/DanhMuc"));
 const PhanQuyen = lazy(() => import("./pages/PhanQuyen"));
 const MucTieu = lazy(() => import("./pages/cang/MucTieu"));
@@ -164,7 +164,7 @@ function Main() {
   };
 
   const saoLuu = async () => { try { await saoLuuExcel(api, D, quyen); toast("Đã xuất file sao lưu Excel"); } catch (e) { fail(e); } };
-  const tbExcel = () => tb.D && exportExcel(tb.D).then(() => toast("Đã xuất dữ liệu thiết bị ra Excel")).catch(fail);
+  const tbExcel = () => tb.D && import("./thietbi/lib/excel").then((m) => m.exportExcel(tb.D)).then(() => toast("Đã xuất dữ liệu thiết bị ra Excel")).catch(fail);
   const tbPdf = async () => { if (!tb.D) return; try { const { exportPdf } = await import("./thietbi/lib/pdf"); await exportPdf(tb.D, role?.ho_ten); toast("Đã xuất báo cáo PDF thiết bị"); } catch (e) { fail(e); } };
   // Cài bằng PWA: trình duyệt sẵn sàng thì mở thẳng hộp Cài đặt; máy ĐÃ CÀI (kể cả bản cũ tên khác) hoặc đã từ chối gần đây thì hướng dẫn gỡ bản cũ rồi cài lại.
   const caiPhanMem = async () => {
@@ -231,8 +231,8 @@ function Main() {
       <ChuThich />
       <ThanhDuoi muc={mucDuoi} mo={() => setMoDD(true)} />
       <TimNhanh mo={moTim} doi={setMoTim} nav={nav} go={go} D={D} coCang={quyen.coCang} moChuyen={(id) => setVoyageMo(id)} />
-      {voyageMo != null && D?.vmap.get(voyageMo) && <PhieuChuyen id={voyageMo} onClose={() => setVoyageMo(null)} />}
-      {traCuu && tb.D && <TB><LookupDialog initial="specs" onClose={() => setTraCuu(false)} /></TB>}
+      {voyageMo != null && D?.vmap.get(voyageMo) && <Suspense fallback={null}><PhieuChuyen id={voyageMo} onClose={() => setVoyageMo(null)} /></Suspense>}
+      {traCuu && tb.D && <TB><Suspense fallback={null}><LookupDialog initial="specs" onClose={() => setTraCuu(false)} /></Suspense></TB>}
       {doiMK && <DoiMatKhau onClose={() => setDoiMK(false)} />}
       {hdCai && <HuongDanCai daCai={hdCai === "da_cai"} onClose={() => setHdCai(null)} />}
     </div>

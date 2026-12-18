@@ -3,14 +3,14 @@ import { PhongToCtx } from "@/components/EChart";
 import { useApp } from "@/store";
 import { trangThai, laUoc, chiSo, TRANG_THAI, TRANG_THAI_HIEN } from "@/lib/linetime";
 import { cacTuyen, viTriTrenLich, benTheoViTri, tenTuyen } from "@/lib/capBen";
-import { DAY, ngayGio, met, pad, iso, ms, thoiLuong } from "@/lib/format";
+import { DAY, ngayGio, met, iso, ms, thoiLuong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { docSo } from "@/lib/format";
 import { tenBen, noiHaiBen } from "./BangTauBen";
 import { viTriChu } from "@/lib/tenBen";
-import { TheTau, SNAP, THU, KEO_DUOC, useBeRong, pxVuaKhung, nhanNgay, cotNgayProps } from "./Gantt";
+import { TheTau, SNAP, KEO_DUOC, useBeRong, pxVuaKhung, nhanNgay, cotNgayProps } from "./Gantt";
 import { choBatDau, kieuCho, PhanChoHang, ChuThichCho } from "./doanCho";
 import { MAU_CHO } from "@/lib/linetime";
 

@@ -409,26 +409,7 @@ export const BAI_COLOR = "#5b7a99";
 export const fmtDT = (d) => (d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}` : "");
 export const fmtD = (d) => (d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}` : "");
 
-// ===================== IN PDF (A4 ngang qua hộp thoại in của trình duyệt) =====================
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`; };
-// Lề trang = 0 để trình duyệt không in thêm ngày giờ, tiêu đề, đường dẫn, số trang ở mép giấy.
-// Lề thật tạo bằng padding trái/phải và bảng bọc .pw có dòng đệm đầu/cuối lặp lại trên mỗi trang.
-const PRINT_CSS = `@page{size:A4 landscape;margin:0}*{box-sizing:border-box}
-body{margin:0;padding:0 10mm;font:10pt/1.25 "Times New Roman","Liberation Serif",serif;color:#000}
-table.pw{width:100%;border-collapse:collapse}table.pw>thead>tr>td,table.pw>tfoot>tr>td,table.pw>tbody>tr>td{border:0;padding:0;text-align:left;vertical-align:top}
-.pw-sp{height:9mm}table.pw+table.pw{page-break-before:always}
-table{border-collapse:collapse;width:100%;table-layout:auto}
-th,td{border:.6pt solid #000;padding:2pt 4pt;vertical-align:middle;text-align:center}
-th{font-weight:bold;background:#fff}thead{display:table-header-group}tr{page-break-inside:avoid}
-td.l{text-align:left}.nw{white-space:nowrap}.blk td{background:#f2f2f2;font-weight:bold}.tot td{font-weight:bold}
-.head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2mm}.head img{height:21mm}
-.code{text-align:right;font-size:9pt;line-height:1.3}.title{text-align:center;font-size:14pt;font-weight:bold;margin:2mm 0 3mm}
-.sub{text-align:center;font-style:italic;margin:-1mm 0 3mm}.date{text-align:right;font-style:italic;margin:3mm 0 2mm}
-td.sdt{width:23mm;white-space:normal;word-break:keep-all}.endblk{page-break-inside:avoid;break-inside:avoid}.sign{display:flex;page-break-inside:avoid;margin-top:2mm}.sign div{flex:1;text-align:center;font-weight:bold}.sign span{display:block;font-weight:normal;height:22mm}
-.band td{background:#dde7f3;font-weight:bold;text-align:left}`;
-const wrapPage = (inner) => `<table class="pw"><thead><tr><td><div class="pw-sp"></div></td></tr></thead><tfoot><tr><td><div class="pw-sp"></div></td></tr></tfoot><tbody><tr><td>${inner}</td></tr></tbody></table>`;
-const sttSort = (a, b) => String(a.stt).localeCompare(String(b.stt), "vi", { numeric: true });
 
 // Nhóm các dòng phân công (đã lọc) theo ca của công ty, mỗi ca một lần, theo thứ tự thời gian
 function nhomTheoCa(asgs, demOf, shOf) {
@@ -523,52 +504,6 @@ export function duLieuTheoBP({ asgs, demOf, shOf, D }) {
     cuoi: (k) => (k === BP_TRONG ? 1 : 0),
     sdt: (a, d, sh) => { if (a.nha_thau) return ""; const v = D.vmap[a.ma_xe]; return toTruongCua(D, v?.to_xe, sh.kip, v?.che_do)?.sdt || ""; } });
 }
-// Căn trái / không xuống dòng / cột khối lượng theo từng mẫu
-// sdt: cột SĐT hẹp vừa một số điện thoại, ô nhiều số tự xuống hàng
-const KIEU_O = new Map([[COT_KY, { trai: [2, 3, 4], nw: [1, 6, 7, 8], kl: 5 }], [COT_TO, KIEU_NHOM.get(COT_TO)], [COT_TO_BP, KIEU_NHOM.get(COT_TO_BP)]]);
-const oHtml = (v, i, cot) => {
-  const k = KIEU_O.get(cot);
-  const cls = k.trai.includes(i) ? ' class="l"' : k.nw.includes(i) ? ' class="nw"' : i === k.sdt ? ' class="sdt"' : "";
-  if (i === k.sdt) v = String(v ?? "").replace(/\s*[,;/]\s*|\s+/g, " ").trim(); // tách các số bằng khoảng trắng để xuống hàng giữa các số
-  return `<td${cls}>${esc(typeof v === "number" && i === k.kl ? v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }) : v)}</td>`;
-};
-const thHtml = (cot) => cot.map((c) => `<th>${esc(c).replace(/^(T\.gian|Loại|Đơn vị|Số) /, "$1<br>")}</th>`).join("");
-
-// Mẫu BM.07D/HD.05.02 – Kế hoạch khai thác logistics sản xuất ngày. Chỉ in các dòng đã gán xe đang hiển thị (theo bộ lọc).
-export function buildSignHtml({ asgs, demOf, shOf, D, logo }) {
-  const { cas, total } = duLieuTrinhKy({ asgs, demOf, shOf, D });
-  const d0 = new Date(cas[0].start); let body = "";
-  for (const ca of cas) {
-    body += `<tr class="blk"><td></td><td class="nw">${esc(ca.label)}</td><td colspan="11"></td></tr>`;
-    for (const r of ca.dong) body += `<tr>${r.map((v, i) => oHtml(v, i, COT_KY)).join("")}</tr>`;
-  }
-  const inner = `<div class="head"><img src="${logo}" alt=""><div class="code">BM.07D/HD.05.02<br>Ngày hiệu lực: 25/09/2025<br>Lần sửa đổi: 00</div></div>
-  <div class="title">KẾ HOẠCH KHAI THÁC LOGISTICS SẢN XUẤT NGÀY</div>
-  <table><thead><tr>${thHtml(COT_KY)}</tr></thead>
-  <tbody>${body}<tr class="tot"><td></td><td>Tổng</td><td colspan="8"></td><td>${total}</td><td colspan="2"></td></tr></tbody></table>
-  <div class="endblk"><div class="date">Quảng Ngãi, ngày ${d0.getDate()} tháng ${d0.getMonth() + 1} năm ${d0.getFullYear()}</div>
-  <div class="sign"><div>TP/BP<span>[03]</span></div><div>Phụ trách<span>[02]</span></div><div>Người lập<span>[01]</span></div></div></div>`;
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Ke_hoach_trinh_ky_${ymd(cas[0].start)}</title><style>${PRINT_CSS}</style></head><body>${wrapPage(inner)}</body></html>`;
-}
-
-// Mẫu theo nhóm (tổ / BPSD): mỗi ca một trang, mỗi nhóm một dải tiêu đề (theo bộ lọc đang chọn)
-function buildNhomHtml(cas, tieuDe, tenFile) {
-  const COT = cas.cot || COT_TO;
-  let out = "";
-  for (const ca of cas) {
-    let body = "";
-    for (const t of ca.to) {
-      body += `<tr class="band"><td colspan="${COT.length}">${esc(t.ten)}</td></tr>`;
-      for (const r of t.dong) body += `<tr>${r.map((v, i) => oHtml(v, i, COT)).join("")}</tr>`;
-    }
-    out += wrapPage(`<div class="title">${tieuDe}</div>
-      <div class="sub">${esc(ca.tieuDe)}</div>
-      <table><thead><tr>${thHtml(COT)}</tr></thead><tbody>${body}</tbody></table>`);
-  }
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${tenFile}_${ymd(cas[0].start)}</title><style>${PRINT_CSS}</style></head><body>${out}</body></html>`;
-}
-export const buildToHtml = (x) => buildNhomHtml(duLieuTheoTo(x), "KẾ HOẠCH PHƯƠNG TIỆN THEO TỔ", "Ke_hoach_theo_to");
-export const buildBPHtml = (x) => buildNhomHtml(duLieuTheoBP(x), "KẾ HOẠCH PHƯƠNG TIỆN THEO BỘ PHẬN SỬ DỤNG", "Ke_hoach_theo_BPSD");
 
 // ===================== XUẤT EXCEL (cùng dữ liệu với PDF) =====================
 // ky: sheet "Trình ký" (mẫu BM.07D/HD.05.02), to: sheet "Theo tổ", bp: sheet "Theo BPSD" (mỗi ca một khối)
@@ -607,21 +542,6 @@ export async function exportPlanExcel({ asgs, demOf, shOf, D, ky = true, to = tr
   if (bp) sheetNhom(duLieuTheoBP({ asgs, demOf, shOf, D }), "KẾ HOẠCH PHƯƠNG TIỆN THEO BỘ PHẬN SỬ DỤNG", "Theo BPSD");
   const chon = [ky && "trinh_ky", to && "theo_to", bp && "theo_BPSD"].filter(Boolean);
   XLSX.writeFile(wb, `Ke_hoach_${chon.length === 1 ? chon[0] + "_" : ""}${ngay0}.xlsx`);
-}
-
-export function printHtml(html) {
-  return new Promise((resolve, reject) => {
-    const title = (html.match(/<title>(.*?)<\/title>/) || [])[1] || "Ke_hoach", old = document.title;
-    const fr = document.createElement("iframe");
-    fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
-    document.body.appendChild(fr);
-    const done = () => { document.title = old; setTimeout(() => fr.remove(), 500); };
-    fr.onload = () => setTimeout(() => {
-      try { document.title = title; fr.contentWindow.onafterprint = done; fr.contentWindow.focus(); fr.contentWindow.print(); resolve(); }
-      catch (e) { done(); reject(e); }
-    }, 400);
-    fr.srcdoc = html;
-  });
 }
 
 export const matchPlan = (q, ...f) => !q || plain(f.join(" ")).includes(plain(q));

@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { TrangThaiBadge, Empty } from "@/components/common";
 import { trangThai } from "@/lib/linetime";
 import { so, ngayGio, DAY } from "@/lib/format";
-import { tenBen, tenBenChuyen } from "./BangTauBen";
+import { tenBenChuyen } from "./BangTauBen";
 import KhaiBaoTT, { UuTien } from "./KhaiBaoTT";
 
 // Tàu sắp đến trong 7 ngày: chưa cập bến (dự kiến hoặc đang chờ neo), ETB / ETA trước 7 ngày tới; dùng cả ở trang Phương án làm hàng

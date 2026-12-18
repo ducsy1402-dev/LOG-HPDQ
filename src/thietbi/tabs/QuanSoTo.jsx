@@ -3,7 +3,7 @@ import { Save, Info, Database, Minus, Plus, Eye } from "lucide-react";
 import { useApp } from "../store";
 import { Modal } from "../components/ui";
 import { chenhTone, chenhLabel } from "../lib/compute";
-import { vn, vnShort, thu, shortTo } from "../lib/utils";
+import { vnShort, thu, shortTo } from "../lib/utils";
 import QuanSoDoi from "./Staffing";
 
 // Khai báo › Nhân sự & quân số: nhập số người có mặt THEO TỔ trong từng ca (SQL 14).

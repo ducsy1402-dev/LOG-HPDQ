@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ClipboardPlus, CheckCircle2, RotateCcw, Trash2, ListChecks, Activity, Wrench, History, Database, Plus, Eye, Upload, Pencil } from "lucide-react";
+import { ClipboardPlus, CheckCircle2, RotateCcw, Trash2, ListChecks, Activity, Wrench, History, Database, Plus, Eye, Pencil } from "lucide-react";
 import { useApp } from "../store";
-import { Card, Seg, Search, Select, Badge, Empty, StateBadge, DateInput, MultiSelect, Modal, Field, ConfirmButton } from "../components/ui";
+import { Card, Seg, Search, Select, Badge, Empty, DateInput, MultiSelect, Modal, Field, ConfirmButton } from "../components/ui";
 import { StatusDonut } from "../components/charts";
 import EventForm from "../components/EventForm";
 import { vn, diffDays, matchQ, countBy, shortTo, pct } from "../lib/utils";

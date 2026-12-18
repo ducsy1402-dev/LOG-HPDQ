@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DEMO } from "./config";
 import { BAC, tinhQuyen, emailTuTenDangNhap } from "./lib/quyen";
-import { makeDemoApi } from "./api/demoApi";
+import { makeDemoApi } from "./api/demoLoader";
 import { makeSupabaseApi } from "./api/supabaseApi";
 import { canhBaoMo, NGUONG_MAC_DINH } from "./lib/checks";
 import { thangKhoang, congThang, thangCua } from "./lib/format";
 import { datThuTuBen } from "./lib/tenBen";
+import { giuThamChieu } from "./lib/giuThamChieu";
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -30,11 +31,13 @@ export function AppProvider({ children }) {
   const [phase, setPhase] = useState("loading"); // loading | login | norole | chua_sql | ready
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null); // { cang, ho_ten, admin }
-  const [raw, setRaw] = useState(null);
+  const [raw, setRawState] = useState(null);
+  const rawRef = useRef(null); // bản sao của raw để so sánh khi tải nền (tải lại mà số liệu y hệt thì không vẽ lại gì)
+  const setRaw = useCallback((nv) => { const m = typeof nv === "function" ? nv(rawRef.current) : nv; if (m === rawRef.current) return false; rawRef.current = m; setRawState(m); return true; }, []);
+  const taiLucRef = useRef(Date.now());
   const [busy, setBusy] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [now, setNow] = useState(Date.now());
-  const [taiLuc, setTaiLuc] = useState(Date.now()); // lần tải đầy đủ dữ liệu Cảng / Kho gần nhất
   const capNhatRef = useRef(Date.now()); // lần gần nhất biết dữ liệu còn mới (vừa tải, hoặc kiểm tra thấy không đổi); hiện ở Tổng quan
   const cheDoRef = useRef("dinh-ky"); // "dau-van-tay": hỏi thay đổi mỗi 10 giây (SQL 23) · "dinh-ky": tải đầy đủ mỗi 1 phút
   const dauVTRef = useRef(null); // dấu vân tay dữ liệu lúc tải gần nhất
@@ -61,17 +64,19 @@ const GHI_NHE = new Set(["insertVoyages", "updateVoyage", "deleteVoyage", "addSt
   const loadSeq = useRef(0); // lượt tải mới nhất; lượt cũ về sau thì bỏ (khỏi ghi đè số mới bằng số cũ)
   const load = useCallback(async (r = roleRef.current, thang = tuThang, kieu = false) => {
     // Chưa chạy SQL 13 hoặc không có quyền Cảng: phần Cảng trống, phần Thiết bị cơ giới vẫn dùng được
-    if (!r?.cang && !r?.kho) { setRaw({ ...RONG }); setTaiLuc(Date.now()); return; }
+    if (!r?.cang && !r?.kho) { setRaw({ ...RONG }); taiLucRef.current = Date.now(); return; }
     const stt = ++loadSeq.current;
     const tu = new Date(thangKhoang(thang)[0]).toISOString();
     // Dấu vân tay lấy cùng lúc với việc tải (thay đổi xảy ra trong lúc tải sẽ được phát hiện ở lượt kiểm tra sau); tải một phần thì không cần
     const [dvt, d] = await Promise.all([kieu ? null : api.dauVanTay?.().catch(() => null) ?? null, api.loadAll({ tu, xemTien: BAC[r?.cang] >= 2, nhe: kieu === true || kieu === "nhe", phan: kieu === "kho" ? "kho" : undefined })]);
     if (stt !== loadSeq.current) return;
-    if (kieu) setRaw((cu) => (cu ? { ...cu, ...d } : cu)); // tải một phần: giữ phần còn lại; không ghi dấu vân tay để lượt kiểm tra sau tải đủ nếu người khác sửa phần kia
-    else setRaw(d);
+    // Giữ nguyên tham chiếu phần không đổi: số liệu y hệt thì web không vẽ lại gì (không giật, không mất bộ lọc đang chọn)
+    const cu = rawRef.current;
+    if (kieu) setRaw(cu ? giuThamChieu(cu, { ...cu, ...d }) : cu); // tải một phần: giữ phần còn lại; không ghi dấu vân tay để lượt kiểm tra sau tải đủ nếu người khác sửa phần kia
+    else setRaw(giuThamChieu(cu, d));
     if (!kieu) { dauVTRef.current = dvt; cheDoRef.current = dvt != null ? "dau-van-tay" : "dinh-ky"; }
     capNhatRef.current = Date.now();
-    setTaiLuc(Date.now());
+    taiLucRef.current = Date.now();
   }, [api, tuThang]);
   ganChuyen.current = (k, a, v) => setRaw((cu) => {
     if (!cu?.voyages) return cu;
@@ -99,13 +104,13 @@ const GHI_NHE = new Set(["insertVoyages", "updateVoyage", "deleteVoyage", "addSt
     const sub = api.onAuth((s) => { if (!s) { setUser(null); setPhase("login"); } });
     return () => sub?.unsubscribe?.();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60e3); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => { if (!document.hidden) setNow(Date.now()); }, 60e3); return () => clearInterval(t); }, []); // tab đang ẩn thì khỏi tính lại
 
   // Tự cập nhật dữ liệu Cảng / Kho: mỗi 10 giây hỏi "dấu vân tay" dữ liệu (rất nhẹ, SQL 23); đổi thì mới tải lại đầy đủ,
   // và vẫn tải lại đầy đủ mỗi 5 phút cho chắc. Chưa có SQL 23 thì tải lại đầy đủ mỗi 1 phút.
   // Bỏ qua lượt này nếu tab đang ẩn, đang lưu, hoặc đang gõ trong một ô (tải lại giữa chừng có thể làm mất chữ đang gõ).
   const tuTai = useRef({});
-  tuTai.current = { phase, busy, taiLuc, load, api };
+  tuTai.current = { phase, busy, taiLuc: taiLucRef, load, api };
   const dangKiem = useRef(false);
   useEffect(() => {
     const kiem = async () => {
@@ -117,7 +122,7 @@ const GHI_NHE = new Set(["insertVoyages", "updateVoyage", "deleteVoyage", "addSt
       dangKiem.current = true;
       try {
         const fp = await t.api.dauVanTay?.().catch(() => null) ?? null;
-        const nay = tuTai.current, tuoi = Date.now() - nay.taiLuc;
+        const nay = tuTai.current, tuoi = Date.now() - nay.taiLuc.current;
         if (nay.busy) return;
         if (fp != null) {
           cheDoRef.current = "dau-van-tay";
@@ -198,6 +203,6 @@ const GHI_NHE = new Set(["insertVoyages", "updateVoyage", "deleteVoyage", "addSt
   const signIn = async (taiKhoan, pw) => { const s = await api.signIn(emailTuTenDangNhap(taiKhoan), pw); await boot(s); };
   const signOut = async () => { await api.signOut(); setRaw(null); setPhase("login"); };
 
-  const value = { api, phase, user, role, quyen, D, busy, reload, run, toast, fail, toasts, signIn, signOut, theme, setTheme, voyageMo, setVoyageMo, tuThang, moRongKhoang, taiLuc, capNhatRef, cheDoRef };
+  const value = { api, phase, user, role, quyen, D, busy, reload, run, toast, fail, toasts, signIn, signOut, theme, setTheme, voyageMo, setVoyageMo, tuThang, moRongKhoang, capNhatRef, cheDoRef };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

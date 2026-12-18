@@ -140,7 +140,7 @@ export function khoangBen(v, now = Date.now()) {
   if (a == null) return null;
   let b = ms(v.atd) ?? ms(v.etd);
   if (b == null) {
-    b = mocDuKien({ ...v, etb: v.etb ?? new Date(a).toISOString() }).roi ?? a + DAY; // chỉ có ETA: coi ETA là giờ cập
+    b = mocDuKien({ ...v, etb: v.etb ?? new Date(a).toISOString() }).roi ?? a + 24 * HOUR; // chỉ có ETA: coi ETA là giờ cập
     if (v.atb && !v.atd) b = Math.max(b, now);
   }
   return { a, b: Math.max(b, a + HOUR), uoc: ms(v.atd) == null && ms(v.etd) == null };

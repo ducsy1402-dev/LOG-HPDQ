@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ComposedChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceArea, ResponsiveContainer } from "recharts";
-import { SlidersHorizontal, BarChart3, GanttChart, Ship, Plus, AlertTriangle, Anchor, Layers, RotateCcw, Trash2, GripVertical, Truck } from "lucide-react";
+import { SlidersHorizontal, BarChart3, GanttChart, RotateCcw, Truck } from "lucide-react";
 import { useApp } from "../../store";
-import { Card, Kpi, Badge, Modal, Field, Select, Empty, DateInput, DateTimeInput, ConfirmButton, isoToLocal, localToIso, usePalette, MultiSelect } from "../../components/ui";
-import { calc12, cfgOf, capTinhOf, withCap, DOI_GOC, coChiaCangBai, doiCuaViec, byThuTu, hangColor, luoiTuDong, HANG_COLOR, BAI_COLOR, fmtDT, fmtD } from "../../lib/plan";
-import { pad, vn } from "../../lib/utils";
+import { Card, Modal, Field, Select, Empty, DateTimeInput, ConfirmButton, isoToLocal, localToIso, usePalette, MultiSelect } from "../../components/ui";
+import { calc12, cfgOf, capTinhOf, withCap, DOI_GOC, coChiaCangBai, doiCuaViec, luoiTuDong, HANG_COLOR, fmtDT, fmtD } from "../../lib/plan";
+import { pad } from "../../lib/utils";
 import { useApp as useLogistics } from "@/store";
 import TimelineCa from "./TimelineCa";
-import { viecTauTuLinetime, viecBaiTuLinetime, viecBaiTheoTau, DAU_BAI_TAU, laViecCangTay, DAU_VIEC_CANG, DAU_SO_XE_TAU, dongSoXeTau, dongSoXeBai, laDongSoXeBai } from "@/lib/tauDaiHan";
+import { viecTauTuLinetime, viecBaiTuLinetime, viecBaiTheoTau, DAU_BAI_TAU, laViecCangTay, DAU_VIEC_CANG, dongSoXeTau, dongSoXeBai, laDongSoXeBai } from "@/lib/tauDaiHan";
 import { doanBen } from "@/lib/linetime";
 import { tenBen } from "@/pages/cang/BangTauBen";
 

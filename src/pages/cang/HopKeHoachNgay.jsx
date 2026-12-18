@@ -14,7 +14,7 @@ import { dongHang } from "@/lib/sanLuong";
 import { klCanLam, trangThai, TRANG_THAI, TRANG_THAI_HIEN, doanBen } from "@/lib/linetime";
 import { xepHangBen } from "./Gantt";
 import { trungBinhNgay } from "@/lib/keHoachCapCao";
-import { ngayCuaChuyen, chiaDeuTheoGio, thucTeNgay, ngayDia, dichKeHoach, dauMocKH } from "@/lib/keHoachNgay";
+import { chiaDeuTheoGio, thucTeNgay, ngayDia, dichKeHoach, dauMocKH } from "@/lib/keHoachNgay";
 import { cn } from "@/lib/utils";
 import { useNhomHang } from "./useNhomHang";
 import { tenBen, noiHaiBen } from "./BangTauBen";

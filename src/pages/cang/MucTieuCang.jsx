@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ClipboardList, RefreshCw, Truck, Ship, Target, ChevronLeft, ChevronRight, ArrowDownToLine, ArrowUpFromLine, Package, Percent, Factory, CalendarClock, TrendingUp, Layers, Anchor, Hourglass } from "lucide-react";
+import { CalendarDays, ClipboardList, RefreshCw, Truck, Ship, Target, ChevronLeft, ChevronRight, ArrowDownToLine, ArrowUpFromLine, Factory, CalendarClock, TrendingUp, Layers, Anchor, Hourglass } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
