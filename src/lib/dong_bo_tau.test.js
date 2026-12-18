@@ -207,4 +207,14 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       expect(b.g.them[0]).not.toHaveProperty("file_goc");
     });
   });
+
+  it("ô BẾN chỉ có một bến mà chuyến trên web còn bến phụ cũ (B03/HH3): xóa bến phụ", async () => {
+    const now = new Date(2026, 11, 18).getTime();
+    const moi = lapKeHoach({ bang: [TD, dong({ ben: "B05" })], berths, voyages: [], now }).dsHopLe[0].v;
+    const cu = { id: 9, ...moi, ben_phu: "B08", atb: null, atd: null, huy: false, ma_chuyen: "SEA STAR / 2026 / 0001" };
+    const api = apiGia();
+    const kq = await dongBoBang({ api, bang: [TD, dong({ ben: "B05" })], berths, voyages: [cu], now });
+    expect(kq.sua).toBe(1); expect(api.g.sua[0][1]).toEqual({ ben_phu: null });
+    expect(kq.chiTiet.ghi[0].doi).toEqual(["bến phụ"]);
+  });
 });

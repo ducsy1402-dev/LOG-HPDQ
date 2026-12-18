@@ -123,7 +123,7 @@ describe("Dán nhanh và tên bến hai bến", () => {
     expect(dan("B07/08")).toMatchObject({ ben_ma: "B07", ben_phu: "B08" });
     expect(dan("HH2/3")).toMatchObject({ ben_ma: "HH2", ben_phu: "HH3" });
     expect(dan("3/5")).toMatchObject({ ben_ma: "B03", ben_phu: "B05" });
-    expect(dan("B05")).toMatchObject({ ben_ma: "B05" }); expect(dan("B05").ben_phu).toBeUndefined();
+    expect(dan("B05")).toMatchObject({ ben_ma: "B05" }); expect(dan("B05").ben_phu).toBeNull(); // một bến: bến phụ = null (xóa bến phụ cũ còn sót)
   });
   it("tên bến theo chiều tuyến", () => {
     datThuTuBen(BEN);

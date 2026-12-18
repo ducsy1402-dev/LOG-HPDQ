@@ -144,6 +144,7 @@ export function docDongTau(o, cot, { berthOf, now = Date.now(), nhomCua = () => 
     if (!b) loi.push(`Không rõ bến "${chu(r.ben)}"`);
     else {
       v.ben_ma = b.ma;
+      v.ben_phu = null; // ô BẾN chỉ có MỘT bến (VD "3") thì tàu cập một bến: xóa bến phụ cũ còn sót trên chuyến (anh Sỹ 19/12/2026: tàu ghi bến 3 mà hiện B03/HH3)
       if (y) {
         const tien = /^[A-Za-z]+/.exec(x)?.[0] || "", p = (tien && /^\d/.test(y) ? berthOf?.(tien + y) : null) || berthOf?.(y);
         if (p && p.ma !== b.ma) v.ben_phu = p.ma; else loi.push(`Không rõ bến phụ "${y}"`);
