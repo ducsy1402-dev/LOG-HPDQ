@@ -76,16 +76,10 @@ Lưu ý: GitHub chỉ chạy lịch từ nhánh `main`, nên chức năng này h
 7. **Bắt buộc mỗi dòng**: Bến (đúng mã như B01…B11, TL, HH2…), Tên tàu, Hàng nhập HOẶC Hàng xuất (không cả hai), Khối lượng (số), ETA, ETB, ETD (ETD trống thì cần Số ngày làm hàng). Ngày giờ dạng dd/mm/yyyy hh:mm. Dòng thiếu / sai bị bỏ qua và báo ở nút "365" trên Linetime; các dòng đúng vẫn ghi.
 8. **Ô trống = không đổi gì** (không xóa dữ liệu trên web). Muốn xóa một giá trị thì xóa trên web. **Xóa một dòng ở file không xóa chuyến trên web**; chuyến còn trên web mà file không có dòng nào nhận được liệt kê ở nút "365" (mục "Chuyến còn trên web…") để người điều độ tự xử lý.
 9. **Mốc thực tế (NOR, ATB, ATD…) không điền ở file**: nhập trên web.
-10. **Sửa tay trên web và file cùng tồn tại (sau khi chạy SQL 43)**: web nhớ giá trị file ở lần đồng bộ trước, nên mỗi lần file đổi chỉ lấy những **ô file thật sự đổi** so với lần trước. Ô file không đổi thì giá trị anh sửa tay trên web (hoặc phương án Xếp bến nháp đã áp dụng) được giữ nguyên. Ô nào anh đổi trong file thì file thắng. Chưa chạy SQL 43 thì như cũ: mọi ô file khác web đều bị file ghi đè.
+10. **Sửa tay trên web và file cùng tồn tại (sau khi chạy `sql/43_file_goc_dong_bo.sql`)**: web nhớ giá trị file ở lần đồng bộ trước, nên mỗi lần file đổi chỉ lấy những **ô file thật sự đổi** so với lần trước. Ô file không đổi thì giá trị anh sửa tay trên web được giữ nguyên. Ô nào anh đổi trong file thì file thắng. Chưa chạy SQL 43 thì như cũ: mọi ô file khác web đều bị file ghi đè.
 11. Thêm quá 30 chuyến mới một lần thì dừng để người xem lại (phòng chọn nhầm sheet).
 12. **Lưu file xong chờ tối đa khoảng 30–40 phút** là web tự cập nhật. Cần ngay: GitHub › Actions › Đồng bộ timeline tàu từ 365 › Run workflow, bỏ tick "Chỉ xem thử".
 13. **Liên kết công khai**: đổi tên hoặc chuyển file sang thư mục khác thì liên kết vẫn dùng được; xóa file, tải lên bản sao mới hoặc thu hồi liên kết thì phải tạo liên kết mới và cập nhật secret `M365_LIEN_KET_CONG_KHAI`. Không "Lưu thành bản sao".
-
-## Xếp bến nháp (Linetime › Xếp bến nháp, SQL 43)
-- Nút **Xếp bến nháp** ở thanh công cụ của Lịch cầu bến: bật lên là kéo thả thanh tàu (chưa cập bến) hoặc kéo mép để đổi bến, ETB, ETD **chỉ trong phương án nháp** (thanh tàu viền vàng), chưa ghi vào chuyến thật.
-- Thanh nháp có: tên phương án, **Lưu / Lưu bản mới** (nhiều phương án, mở lại ở ô "Mở phương án đã lưu"), **Làm lại**, bảng **so sánh thật → nháp** từng chuyến, **chuyển bến** (thêm shifting vào phương án: bến mới + giờ cập bến mới), **Thoát**.
-- **Áp dụng**: web hiện danh sách chuyến sẽ ghi, **cảnh báo chuyến thật đã đổi kể từ lúc tạo phương án** (bị phương án ghi đè), rồi ghi một lần: bến, ETB, ETD và các lần chuyển bến (cùng cách ghi như dòng SHIFT / nút Shifting). Phương án đánh dấu "đã áp dụng".
-- Đồng bộ 365 không ghi đè phương án đã áp dụng khi file không đổi ô đó (xem quy tắc 10). Muốn cập nhật cả file Excel cho khớp thì sửa file theo phương án đã chọn.
 
 ## Khi có sự cố
 - Nút "365" đỏ hoặc workflow báo đỏ (GitHub gửi thư): bấm nút xem lý do. Thường gặp: *liên kết công khai bị thu hồi / hết hạn (báo 403, 404 hoặc "trả về trang web")* · *secret hết hạn* (tạo secret mới ở Entra, cập nhật `M365_CLIENT_SECRET`) · *403* (quản trị chưa bấm Grant admin consent) · *404* (sai đường dẫn / liên kết) · *thiếu cột bắt buộc* (ai đó đổi tên cột trong Excel) · *quá 30 chuyến mới* (chọn nhầm sheet hoặc cột lệch).

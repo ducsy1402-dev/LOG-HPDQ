@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FlaskConical, Plus, Trash2, ClipboardPaste, CalendarRange, CalendarClock, CalendarCheck, Rows3, Rows4, List, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Anchor, Clock3, Ruler, Link2, Map as MapIc } from "lucide-react";
+import { Plus, Trash2, ClipboardPaste, CalendarRange, CalendarClock, CalendarCheck, Rows3, Rows4, List, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Anchor, Clock3, Ruler, Link2, Map as MapIc } from "lucide-react";
 import { useApp } from "@/store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,6 @@ import TrangThaiDongBo365 from "./TrangThaiDongBo365";
 import SapDen from "./SapDen";
 import KeHoachNgay from "./KeHoachNgay";
 import SoDoCang from "./SoDoCang";
-import XepBenNhap from "./XepBenNhap";
-import { nhapMoi, ghiDoi, phuLenChuyen, soThayDoi } from "@/lib/xepBenNhap";
 
 const homNay = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 // "vua" = các ngày vừa khít bề rộng khung (cột tự co theo số ngày, không phải cuộn ngang); các mức sau là độ rộng cố định mỗi ngày (px)
@@ -44,9 +42,6 @@ export default function Linetime() {
   // Trục dọc của lịch: "ben" mỗi bến một dòng; "met" theo mét dọc tuyến bến (đặt vị trí mét, tàu hai bến)
   const [truc, setTruc] = useState(() => doc("lg-gantt-truc", "ben"));
   const [them, setThem] = useState(false);
-  // Xếp bến nháp (19/12/2026): null = tắt; có giá trị = đang xếp thử, lịch cầu bến vẽ phương án thay vì chuyến thật
-  const [nhap, setNhap] = useState(null);
-  const onNhap = (id, patch) => { const v = D.voyages.find((x) => x.id === id); if (v) setNhap((n) => (n ? ghiDoi(n, v, patch) : n)); };
   const [toanMH, doiToanMH] = useToanManHinh();
   const [dan, setDan] = useState(false);
   const [reset, setReset] = useState(false);
@@ -61,7 +56,6 @@ export default function Linetime() {
     return matchQ(f.q, v.ten_tau, v.ma_chuyen, v.loai_hang, v.ten_hang, (v.cau || []).join(" "));
   }), [D.voyages, D.now, f]);
 
-  const locHien = useMemo(() => (nhap ? phuLenChuyen(loc, nhap) : loc), [loc, nhap]); // chuyến thật + phương án nháp
   const thangs = useMemo(() => { const now = thangCua(D.now); return Array.from({ length: 15 }, (_, i) => congThang(now, 3 - i)); }, [D.now]);
   const chonThang = (t) => { setF({ ...f, thang: t }); if (t && t < tuThang) moRongKhoang(t); };
   const canhCua = useMemo(() => { const m = new Map(); for (const a of D.alerts) (m.get(a.voyage.id) || m.set(a.voyage.id, []).get(a.voyage.id)).push(a); return m; }, [D.alerts]);
@@ -85,7 +79,6 @@ export default function Linetime() {
         </CardContent>
       </Card>
 
-      {nhap && tab !== "gantt" && <div className="mb-2 flex items-center gap-2 rounded-md border border-amber-400/70 bg-amber-50/60 px-3 py-1.5 text-xs dark:bg-amber-950/20"><FlaskConical className="size-3.5 text-amber-600" />Đang xếp bến nháp ({soThayDoi(nhap)} chuyến thay đổi, chưa ghi vào chuyến thật). <button type="button" className="font-medium text-primary hover:underline" onClick={() => doiTab("gantt")}>Mở Lịch cầu bến để tiếp tục</button></div>}
       <Tabs value={tab} onValueChange={doiTab}>
         {/* Một dòng: các tab, vạch ngăn, rồi thanh công cụ của Lịch cầu bến. Toàn màn hình (chỉ ở Lịch cầu bến) phủ cả dòng này và lịch */}
         <div className={cn(tab === "gantt" && toanMH && "fixed inset-0 z-[45] flex flex-col overflow-auto bg-background p-3")}>
@@ -120,8 +113,6 @@ export default function Linetime() {
             </div>
             {truc === "ben" && <Button size="xs" variant={ghep ? "secondary" : "outline"} className={cn(ghep && "text-primary")} aria-pressed={ghep} title="Hiện hàng riêng cho các bến ghép (B03/05, B05/10, B04/06, B06/11…): tàu cập hai bến vẽ ở hàng ghép (hộp Kế hoạch ngày cũng theo cài đặt này)"
               onClick={() => { setGhep(!ghep); ghi("lg-gantt-ghep", ghep ? "0" : "1"); }}><Link2 />Bến ghép</Button>}
-            {quyen.nhap && <Button size="xs" variant={nhap ? "secondary" : "outline"} className={cn(nhap && "text-amber-600")} aria-pressed={!!nhap} title="Xếp thử nhiều phương án trên lịch mà chưa ghi vào chuyến thật; hài lòng mới Áp dụng"
-              onClick={() => setNhap(nhap ? null : nhapMoi())}><FlaskConical />Xếp bến nháp</Button>}
             <Button size="xs" variant={gon ? "secondary" : "outline"} className={cn(gon && "text-primary")} aria-pressed={gon} title="Dòng thấp, chữ nhỏ: xem được nhiều bến hơn"
               onClick={() => { setGon(!gon); ghi("lg-gantt-gon", gon ? "0" : "1"); }}><Rows4 />Gọn</Button>
               <NutToanManHinh on={toanMH} onClick={doiToanMH} />
@@ -130,9 +121,7 @@ export default function Linetime() {
         </div>
 
         <TabsContent value="gantt">
-          {nhap && <XepBenNhap nhap={nhap} setNhap={setNhap} onThoat={() => setNhap(null)} />}
-          {nhap ? <Gantt voyages={locHien} tu={tu} soNgay={soNgay} pxNgay={ZOOM[zoom]} che={che} gon={gon} ghep={ghep} giaDuoc nhap={nhap} onNhap={onNhap} maxH={toanMH ? "calc(100dvh - 130px)" : undefined} />
-          : truc === "met"
+          {truc === "met"
             ? <GanttMet voyages={loc} tu={tu} soNgay={soNgay} pxNgay={ZOOM[zoom]} che={che} gon={gon} maxH={toanMH ? "calc(100dvh - 130px)" : undefined} />
             : <Gantt voyages={loc} tu={tu} soNgay={soNgay} pxNgay={ZOOM[zoom]} che={che} gon={gon} ghep={ghep} giaDuoc maxH={toanMH ? "calc(100dvh - 130px)" : undefined} />}
         </TabsContent>

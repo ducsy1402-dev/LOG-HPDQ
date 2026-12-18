@@ -247,13 +247,6 @@ export function makeSupabaseApi() {
     },
     // Trạng thái đồng bộ tự động từ 365 (SQL 42, script nền scripts/dong-bo-365): dòng của nguồn dữ liệu; null = chưa chạy SQL 42 hoặc chưa có
     async docDongBo365(nguon = "tau_cap_ben") { const r = await sb.from("dong_bo_365").select("*").eq("nguon", nguon).maybeSingle(); return r.error ? null : r.data; },
-    // XẾP BẾN NHÁP (SQL 43): các phương án xếp bến thử, chưa ghi vào chuyến thật. docXepBenNhap trả null nếu chưa chạy SQL 43
-    async docXepBenNhap() { const r = await sb.from("xep_ben_nhap").select("*").order("sua_luc", { ascending: false }).limit(100); return r.error ? null : r.data; },
-    async luuXepBenNhap(rec) {
-      const { id, ...ph } = rec, bay = { ...ph, sua_luc: new Date().toISOString() };
-      return id ? ok(await sb.from("xep_ben_nhap").update(bay).eq("id", id).select())[0] : ok(await sb.from("xep_ben_nhap").insert(bay).select())[0];
-    },
-    async xoaXepBenNhap(id) { return ok(await sb.from("xep_ben_nhap").delete().eq("id", id)); },
     // ĐIỀU HÀNH KHO BÃI CTH (SQL 40): ba bảng RIÊNG cth_ccdc, cth_chi_tieu, cth_lich, ĐỘC LẬP với kho / kế hoạch / sản lượng của web chính. null = chưa chạy SQL 40
     async docCth() {
       try {
