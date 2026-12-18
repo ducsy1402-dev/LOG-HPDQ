@@ -10,7 +10,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { so, soGon, plain, pct } from "@/lib/format";
 import { docSo } from "@/lib/paste";
 import { cn } from "@/lib/utils";
-import { TEN_BAI_CTH, tenBaiCth, khoaBai, namCua, thangCua, trangThaiDot, conLaiDot, dotThat, thongKeChiTieu, thongKeThang, timChiTieu, canhBaoVuot, chiaDeu12, so12 } from "@/lib/cthKeHoach";
+import { TEN_BAI_CTH, tenBaiCth, khoaBai, namCua, thangCua, trangThaiDot, conLaiDot, dotThat, thongKeChiTieu, thongKeThang, timChiTieu, canhBaoVuot, chiaDeu12, so12, phuongAnTheoHang, ccdcCuaBai } from "@/lib/cthKeHoach";
+import { KHOA_PA } from "@/lib/phuongAnSucChua";
 import cthSeed from "@/data/cthSeed.json";
 import { useCth, ChuaSqlCth } from "./useCth";
 
@@ -22,11 +23,11 @@ const CHIEU = ["Nhập", "Xuất"];
 const sl = (v) => (v == null ? "—" : so(v, 0));
 const MAU = { "Hoàn thành": "ok", "Đang thực hiện": "warn", "Kế hoạch": "info" };
 const homNay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const dotRong = (nam, thang, bai) => ({ ngay: (Number(thang) ? `${nam}-${String(thang).padStart(2, "0")}-01` : (homNay().startsWith(String(nam)) ? homNay() : `${nam}-01-01`)), ngay_den: "", bai: bai || "", hang: "", chieu: "Nhập", khoi_luong: "", pa: "", thiet_bi: "", ccdc: "", ghi_chu: "" });
+const dotRong = (nam, thang, bai) => ({ ngay: (Number(thang) ? `${nam}-${String(thang).padStart(2, "0")}-01` : (homNay().startsWith(String(nam)) ? homNay() : `${nam}-01-01`)), ngay_den: "", ngay_xuat: "", bai: bai || "", hang: "", chieu: "Nhập", khoi_luong: "", pa: "", thiet_bi: "", ccdc: "", ghi_chu: "" });
 
 export default function KeHoachCth() {
   const { d, luu, sua } = useCth();
-  const { toast, fail } = useApp();
+  const { toast, fail, D } = useApp();
   const [muc, setMuc] = useState(() => { try { return localStorage.getItem("lg-cth-kh-muc") === "chi-tieu" ? "chi-tieu" : "lich"; } catch { return "lich"; } });
   const doiMuc = (m) => { setMuc(m); try { localStorage.setItem("lg-cth-kh-muc", m); } catch { /* bỏ qua */ } };
   const [nam, setNam] = useState(() => Math.max(2026, new Date().getFullYear()));
@@ -42,6 +43,9 @@ export default function KeHoachCth() {
   const dots = useMemo(() => dotThat(lich).filter((r) => namCua(r.ngay) === nam && (!thang || thangCua(r.ngay) === +thang) && khop(r)).sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)) || a.id - b.id), [lich, nam, thang, bai, tim]); // eslint-disable-line react-hooks/exhaustive-deps
   const refs = useMemo(() => lich.filter((r) => r.tham_chieu && namCua(r.ngay) === nam && (!thang || thangCua(r.ngay) === +thang) && khop(r)), [lich, nam, thang, bai, tim]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctLoc = useMemo(() => cts.filter((x) => x.nam === nam && khop(x)), [cts, nam, bai, tim]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Phương án gợi ý cho hộp Thêm / Sửa đợt: chỉ các phương án của loại hàng đang chọn (bảng Phương án sức chứa + các đợt đã lập)
+  const paRows = useMemo(() => (D?.dmBang || []).filter((r) => r.bang === KHOA_PA).map((r) => r.data || {}), [D?.dmBang]);
+  const dsPA = useMemo(() => (dot ? phuongAnTheoHang({ paRows, lich, hang: dot.hang }) : []), [dot?.hang, !!dot, paRows, lich]); // eslint-disable-line react-hooks/exhaustive-deps
   if (d === null) return <ChuaSqlCth />;
   if (d === undefined) return <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" />Đang tải kế hoạch kho bãi CTH…</div>;
 
@@ -56,7 +60,7 @@ export default function KeHoachCth() {
     if (!(kl > 0)) return toast("Khối lượng kế hoạch phải là số tấn lớn hơn 0", "bad");
     if (dot.ngay_den && dot.ngay_den < dot.ngay) return toast("Đến ngày không được trước ngày bắt đầu", "bad");
     if (canhBao.length && !confirm(`CẢNH BÁO:\n${canhBao.join("\n")}\n\nVẫn lưu đợt này?`)) return;
-    const r = { ...(dot.id != null ? { id: dot.id } : {}), ngay: dot.ngay, ngay_den: dot.ngay_den || null, bai: String(dot.bai).trim(), hang: String(dot.hang).trim(), chieu: dot.chieu, khoi_luong: kl, pa: String(dot.pa || "").trim(), thiet_bi: String(dot.thiet_bi || "").trim(), ccdc: String(dot.ccdc || "").trim(), ghi_chu: String(dot.ghi_chu || "").trim(), tham_chieu: false };
+    const r = { ...(dot.id != null ? { id: dot.id } : {}), ngay: dot.ngay, ngay_den: dot.ngay_den || null, ...(dot.ngay_xuat || "ngay_xuat" in dot ? { ngay_xuat: dot.ngay_xuat || null } : {}), bai: String(dot.bai).trim(), hang: String(dot.hang).trim(), chieu: dot.chieu, khoi_luong: kl, pa: String(dot.pa || "").trim(), thiet_bi: String(dot.thiet_bi || "").trim(), ccdc: String(dot.ccdc || "").trim(), ghi_chu: String(dot.ghi_chu || "").trim(), tham_chieu: false };
     if (await luu("cth_lich", { ghi: [r] }, "Đã lưu đợt điều độ")) { setNam(namCua(r.ngay) || nam); setDot(null); }
   };
   const luuTienDo = async () => {
@@ -66,7 +70,7 @@ export default function KeHoachCth() {
   };
   const hoanThanh = (r) => luu("cth_lich", { ghi: [{ id: r.id, hoan_thanh: true, da_thuc_hien: Math.max(+r.da_thuc_hien || 0, +r.khoi_luong || 0) }] }, "Đã hoàn thành đợt");
   const xoaDot = (r) => { if (confirm(`Xóa đợt ${r.ngay} · ${r.bai} · ${r.hang}?`)) luu("cth_lich", { xoa: [r.id] }, "Đã xóa"); };
-  const lapTuRef = (r) => setDot({ ngay: r.ngay, ngay_den: "", bai: r.bai, hang: r.hang, chieu: r.chieu, khoi_luong: String(r.khoi_luong || ""), pa: r.pa || "", thiet_bi: "", ccdc: "", ghi_chu: `Từ tham chiếu Excel · đợt ${r.dot ?? ""}` });
+  const lapTuRef = (r) => setDot({ ngay: r.ngay, ngay_den: "", ngay_xuat: "", bai: r.bai, hang: r.hang, chieu: r.chieu, khoi_luong: String(r.khoi_luong || ""), pa: r.pa || "", thiet_bi: "", ccdc: "", ghi_chu: `Từ tham chiếu Excel · đợt ${r.dot ?? ""}` });
   const napRef = async () => {
     if (!confirm("Nạp lại các dòng tham chiếu Excel theo dữ liệu mẫu của web CTH? (Chỉ thay dòng tham chiếu, không đụng các đợt điều độ anh đã lập.)")) return;
     await luu("cth_lich", { thay: true, ghi: cthSeed.lich.map((r) => ({ ...r, hoan_thanh: false, da_thuc_hien: 0, thiet_bi: "", ccdc: "", ngay_den: null })) }, "Đã nạp lại tham chiếu Excel");
@@ -87,10 +91,17 @@ export default function KeHoachCth() {
   const ctMoi = () => setCtSua({ nam, bai: bai || "", hang: "", chieu: "Nhập", chi_tieu_nam: "", thang: Array(12).fill(""), ghi_chu: "" });
 
   const xuat = () => (muc === "lich"
-    ? xuatExcel(`Lich-nhap-xuat-CTH-${nam}`, [{ ten: `Lịch nhập xuất ${nam}`, hang: [["Ngày", "Đến ngày", "Kho / bãi", "Loại hàng", "Chiều", "KH (t)", "Đã thực hiện (t)", "Còn lại (t)", "Tình trạng", "Phương án", "Thiết bị", "CCDC", "Ghi chú"], ...dots.map((r) => [r.ngay, r.ngay_den || "", r.bai, r.hang, r.chieu, +r.khoi_luong || 0, +r.da_thuc_hien || 0, conLaiDot(r), trangThaiDot(r), r.pa, r.thiet_bi, r.ccdc, r.ghi_chu])] }], { toast, fail })
+    ? xuatExcel(`Lich-nhap-xuat-CTH-${nam}`, [{ ten: `Lịch nhập xuất ${nam}`, hang: [["Ngày", "Đến ngày", "Ngày xuất", "Kho / bãi", "Loại hàng", "Chiều", "KH (t)", "Đã thực hiện (t)", "Còn lại (t)", "Tình trạng", "Phương án", "Thiết bị", "CCDC", "Ghi chú"], ...dots.map((r) => [r.ngay, r.ngay_den || "", r.ngay_xuat || "", r.bai, r.hang, r.chieu, +r.khoi_luong || 0, +r.da_thuc_hien || 0, conLaiDot(r), trangThaiDot(r), r.pa, r.thiet_bi, r.ccdc, r.ghi_chu])] }], { toast, fail })
     : xuatExcel(`Chi-tieu-CTH-${nam}`, [{ ten: `Chỉ tiêu ${nam}`, hang: [["Kho / bãi", "Loại hàng", "Chiều", "Chỉ tiêu năm (t)", ...Array.from({ length: 12 }, (_, i) => `T${i + 1}`), "Đã chia tháng", "Còn lập KH năm", "Đã xếp lịch", "Đã thực hiện", "KH còn làm"], ...ctLoc.map((c) => { const s = thongKeChiTieu(c, lich); return [c.bai, c.hang, c.chieu, s.annual, ...s.t12, s.chia, s.conLap ?? "Chưa giao", s.daXep, s.thucHien, s.conLam]; })] }], { toast, fail }));
 
   const o = (k, v) => setDot((x) => ({ ...x, [k]: v }));
+  // Chọn / gõ phương án: trúng một phương án trong danh sách thì thiết bị và CCDC tự nhảy theo (vẫn sửa tay được); gõ chữ lạ thì giữ nguyên thiết bị / CCDC đang có
+  const chonPA = (ten) => setDot((x) => {
+    const p = dsPA.find((q) => q.ten === ten);
+    if (!p) return { ...x, pa: ten };
+    const bai = p.bai || x.bai;
+    return { ...x, pa: ten, thiet_bi: p.thiet_bi, ccdc: ccdcCuaBai(d?.ccdc, bai, x.hang || p.hang, p.thiet_bi), bai: x.bai || bai };
+  });
   return (
     <div className="mt-3 grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +133,7 @@ export default function KeHoachCth() {
                 const tt = trangThaiDot(r), ct = timChiTieu(cts, { nam: namCua(r.ngay), bai: r.bai, hang: r.hang, chieu: r.chieu }), ts = ct ? thongKeThang(ct, lich, thangCua(r.ngay)) : null;
                 return (
                   <tr key={r.id}>
-                    <td className="whitespace-nowrap">{r.ngay}{r.ngay_den && r.ngay_den !== r.ngay ? ` → ${r.ngay_den}` : ""}</td>
+                    <td className="whitespace-nowrap">{r.ngay}{r.ngay_den && r.ngay_den !== r.ngay ? ` → ${r.ngay_den}` : ""}{r.ngay_xuat && <small className="block text-muted-foreground">Xuất: {r.ngay_xuat}</small>}</td>
                     <td className="font-medium">{r.bai}</td><td>{r.hang}</td>
                     <td><Badge tone={r.chieu === "Nhập" ? "info" : "warn"}>{r.chieu}</Badge></td>
                     <td className="num tabular-nums">{sl(r.khoi_luong)}</td><td className="num tabular-nums">{sl(r.da_thuc_hien)}</td><td className="num tabular-nums">{sl(conLaiDot(r))}</td>
@@ -130,7 +141,7 @@ export default function KeHoachCth() {
                     <td className="min-w-[150px]">{[r.pa, r.thiet_bi && `Thiết bị: ${r.thiet_bi}`, r.ccdc && `CCDC: ${r.ccdc}`].filter(Boolean).join(" · ") || "—"}{r.ghi_chu && <div className="text-muted-foreground">{r.ghi_chu}</div>}</td>
                     <td className="whitespace-nowrap">{!ts ? <span className="text-muted-foreground">Chưa có chỉ tiêu</span> : ts.mucTieu > 0 ? <span className={cn(ts.conLai < 0 && "font-semibold text-bad")}>đã xếp {sl(ts.daXep)} / {sl(ts.mucTieu)} t{ts.conLai < 0 ? " · VƯỢT" : ""}</span> : <span className="text-muted-foreground">Tháng chưa giao</span>}</td>
                     {sua && <td className="whitespace-nowrap">
-                      <button type="button" className="rounded p-1 text-muted-foreground hover:text-primary" onClick={() => setDot({ ...r, ngay_den: r.ngay_den || "", khoi_luong: String(r.khoi_luong ?? "") })} title="Sửa đợt" aria-label={`Sửa đợt ${r.hang} ${r.ngay}`}><Pencil className="h-4 w-4" /></button>
+                      <button type="button" className="rounded p-1 text-muted-foreground hover:text-primary" onClick={() => setDot({ ...r, ngay_den: r.ngay_den || "", ngay_xuat: r.ngay_xuat || "", khoi_luong: String(r.khoi_luong ?? "") })} title="Sửa đợt" aria-label={`Sửa đợt ${r.hang} ${r.ngay}`}><Pencil className="h-4 w-4" /></button>
                       {tt !== "Hoàn thành" && <button type="button" className="rounded p-1 text-muted-foreground hover:text-primary" onClick={() => setTienDo({ r, v: String(r.da_thuc_hien ?? 0) })} title="Cập nhật tiến độ" aria-label={`Tiến độ ${r.hang} ${r.ngay}`}><Gauge className="h-4 w-4" /></button>}
                       {tt !== "Hoàn thành" && <button type="button" className="rounded p-1 text-muted-foreground hover:text-ok" onClick={() => hoanThanh(r)} title="Hoàn thành đợt" aria-label={`Hoàn thành ${r.hang} ${r.ngay}`}><CheckCircle2 className="h-4 w-4" /></button>}
                       <button type="button" className="rounded p-1 text-muted-foreground hover:text-bad" onClick={() => xoaDot(r)} title="Xóa đợt" aria-label={`Xóa đợt ${r.hang} ${r.ngay}`}><Trash2 className="h-4 w-4" /></button></td>}
@@ -188,13 +199,16 @@ export default function KeHoachCth() {
         <Dialog nho="40rem" onOpenChange={(x) => !x && setDot(null)} title={dot.id != null ? "Sửa đợt điều độ" : "Thêm đợt điều độ"} description="Lịch nhập – xuất CTH (độc lập với kế hoạch kho của web)"
           footer={<><Button variant="outline" onClick={() => setDot(null)}>Hủy</Button><Button onClick={luuDot}><Check />Lưu đợt</Button></>}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-xs">Ngày bắt đầu<Input type="date" value={dot.ngay} onChange={(e) => o("ngay", e.target.value)} /></label>
-            <label className="grid gap-1 text-xs">Đến ngày (tùy chọn)<Input type="date" value={dot.ngay_den || ""} onChange={(e) => o("ngay_den", e.target.value)} /></label>
+            <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+              <label className="grid gap-1 text-xs">Ngày bắt đầu<Input type="date" value={dot.ngay} onChange={(e) => o("ngay", e.target.value)} /></label>
+              <label className="grid gap-1 text-xs">Đến ngày (tùy chọn)<Input type="date" value={dot.ngay_den || ""} onChange={(e) => o("ngay_den", e.target.value)} /></label>
+              <label className="grid gap-1 text-xs">Ngày xuất (tùy chọn)<Input type="date" value={dot.ngay_xuat || ""} onChange={(e) => o("ngay_xuat", e.target.value)} /></label>
+            </div>
             <label className="grid gap-1 text-xs">Kho / bãi<ChonGo value={dot.bai} onChange={(x) => o("bai", x)} options={dsBai} placeholder="Chọn hoặc gõ" /></label>
             <label className="grid gap-1 text-xs">Loại hàng<ChonGo value={dot.hang} onChange={(x) => o("hang", x)} options={dsHang} placeholder="Chọn hoặc gõ" /></label>
             <label className="grid gap-1 text-xs">Chiều<NativeSelect value={dot.chieu} onChange={(e) => o("chieu", e.target.value)} options={CHIEU} /></label>
             <label className="grid gap-1 text-xs">Khối lượng kế hoạch (t)<Input inputMode="decimal" value={dot.khoi_luong} onChange={(e) => o("khoi_luong", e.target.value)} className="text-right tabular-nums" /></label>
-            <label className="grid gap-1 text-xs sm:col-span-2">Phương án<Input value={dot.pa || ""} onChange={(e) => o("pa", e.target.value)} placeholder="VD C1 | Slab | Cổng trục [5]" /></label>
+            <label className="grid gap-1 text-xs sm:col-span-2">Phương án<ChonGo value={dot.pa || ""} onChange={chonPA} options={dsPA.map((p) => p.ten)} placeholder={dot.hang ? (dsPA.length ? "Chọn phương án của loại hàng này" : "Chưa có phương án cho loại hàng này, gõ tay") : "VD C1 | Slab | Cổng trục [5]"} /></label>
             <label className="grid gap-1 text-xs">Thiết bị<Input value={dot.thiet_bi || ""} onChange={(e) => o("thiet_bi", e.target.value)} /></label>
             <label className="grid gap-1 text-xs">CCDC<Input value={dot.ccdc || ""} onChange={(e) => o("ccdc", e.target.value)} /></label>
             <label className="grid gap-1 text-xs sm:col-span-2">Ghi chú<Input value={dot.ghi_chu || ""} onChange={(e) => o("ghi_chu", e.target.value)} /></label>

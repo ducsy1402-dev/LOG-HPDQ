@@ -1,4 +1,4 @@
--- 41. TRẠNG THÁI ĐỒNG BỘ TỪ 365 (anh Sỹ 18/12/2026). Chạy được nhiều lần; chạy SAU SQL 16, 27 (dùng co_vai_tro, co_nhom).
+-- 42. TRẠNG THÁI ĐỒNG BỘ TỪ 365 (anh Sỹ 18/12/2026). Chạy được nhiều lần; chạy SAU SQL 16, 27 (dùng co_vai_tro, co_nhom).
 -- Script nền (scripts/dong-bo-365, chạy bằng GitHub Actions) kéo file Excel timeline tàu cập từ 365, thêm tàu mới / cập nhật tàu đã có, rồi ghi MỘT dòng trạng thái ở đây
 -- (lần kiểm tra cuối, file có đổi không, thêm / cập nhật bao nhiêu chuyến, dòng nào lỗi) để web hiện ở trang Linetime. Mỗi nguồn dữ liệu một dòng (nguon); hiện có 'tau_cap_ben'.
 -- Đọc: mọi tài khoản đã đăng nhập. Ghi: quản trị hoặc tài khoản có mục chỉnh sửa Linetime (tài khoản đồng bộ chỉ cần mục này).

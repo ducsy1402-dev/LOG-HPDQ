@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { khoaBai, trangThaiDot, conLaiDot, daXep, thongKeChiTieu, thongKeThang, canhBaoVuot, chiaDeu12 } from "./cthKeHoach";
+import { khoaBai, trangThaiDot, conLaiDot, daXep, thongKeChiTieu, thongKeThang, canhBaoVuot, chiaDeu12, thietBiTuPA, phuongAnTheoHang, ccdcCuaBai, khoaBaiPA } from "./cthKeHoach";
 
 const ct = { id: 1, nam: 2026, bai: "Kho G", hang: "HRC", chieu: "Nhập", chi_tieu_nam: 120000, thang: Array(12).fill(10000) };
 const dot = (o) => ({ id: 1, ngay: "2026-11-05", bai: "G", hang: "hrc", chieu: "Nhập", khoi_luong: 8000, da_thuc_hien: 0, hoan_thanh: false, tham_chieu: false, ...o });
@@ -40,4 +40,33 @@ describe("Điều hành kho bãi CTH", () => {
     expect(canhBaoVuot([], lich, dot({ id: 9 }))).toEqual([]);
   });
   it("chia đều 12 tháng", () => { expect(chiaDeu12(120000)).toEqual(Array(12).fill(10000)); });
+  it("đọc thiết bị từ phương án và khớp tên bãi CTH", () => {
+    expect(thietBiTuPA("C1 | Slab | Cổng trục [5]")).toBe("Cổng trục");
+    expect(thietBiTuPA("cầu trục + xe nâng")).toBe("cầu trục + xe nâng");
+    expect(thietBiTuPA("")).toBe("");
+    expect(khoaBaiPA("Bãi C1 CTH")).toBe(khoaBaiPA("C1"));
+    expect(khoaBaiPA("Kho G")).toBe(khoaBaiPA("Bãi G"));
+  });
+  it("phương án chỉ gợi ý theo loại hàng đã chọn", () => {
+    const paRows = [{ ma_pa: "PA1", ten_bai: "Bãi C1 CTH", hang: "Slab", phuong_an: "C1 | Slab | Cổng trục [5]", thiet_bi: "Cổng trục" }, { ma_pa: "PA2", ten_bai: "Kho F", hang: "Wire Rod", phuong_an: "Kho F | Wire Rod | Khu thép cuộn [57]", thiet_bi: "" }];
+    const lich = [{ bai: "D1", hang: "Slab", pa: "D1 | Slab | Cổng trục [7]", thiet_bi: "" }, { bai: "Kho G", hang: "Wire Rod", pa: "cầu trục + xe nâng", thiet_bi: "" }, { bai: "C1", hang: "Slab", pa: "C1 | Slab | Cổng trục [5]" }];
+    expect(phuongAnTheoHang({ paRows, lich, hang: "Slab" }).map((x) => x.ten)).toEqual(["C1 | Slab | Cổng trục [5]", "D1 | Slab | Cổng trục [7]"]);
+    expect(phuongAnTheoHang({ paRows, lich, hang: "slab" })[1].thiet_bi).toBe("Cổng trục");
+    expect(phuongAnTheoHang({ paRows, lich, hang: "Wire Rod" }).map((x) => x.thiet_bi)).toEqual(["cầu trục + xe nâng", "Khu thép cuộn"]);
+    expect(phuongAnTheoHang({ paRows, lich, hang: "" }).length).toBe(4);
+    expect(phuongAnTheoHang({ paRows, lich, hang: "HRC" })).toEqual([]);
+  });
+  it("CCDC của bãi: bỏ cổng trục, ưu tiên công năng đúng loại hàng", () => {
+    const ccdc = [
+      { nhom: "bai", khu: "C1", ten: "Cổng trục 40T, khẩu độ ray 40m", cong_nang: "Hàng tổng hợp" },
+      { nhom: "bai", khu: "C1", ten: "Móc U", cong_nang: "Làm hàng HRC" },
+      { nhom: "bai", khu: "C1", ten: "Móc C", cong_nang: "Làm hàng HRC" },
+      { nhom: "bai", khu: "C1", ten: "Giá cẩu phôi", cong_nang: "Làm hàng phôi tấm" },
+      { nhom: "bai", khu: "F", ten: "Mâm từ đơn KMD", cong_nang: "" },
+      { nhom: "cang", khu: "Hàng rời", ten: "Gầu X", cong_nang: "" }];
+    expect(ccdcCuaBai(ccdc, "Bãi C1 CTH", "HRC", "Cổng trục")).toBe("Móc U, Móc C");
+    expect(ccdcCuaBai(ccdc, "Bãi C1", "Slab", "Cổng trục")).toBe("Móc U, Móc C, Giá cẩu phôi");
+    expect(ccdcCuaBai(ccdc, "Kho F", "Wire Rod", "")).toBe("Mâm từ đơn KMD");
+    expect(ccdcCuaBai(ccdc, "", "HRC", "")).toBe("");
+  });
 });
