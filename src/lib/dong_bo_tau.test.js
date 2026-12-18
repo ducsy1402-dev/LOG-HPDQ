@@ -47,6 +47,30 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
     expect(api.g.sua.length).toBe(1); expect(api.g.sua[0][0]).toBe(7);
     expect(api.g.sua[0][1]).not.toHaveProperty("atb"); expect(api.g.sua[0][1]).not.toHaveProperty("ten_tau");
     expect(api.g.sua[0][1].khoi_luong).toBe(50000);
+    // chỉ ghi trường THẬT SỰ KHÁC: khối lượng và ETD đổi, còn bến / hướng / ETA / ETB giống hệt thì không ghi lại
+    expect(api.g.sua[0][1].etd).toBeDefined();
+    for (const k of ["ben_ma", "huong", "eta", "etb"]) expect(api.g.sua[0][1]).not.toHaveProperty(k);
+  });
+  it("chuyến giống hệt file thì GIỮ NGUYÊN: không gọi ghi, chỉ đếm giuNguyen", async () => {
+    const now = new Date(2026, 11, 18).getTime();
+    const moi = lapKeHoach({ bang: [TD, dong()], berths, voyages: [], now }).dsHopLe[0].v;
+    // chuyến đã có = đúng như file, nhưng kiểu dữ liệu như CSDL trả về (số dạng chữ, giờ khác định dạng, khóa jsonb đảo thứ tự)
+    const cu = { id: 9, ...moi, khoi_luong: String(moi.khoi_luong), eta: moi.eta.replace("Z", "+00:00"), hang_ds: moi.hang_ds.map((h) => Object.fromEntries(Object.entries(h).reverse())), atb: null, atd: null, huy: false, ma_chuyen: "SEA STAR / 2026 / 0001" };
+    const api = apiGia();
+    const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [cu], now });
+    expect(kq).toMatchObject({ trangThai: "ok", them: 0, sua: 0, giuNguyen: 1 });
+    expect(api.g.sua.length).toBe(0); expect(api.g.them.length).toBe(0); expect(api.g.dm.length).toBe(0);
+    expect(kq.chiTiet.ghi).toEqual([]); expect(kq.chiTiet.giuNguyen).toBe(1);
+  });
+  it("chuyến khác một trường (ETB đổi): ghi đúng trường đó và nêu trong chi tiết", async () => {
+    const now = new Date(2026, 11, 18).getTime();
+    const moi = lapKeHoach({ bang: [TD, dong()], berths, voyages: [], now }).dsHopLe[0].v;
+    const cu = { id: 9, ...moi, etb: new Date(2026, 11, 19).toISOString(), atb: null, atd: null, huy: false, ma_chuyen: "SEA STAR / 2026 / 0001" };
+    const api = apiGia();
+    const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [cu], now });
+    expect(kq).toMatchObject({ them: 0, sua: 1, giuNguyen: 0 });
+    expect(Object.keys(api.g.sua[0][1])).toEqual(["etb"]);
+    expect(kq.chiTiet.ghi[0]).toMatchObject({ viec: "cập nhật", doi: ["ETB"] });
   });
   it("bảng lỗi cấu trúc: trangThai loi, không gọi API ghi", async () => {
     const api = apiGia();

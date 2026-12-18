@@ -4,7 +4,7 @@
 // An toàn cho chạy tự động: KHÔNG BAO GIỜ xóa chuyến; chỉ ghi các ô có nội dung trong Excel (không đụng mốc giờ thực tế ATB, ATD… và các ô để trống); dòng lỗi bị bỏ qua và báo lại (không chặn cả bảng);
 // bảng sai cấu trúc (không thấy tiêu đề, thiếu cột bắt buộc) thì không ghi gì; một lần thêm quá nhiều chuyến mới (mặc định 30) cũng dừng để người xem lại.
 import { nhanDienBang, cotThieu } from "./danTau";
-import { tinhKetQuaDan, ghiKetQuaDan } from "./danTauXuLy";
+import { tinhKetQuaDan, ghiKetQuaDan, khacBiet, nhanCacTruong } from "./danTauXuLy";
 
 export const GIOI_HAN_THEM = 30;
 const SO_DONG_TIM_TIEU_DE = 30;
@@ -37,9 +37,15 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
   const soDong = (i) => td.vt + 2 + i; // số dòng trong file (bắt đầu từ 1)
   const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28 });
   const dsHopLe = [], dsLoi = [];
-  kq.forEach((x, i) => { if (!x) return; if (x.loi.length) dsLoi.push({ dong: soDong(i), tenTau: x.v?.ten_tau || "", loi: x.loi }); else dsHopLe.push({ ...x, dongFile: soDong(i) }); });
-  const them = dsHopLe.filter((x) => !x.goc).length, sua = dsHopLe.filter((x) => x.goc).length;
-  const r = { loi: [], dsHopLe, dsLoi, them, sua, soDongDoc: kq.filter(Boolean).length };
+  kq.forEach((x, i) => {
+    if (!x) return;
+    if (x.loi.length) { dsLoi.push({ dong: soDong(i), tenTau: x.v?.ten_tau || "", loi: x.loi }); return; }
+    // Chuyến đã có: chỉ ghi các trường THẬT SỰ KHÁC (giống hệt thì giữ nguyên, không ghi). Đổi tên TBA thì luôn ghi.
+    const patch = x.goc ? (x.doiTen ? { ...x.v } : khacBiet(x.goc, x.v)) : null;
+    dsHopLe.push({ ...x, dongFile: soDong(i), ...(patch ? { patch, khongDoi: !x.doiTen && !Object.keys(patch).length } : {}) });
+  });
+  const them = dsHopLe.filter((x) => !x.goc).length, sua = dsHopLe.filter((x) => x.goc && !x.khongDoi).length, giuNguyen = dsHopLe.filter((x) => x.khongDoi).length;
+  const r = { loi: [], dsHopLe, dsLoi, them, sua, giuNguyen, soDongDoc: kq.filter(Boolean).length };
   if (!dsHopLe.length) r.loi.push(dsLoi.length ? "Mọi dòng của bảng đều có lỗi, chưa ghi gì." : "Bảng không có dòng tàu nào.");
   else if (them > gioiHanThem) { r.loi.push(`Lần này sẽ THÊM ${them} chuyến mới (quá giới hạn ${gioiHanThem} chuyến một lần): có thể chọn nhầm sheet hoặc cột bị lệch. Chưa ghi gì; xem lại file hoặc dán thủ công bằng nút Dán nhanh.`); r.dsHopLe = []; r.them = 0; r.sua = 0; }
   return r;
@@ -47,14 +53,15 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
 
 // Tóm tắt để lưu / hiển thị: mỗi dòng ghi được là "thêm" hay "cập nhật" kèm mã chuyến
 export function chiTietKeHoach(kh, toiDa = 60) {
-  const ghi = kh.dsHopLe.slice(0, toiDa).map((x) => ({ dong: x.dongFile, tau: x.v.ten_tau, viec: x.goc ? (x.doiTen ? "đổi tên TBA" : "cập nhật") : "thêm", ma: x.goc?.ma_chuyen || x.v.ma_chuyen || "" }));
-  return { ghi, loi: kh.dsLoi.slice(0, toiDa) };
+  // Chuyến giống hệt file (không đổi gì) không liệt kê, chỉ đếm ở giuNguyen
+  const ghi = kh.dsHopLe.filter((x) => !x.khongDoi).slice(0, toiDa).map((x) => ({ dong: x.dongFile, tau: x.v.ten_tau, viec: x.goc ? (x.doiTen ? "đổi tên TBA" : "cập nhật") : "thêm", ma: x.goc?.ma_chuyen || x.v.ma_chuyen || "", ...(x.goc && !x.doiTen ? { doi: nhanCacTruong(x.patch) } : {}) }));
+  return { ghi, loi: kh.dsLoi.slice(0, toiDa), giuNguyen: kh.giuNguyen || 0 };
 }
 
 // Lập kế hoạch rồi GHI (api như api của web: docMaChuyen, insertVoyages, updateVoyage, upsertRows). Trả { trangThai: "ok" | "loi", them, sua, boQua, loi, chiTiet }
 export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, gioiHanThem }) {
   const kh = lapKeHoach({ bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, gioiHanThem });
   if (kh.loi.length) return { trangThai: "loi", them: 0, sua: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } };
-  const kq = await ghiKetQuaDan(api, { dsDong: kh.dsHopLe, voyages, xoaTBA: [] });
-  return { trangThai: "ok", them: kq.them, sua: kq.sua, boQua: kh.dsLoi.length, loi: [], chiTiet: chiTietKeHoach(kh) };
+  const kq = await ghiKetQuaDan(api, { dsDong: kh.dsHopLe.filter((x) => !x.khongDoi), voyages, xoaTBA: [] });
+  return { trangThai: "ok", them: kq.them, sua: kq.sua, giuNguyen: kh.giuNguyen, boQua: kh.dsLoi.length, loi: [], chiTiet: chiTietKeHoach(kh) };
 }

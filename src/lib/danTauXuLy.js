@@ -44,6 +44,29 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
   });
 }
 
+// ---------- Chỉ ghi chuyến THẬT SỰ KHÁC (anh Sỹ 18/12/2026, dùng cho đồng bộ tự động) ----------
+const KHOA_MOC = new Set(["eta", "etb", "etd"]);
+// Chuỗi so sánh ổn định: bỏ khóa null / rỗng, sắp khóa theo tên (jsonb của CSDL đổi thứ tự khóa), số giữ là số
+const gon = (x) => {
+  if (Array.isArray(x)) return x.map(gon);
+  if (x && typeof x === "object") return Object.fromEntries(Object.keys(x).sort().filter((k) => x[k] != null && x[k] !== "").map((k) => [k, gon(x[k])]));
+  return typeof x === "string" ? x.trim() : x;
+};
+const giong = (k, a, b) => {
+  if (KHOA_MOC.has(k)) { const x = ms(a), y = ms(b); return x != null && y != null && Math.abs(x - y) < 1000; }
+  if (typeof b === "number") return a != null && a !== "" && Math.abs(Number(a) - b) < 1e-9;
+  if (b && typeof b === "object") return JSON.stringify(gon(a ?? null)) === JSON.stringify(gon(b));
+  return String(a ?? "").trim() === String(b ?? "").trim();
+};
+// Các trường của dòng file (v) khác với chuyến đang có (goc): chỉ trả trường khác. Không chắc thì coi là khác (ghi thừa vô hại, bỏ sót mới hại).
+export function khacBiet(goc, v) {
+  const patch = {};
+  for (const k of Object.keys(v)) if (!giong(k, goc?.[k], v[k])) patch[k] = v[k];
+  return patch;
+}
+export const NHAN_TRUONG = { ben_ma: "bến", ben_phu: "bến phụ", draft: "Draft", loa: "LOA", dwt: "DWT", huong: "hướng", hang_ds: "hàng", ten_hang: "hàng", loai_hang: "hàng", khoi_luong: "khối lượng", cam_ket: "cam kết", cam_ket_ghi_chu: "cam kết", kieu_tp: "cam kết", gear: "GEAR", dem_day: "DEM/day", laytime_txt: "LAYTIME", lsd: "LSD", ghi_chu: "ghi chú", pt_van_chuyen: "PT vận chuyển", pt_kho_bai: "PT kho bãi", bai_kl: "kho-bãi", bai_hang: "kho-bãi", eta: "ETA", etb: "ETB", etd: "ETD" };
+export const nhanCacTruong = (patch) => [...new Set(Object.keys(patch || {}).map((k) => NHAN_TRUONG[k]).filter(Boolean))];
+
 // Chuyến TBA cũ (chưa cập bến, chưa hủy) KHÔNG còn dòng nào trong bảng vừa dán (thường do dòng đó đã đổi bến / khối lượng nên thành chuyến mới và chuyến cũ còn sót lại)
 export function tbaCuCua(dsDong, voyages, now = Date.now()) {
   if (!dsDong.length) return [];
@@ -70,7 +93,7 @@ export async function ghiKetQuaDan(api, { dsDong, voyages = [], xoaTBA = [] }) {
   }
   const viec = [
     ...(them.length ? [() => api.insertVoyages(them)] : []),
-    ...[...sua.reduce((m, x) => { const patch = { ...x.v }; if (!x.doiTen) { delete patch.ma_chuyen; delete patch.ten_tau; } if (Object.keys(patch).length) m.set(x.goc.id, patch); return m; }, new Map())].map(([id, patch]) => () => api.updateVoyage(id, patch)), // một chuyến chỉ ghi một lần (dòng sau thắng)
+    ...[...sua.reduce((m, x) => { const patch = x.patch ? { ...x.patch } : { ...x.v }; if (!x.doiTen) { delete patch.ma_chuyen; delete patch.ten_tau; } if (Object.keys(patch).length) m.set(x.goc.id, patch); return m; }, new Map())].map(([id, patch]) => () => api.updateVoyage(id, patch)), // một chuyến chỉ ghi một lần (dòng sau thắng)
     () => ghiDanhMucNhieu(api, dsDong.map((x) => x.v)),
     ...xoaTBA.map((x) => () => api.deleteVoyage(x.id)),
   ];
