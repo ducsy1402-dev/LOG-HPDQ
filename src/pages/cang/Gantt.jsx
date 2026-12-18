@@ -1,5 +1,6 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/store";
+import { phuLenStops } from "@/lib/xepBenNhap";
 import { khoangBen, doanBen, trangThai, laUoc, chiSo, TRANG_THAI, TRANG_THAI_HIEN, MAU_CHO } from "@/lib/linetime";
 import { choBatDau, kieuCho, PhanChoHang, ChuThichCho } from "./doanCho";
 import { laBenLienKe, benLienKe } from "@/lib/capBen";
@@ -117,9 +118,11 @@ export function xepHangBen(D, voyages, tu, den, che, K, opt = {}) {
 // che = "ben": chỉ thời gian chiếm bến; "toan": thêm đoạn chờ bến (màu đỏ: từ NOR, tàu chưa đến neo thì từ ETA, tới lúc cập), vạch NOR và làm hàng.
 // Mọi chế độ: khoảng dừng "Chờ hàng" / "Chờ bãi" (chờ đủ hàng, chờ có bãi nhập) vẽ màu xanh lá trên thanh tàu.
 // gon: dòng thấp, chữ nhỏ để xem được nhiều bến một lúc. maxH: chiều cao tối đa khung lịch (toàn màn hình thì cao hơn).
-export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben", gon = false, maxH = "70vh", ghep = false, giaDuoc = false }) {
+// nhap / onNhap (xếp bến nháp, 19/12/2026): có `nhap` thì kéo thả / kéo giãn KHÔNG ghi vào chuyến thật mà gọi onNhap(idChuyen, patch); thanh tàu đã sửa trong phương án có viền vàng; lần chuyển bến của phương án vẽ như thật.
+export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben", gon = false, maxH = "70vh", ghep = false, giaDuoc = false, nhap = null, onNhap }) {
   const K = gon ? CO.gon : CO.thuong, ROW = K.row, LABEL = K.label;
   const { D, quyen, run, api, setVoyageMo, toast } = useApp();
+  const Dh = useMemo(() => (nhap ? { ...D, stopsOf: phuLenStops(D.stopsOf, nhap, D.now) } : D), [D, nhap]); // D có thêm các lần chuyển bến của phương án nháp
   const hienGhep = ghep && D.coSql28; // hàng bến ghép chỉ khi CSDL đã có cột bến phụ (SQL 28)
   const [keo, setKeo] = useState(null); // { v, dx, dy, x0, y0, moved }
   const [gian, setGian] = useState(null); // kéo giãn thanh tàu: { x, canh: "trai" | "phai", x0, dx, cx, cy, moved }
@@ -130,14 +133,14 @@ export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben",
   const den = tu + soNgay * DAY, W = soNgay * pxNgay;
   const xOf = (t) => ((t - tu) / DAY) * pxNgay;
 
-  const hang = useMemo(() => xepHangBen(D, voyages, tu, den, che, K, { ghep: hienGhep }), [voyages, D.berths, D.now, tu, den, che, gon, hienGhep]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hang = useMemo(() => xepHangBen(Dh, voyages, tu, den, che, K, { ghep: hienGhep }), [voyages, Dh, D.berths, D.now, tu, den, che, gon, hienGhep]); // eslint-disable-line react-hooks/exhaustive-deps
   const cao = hang.reduce((s, r) => s + r.h, 0);
 
   const benTaiY = (y) => hang.find((r) => y >= r.y && y < r.y + r.h)?.ma;
 
   // ---- Kéo giãn: nắm mép phải (ETD / ATD) hoặc mép trái (ETB / ATB) của thanh tàu để đổi giờ ngay trên lịch, không cần mở phiếu chuyến ----
   // Chỉ mép trái của đoạn đầu và mép phải của đoạn cuối (tàu có chuyển bến: các mốc giữa sửa ở phiếu chuyến). Bước 30 phút, tối thiểu 30 phút ở bến.
-  const coGian = (x) => giaDuoc && quyen.nhap && !x.v.huy;
+  const coGian = (x) => giaDuoc && quyen.nhap && !x.v.huy && (!nhap || (!x.v.atb && !x.v.atd)); // phương án nháp chỉ đổi ETB / ETD (chưa có mốc thực tế)
   const moc = (x, canh) => (canh === "trai" ? (x.v.atb ? "atb" : "etb") : (x.v.atd ? "atd" : "etd"));
   const tenMoc = { atb: "ATB", etb: "ETB", atd: "ATD", etd: "ETD" };
   const tinhGian = ({ x, canh, dx }) => {
@@ -155,6 +158,7 @@ export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben",
     if (!g?.moved) return;
     const { a, b } = tinhGian(g), m = moc(g.x, g.canh), gia = g.canh === "trai" ? a : b, cu = g.canh === "trai" ? g.x.a : g.x.b;
     if (gia === cu) return;
+    if (nhap) return onNhap?.(g.x.v.id, { [m]: iso(gia) });
     run(() => api.updateVoyage(g.x.v.id, { [m]: iso(gia) }), `${g.x.v.ten_tau}: ${tenMoc[m]} → ${ngayGio(gia)} (ở bến ${thoiLuong((b - a) / 36e5, { ngan: true })})`);
   };
   const onDown = (e, x) => {
@@ -205,6 +209,7 @@ export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben",
     const doiBen = benMoi !== (x.v.ben_ma || "") || phuMoi !== (x.v.ben_phu || "");
     // Đổi bến thì bỏ vị trí mét cũ
     const patch = { ben_ma: benMoi || null, etb: iso(x.a + lech), etd: iso(x.b + lech), ...(D.coSql28 ? { ben_phu: phuMoi || null, ...(doiBen ? { vi_tri: null } : {}) } : {}) };
+    if (nhap) return onNhap?.(x.v.id, { ben_ma: benMoi || "", ben_phu: phuMoi || "", etb: patch.etb, etd: patch.etd });
     const luu = () => run(() => api.updateVoyage(x.v.id, patch), `Đã dời ${x.v.ten_tau} sang ${benMoi ? "bến " + noiHaiBen(benMoi, patch.ben_phu) : "chưa xếp bến"}, cập ${ngayGio(patch.etb)}`);
     luu(); // đường line chỉ hiển thị và kéo thả: lưu ngay, không kiểm tra hay cảnh báo
   };
@@ -240,10 +245,10 @@ export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben",
                   const dangGian = !!gx, xa = gx?.a ?? x.a, xb = gx?.b ?? x.b;
                   const left = Math.max(0, xOf(xa)), right = Math.min(W, xOf(xb)), w = Math.max(6, right - left);
                   const gianTrai = coGian(x) && x.dau, gianPhai = coGian(x) && x.cuoi, tayG = Math.min(8, Math.max(4, w / 4));
-                  const cs = x.st === "lam_hang" ? chiSo(x.v, D.stopsOf(x.v.id), D.now) : null;
+                  const cs = x.st === "lam_hang" ? chiSo(x.v, Dh.stopsOf(x.v.id), D.now) : null;
                   const mau = TRANG_THAI[x.st].mau;
                   const top = x.top, troVao = (e) => !keo && e.pointerType === "mouse" && setTro({ x, cx: e.clientX, cy: e.clientY });
-                  const dsStops = D.stopsOf(x.v.id);
+                  const dsStops = Dh.stopsOf(x.v.id);
                   // Toàn thời gian: đoạn chờ bến (đến neo / NOR -> cập bến) và các vạch mốc
                   const choL = x.a0 != null ? Math.max(0, xOf(x.a0)) : null, choR = x.a0 != null ? Math.min(W, xOf(xa)) : null;
                   const coCho = choL != null && choR > choL;
@@ -262,7 +267,7 @@ export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben",
                     <div onPointerDown={(e) => { setTro(null); onDown(e, x); }}
                       onPointerMove={troVao} onPointerLeave={() => setTro(null)}
                       className={cn("absolute z-10 flex items-center overflow-hidden rounded-md px-1.5 font-medium text-white shadow-sm", K.chu, coCho && "rounded-l-none",
-                        KEO_DUOC.has(x.st) && quyen.nhap ? "cursor-grab" : "cursor-pointer", dangKeo && "z-30 cursor-grabbing opacity-90 ring-2 ring-white", dangGian && "z-30 ring-2 ring-white",
+                        KEO_DUOC.has(x.st) && quyen.nhap ? "cursor-grab" : "cursor-pointer", dangKeo && "z-30 cursor-grabbing opacity-90 ring-2 ring-white", dangGian && "z-30 ring-2 ring-white", nhap?.doi?.[x.v.id] && !dangKeo && !dangGian && "ring-2 ring-amber-300 ring-offset-1",
                         x.uocTT && "border-2 border-dashed border-white/80", x.v.huy && "line-through opacity-50")}
                       style={{ left: LABEL + left, width: w, top, height: K.bar, background: x.uoc ? `repeating-linear-gradient(135deg, ${mau}, ${mau} 8px, ${mau}cc 8px, ${mau}cc 12px)` : mau,
                         transform: dangKeo ? `translate(${keo.dx}px, ${keo.dy}px)` : undefined }}

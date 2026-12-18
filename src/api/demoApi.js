@@ -184,6 +184,16 @@ export function makeDemoApi() {
       for (const r of kh) { db.keHoachDuongBo = db.keHoachDuongBo.filter((x) => !(x.thang === r.thang && x.nhom_hang === r.nhom_hang && (x.huong || "xuat") === r.huong)); if (r.tan != null) db.keHoachDuongBo.push({ ...r }); }
     },
     // Trạng thái đồng bộ 365 (SQL 42): demo hiện một lần chạy mẫu để xem giao diện
+    // Xếp bến nháp (SQL 43): giữ trong bộ nhớ của bản demo
+    async docXepBenNhap() { await wait(30); return clone((db.xepBenNhap || []).slice().sort((a, b) => String(b.sua_luc).localeCompare(String(a.sua_luc)))); },
+    async luuXepBenNhap(rec) {
+      can("nhap"); await wait(40);
+      db.xepBenNhap = db.xepBenNhap || []; db.nextId.xn = db.nextId.xn || 0;
+      const nay = new Date().toISOString(), { id, ...ph } = clone(rec);
+      if (id) { const i = db.xepBenNhap.findIndex((x) => x.id === id); db.xepBenNhap[i] = { ...db.xepBenNhap[i], ...ph, sua_luc: nay }; return clone(db.xepBenNhap[i]); }
+      const m = { trang_thai: "nhap", ten: "", ...ph, id: ++db.nextId.xn, tao_luc: nay, sua_luc: nay }; db.xepBenNhap.push(m); return clone(m);
+    },
+    async xoaXepBenNhap(id) { can("nhap"); await wait(30); db.xepBenNhap = (db.xepBenNhap || []).filter((x) => x.id !== id); },
     async docDongBo365() {
       await wait(40);
       const luc = new Date(Date.now() - 12 * 60 * 1000).toISOString();

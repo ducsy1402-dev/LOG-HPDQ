@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { chuanBang, timTieuDe, lapKeHoach, dongBoBang } from "./dongBoTau";
 import { COT_TAU } from "./danTau";
+import { anhFile } from "./danTauXuLy";
 
 const TD = COT_TAU.map((c) => c.ten);
 const n = COT_TAU.length, vt = (k) => COT_TAU.findIndex((c) => c.k === k);
@@ -167,6 +168,43 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       const mo = luu({ id: 30, ten_tau: "OLD SHIP", ma_chuyen: "OLD SHIP / 2026 / 0001", ben_ma: "B08", khoi_luong: 1 });
       const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [mo], now });
       expect(kq.chiTiet.moCoi.map((x) => x.tau)).toEqual(["OLD SHIP"]);
+    });
+  });
+
+  describe("ba chiều (SQL 43): chỉ lấy ô file đổi kể từ lần đồng bộ trước", () => {
+    const now = new Date(2026, 11, 18).getTime();
+    const goc = () => lapKeHoach({ bang: [TD, dong()], berths, voyages: [], now }).dsHopLe[0].v;
+    const voy = (o = {}) => ({ id: 9, ...goc(), atb: null, atd: null, huy: false, ma_chuyen: "SEA STAR / 2026 / 0001", ...o });
+        it("web sửa tay ETB, file không đổi ETB → giữ ETB của web; file đổi ETD → ghi ETD, kèm ảnh file mới", async () => {
+      const snap = anhFile(goc());
+      const cu = voy({ etb: new Date(2026, 11, 22).toISOString(), file_goc: snap });
+      const api = apiGia();
+      const kq = await dongBoBang({ api, bang: [TD, dong({ etd: "26/12/2026" })], berths, voyages: [cu], now, coFileGoc: true });
+      expect(kq).toMatchObject({ them: 0, sua: 1 });
+      const p = api.g.sua[0][1];
+      expect(p).not.toHaveProperty("etb"); expect(p.etd).toBeDefined(); expect(p.file_goc.etd).toBe(new Date(2026, 11, 26).toISOString());
+    });
+    it("lần đầu (chưa có file_goc): file thắng ô khác web; ảnh file được lưu", async () => {
+      const cu = voy({ etb: new Date(2026, 11, 22).toISOString() });
+      const api = apiGia();
+      const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [cu], now, coFileGoc: true });
+      expect(kq.sua).toBe(1); expect(api.g.sua[0][1].etb).toBe(new Date(2026, 11, 21).toISOString()); expect(api.g.sua[0][1].file_goc).toBeDefined();
+    });
+    it("chuyến giống hệt file nhưng chưa có ảnh: chỉ ghi ảnh, vẫn tính là giữ nguyên", async () => {
+      const api = apiGia();
+      const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [voy()], now, coFileGoc: true });
+      expect(kq).toMatchObject({ them: 0, sua: 0, giuNguyen: 1 });
+      expect(Object.keys(api.g.sua[0][1])).toEqual(["file_goc"]);
+      // lần sau đã có ảnh: không ghi gì
+      const api2 = apiGia();
+      await dongBoBang({ api: api2, bang: [TD, dong()], berths, voyages: [voy({ file_goc: api.g.sua[0][1].file_goc })], now, coFileGoc: true });
+      expect(api2.g.sua.length).toBe(0);
+    });
+    it("chuyến mới ghi kèm ảnh file; chưa chạy SQL 43 (coFileGoc false) thì không đụng cột file_goc", async () => {
+      const a = apiGia(); await dongBoBang({ api: a, bang: [TD, dong()], berths, voyages: [], now, coFileGoc: true });
+      expect(a.g.them[0].file_goc).toBeDefined(); expect(a.g.them[0].file_goc).not.toHaveProperty("ma_chuyen");
+      const b = apiGia(); await dongBoBang({ api: b, bang: [TD, dong()], berths, voyages: [], now, coFileGoc: false });
+      expect(b.g.them[0]).not.toHaveProperty("file_goc");
     });
   });
 });

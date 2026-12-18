@@ -90,7 +90,7 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
     }
     e.shifts = giu;
     const xong = giu.filter((x) => ms(x.den) <= now).pop();
-    if (xong) { e.v.ben_ma = xong.ben_ma; if (coSql28) e.v.ben_phu = xong.ben_phu; }
+    if (xong) { e.benFile = { ben_ma: e.v.ben_ma, ...(coSql28 ? { ben_phu: e.v.ben_phu || null } : {}) }; e.v.ben_ma = xong.ben_ma; if (coSql28) e.v.ben_phu = xong.ben_phu; }
     if (giu.length) e.ghiChu = [...(e.ghiChu || []), `Chuyển bến: ${giu.map((x) => `${x.ben_cu} → ${x.ben_ma}`).join(", ")}`];
   }
   out.nhap = nhap;
@@ -108,7 +108,7 @@ export function viecShift(x, stops = []) {
   }
   return ops;
 }
-const recShift = (id, s, coSql28) => ({ voyage_id: id, tu: s.tu, den: s.den, ly_do: "Shifting sang bến khác", loai: "shifting", ben_cu: s.ben_cu || null, ben_moi: s.ben_ma, do_ai: "cang", chi_phi: false, chi_phi_ghi_chu: null, tru_tp: false, trong_mang: false, ghi_chu: "Ghi từ dòng SHIFT của file đồng bộ",
+export const recShift = (id, s, coSql28) => ({ voyage_id: id, tu: s.tu, den: s.den, ly_do: "Shifting sang bến khác", loai: "shifting", ben_cu: s.ben_cu || null, ben_moi: s.ben_ma, do_ai: "cang", chi_phi: false, chi_phi_ghi_chu: null, tru_tp: false, trong_mang: false, ghi_chu: "Ghi từ dòng SHIFT của file đồng bộ",
   ...(coSql28 ? { ben_phu_cu: s.ben_phu_cu || null, ben_phu_moi: s.ben_phu || null, vi_tri_cu: null, vi_tri_moi: null } : {}) });
 
 // ---------- Chỉ ghi chuyến THẬT SỰ KHÁC (anh Sỹ 18/12/2026, dùng cho đồng bộ tự động) ----------
@@ -125,12 +125,21 @@ const giong = (k, a, b) => {
   if (b && typeof b === "object") return JSON.stringify(gon(a ?? null)) === JSON.stringify(gon(b));
   return String(a ?? "").trim() === String(b ?? "").trim();
 };
-// Các trường của dòng file (v) khác với chuyến đang có (goc): chỉ trả trường khác. Không chắc thì coi là khác (ghi thừa vô hại, bỏ sót mới hại).
-export function khacBiet(goc, v) {
+// Các trường của dòng file (v) cần ghi vào chuyến đang có (goc). Không chắc thì coi là khác (ghi thừa vô hại, bỏ sót mới hại).
+// Có `fileGoc` (giá trị các ô của file ở lần đồng bộ TRƯỚC, cột voyages.file_goc, SQL 43): CHỈ lấy ô file THẬT SỰ ĐỔI kể từ lần đó, nên bản sửa tay / phương án xếp bến nháp đã áp dụng trên web
+// không bị file ghi đè khi file không đổi ô đó. Không có fileGoc (lần đầu, hoặc chưa chạy SQL 43) thì file thắng ở mọi ô khác web như trước.
+export function khacBiet(goc, v, fileGoc = null) {
   const patch = {};
-  for (const k of Object.keys(v)) if (!giong(k, goc?.[k], v[k])) patch[k] = v[k];
+  for (const k of Object.keys(v)) {
+    if (giong(k, goc?.[k], v[k])) continue;
+    if (fileGoc && k in fileGoc && giong(k, fileGoc[k], v[k])) continue; // file không đổi ô này từ lần trước: giữ giá trị trên web
+    patch[k] = v[k];
+  }
   return patch;
 }
+// Ảnh chụp các ô của file lần này để lưu vào voyages.file_goc (bỏ mã chuyến: do web cấp)
+export const anhFile = (v, benFile) => { const o = { ...v, ...(benFile || {}) }; delete o.ma_chuyen; return o; };
+export const khacAnh = (a, b) => JSON.stringify(gon(a || null)) !== JSON.stringify(gon(b || null));
 export const NHAN_TRUONG = { ben_ma: "bến", ben_phu: "bến phụ", draft: "Draft", loa: "LOA", dwt: "DWT", huong: "hướng", hang_ds: "hàng", ten_hang: "hàng", loai_hang: "hàng", khoi_luong: "khối lượng", cam_ket: "cam kết", cam_ket_ghi_chu: "cam kết", kieu_tp: "cam kết", gear: "GEAR", dem_day: "DEM/day", laytime_txt: "LAYTIME", lsd: "LSD", ghi_chu: "ghi chú", pt_van_chuyen: "PT vận chuyển", pt_kho_bai: "PT kho bãi", bai_kl: "kho-bãi", bai_hang: "kho-bãi", eta: "ETA", etb: "ETB", etd: "ETD" };
 export const nhanCacTruong = (patch) => [...new Set(Object.keys(patch || {}).map((k) => NHAN_TRUONG[k]).filter(Boolean))];
 
