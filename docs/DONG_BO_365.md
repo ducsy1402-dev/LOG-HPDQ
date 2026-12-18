@@ -69,7 +69,7 @@ Lưu ý: GitHub chỉ chạy lịch từ nhánh `main`, nên chức năng này h
 4. **Cột LOẠI DÒNG (không bắt buộc)**, nằm cuối bảng:
    - **Để trống**: chuyến bình thường.
    - **NHÁP**: phương án xếp thử, web **bỏ qua hẳn** dòng này.
-   - **SHIFT**: tàu chuyển bến. Đặt ngay **dưới dòng chính** của tàu đó; **BẾN** = bến mới, **ETB** = giờ cập bến mới (phải sau ETB và trước ETD của dòng chính), các cột khác bỏ trống. Web ghi thành "chuyển bến" của chuyến (như nút Shifting trên Linetime), không tạo chuyến mới; tàu chuyển nhiều lần thì nhiều dòng SHIFT. Giờ rời bến cũ web tự đặt = giờ cập bến mới trừ 1 giờ.
+   - **SHIFT**: tàu chuyển bến. Đặt ở **vị trí nào cũng được** (trên, dưới hay xa dòng chính), chỉ cần cùng **tên tàu** và giờ ETB nằm trong khoảng ETB – ETD của chuyến; **BẾN** = bến mới, **ETB** = giờ cập bến mới (phải sau ETB và trước ETD của dòng chính), các cột khác bỏ trống. Web ghi thành "chuyển bến" của chuyến (như nút Shifting trên Linetime), không tạo chuyến mới; tàu chuyển nhiều lần thì nhiều dòng SHIFT. Giờ rời bến cũ web tự đặt = giờ cập bến mới trừ 1 giờ.
    - Ngoài ba giá trị trên: dòng báo lỗi.
 5. **Hai dòng cùng tên tàu, cùng hướng, ETA gần nhau (dưới 3 ngày) mà không đánh dấu NHÁP / SHIFT** thì web coi là cùng một chuyến, chỉ ghi dòng có ETA gần chuyến đang có nhất, dòng kia báo "Trùng chuyến… bỏ qua". Hãy đánh dấu NHÁP hoặc SHIFT cho đúng.
 6. **Xếp thử nên làm ở sheet riêng** (hoặc bản sao file), xong mới chép phương án cuối vào sheet chính. Web đọc file mỗi 30 phút nên đang xếp dở trong sheet chính thì web lấy luôn bản dở lên Linetime.

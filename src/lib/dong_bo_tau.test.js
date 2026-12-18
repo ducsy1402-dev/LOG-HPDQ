@@ -139,11 +139,28 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       const kq2 = await dongBoBang({ api: api2, bang, berths, voyages: [voy], now, stops: [stop] });
       expect(kq2).toMatchObject({ them: 0, sua: 0, giuNguyen: 1 });
     });
+    it("dòng SHIFT đặt ĐÂU CŨNG ĐƯỢC: phía trên, xa dòng chính, giữa các tàu khác; gắn theo tên tàu và khoảng ETB–ETD", () => {
+      const shift = dong({ ben: "B08", etb: "22/12/2026 18:00", loai_dong: "SHIFT" });
+      const chinh = dong({ etb: "21/12/2026 06:00", etd: "24/12/2026" });
+      for (const bang of [[TD, shift, chinh], [TD, chinh, dong({ ten_tau: "OCEAN KING" }), dong({ ten_tau: "THIÊN PHÚC 27", ben: "B08" }), shift]]) {
+        const kh = lapKeHoach({ bang, berths, voyages: [], now });
+        const sea = kh.dsHopLe.find((a) => a.v.ten_tau === "SEA STAR");
+        expect(kh.dsLoi.length).toBe(0); expect(sea.shifts.length).toBe(1); expect(sea.shifts[0]).toMatchObject({ ben_cu: "B05", ben_ma: "B08" });
+      }
+    });
+    it("cùng tàu có hai chuyến (nhập rồi xuất): dòng SHIFT gắn vào chuyến có khoảng ETB–ETD chứa giờ chuyển bến", () => {
+      const nhap = dong({ etb: "21/12/2026", etd: "23/12/2026" });
+      const xuat = dong({ hang_nhap: "", hang_xuat: "Thép", etb: "27/12/2026", etd: "30/12/2026", eta: "26/12/2026" });
+      const shift = dong({ ben: "B08", etb: "28/12/2026 10:00", loai_dong: "SHIFT" });
+      const kh = lapKeHoach({ bang: [TD, shift, nhap, xuat], berths, voyages: [], now });
+      expect(kh.dsHopLe.find((a) => a.v.huong === "xuat").shifts.length).toBe(1);
+      expect(kh.dsHopLe.find((a) => a.v.huong === "nhap").shifts.length).toBe(0);
+    });
     it("dòng SHIFT không có dòng chính, hoặc giờ ngoài khoảng ETB–ETD: báo lỗi dòng đó", () => {
       const a = lapKeHoach({ bang: [TD, dong({ ben: "B08", etb: "22/12/2026" , loai_dong: "SHIFT" }), dong({ ten_tau: "OCEAN KING" })], berths, voyages: [], now });
       expect(a.dsLoi[0].loi[0]).toMatch(/không có dòng chính/);
       const b = lapKeHoach({ bang: [TD, dong(), dong({ ben: "B08", etb: "30/12/2026" , loai_dong: "SHIFT" })], berths, voyages: [], now });
-      expect(b.dsLoi[0].loi[0]).toMatch(/trước ETD/);
+      expect(b.dsLoi[0].loi[0]).toMatch(/không nằm trong khoảng ETB/);
     });
     it("báo chuyến còn trên web mà file không dòng nào nhận (không xóa)", async () => {
       const api = apiGia();

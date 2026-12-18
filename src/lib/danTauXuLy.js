@@ -29,29 +29,18 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
   const tenCua = (o) => (iTen >= 0 ? String(o[iTen] ?? "").trim() : "");
   // Tên tàu còn dòng trong file (trừ dòng NHÁP): chuyến cũ mang các tên này không bị coi là "mồ côi" khi tìm chuyến bị gõ nhầm tên
   const tenTrongFile = new Set(dong.filter((o) => tenCua(o) && loaiCua(o) !== "nhap").map((o) => plain(tenCua(o))));
-  const chinh = new Map(); // tên (plain) -> kết quả của dòng chính gần nhất (để dòng SHIFT gắn vào)
+  const cho = []; // các dòng SHIFT chờ gắn vào dòng chính
   let nhap = 0;
-  const out = dong.map((o) => {
+  const out = dong.map((o, soThuTu) => {
     if (o.every((c) => !String(c ?? "").trim())) return null;
     const loai = loaiCua(o);
     if (loai === null) return tenCua(o) ? { v: { ten_tau: tenCua(o).toUpperCase() }, loi: [`LOẠI DÒNG "${String(o[iLoai]).trim()}" không hợp lệ (để trống, NHÁP hoặc SHIFT)`], trong: [], ghiChu: [] } : null;
     if (loai === "nhap") { if (tenCua(o)) nhap++; return null; } // phương án xếp thử: bỏ qua hẳn
     if (loai === "shift") {
+      // Dòng SHIFT đặt ở ĐÂU CŨNG ĐƯỢC (trên / dưới / xa dòng chính): gắn vào dòng chính cùng tên tàu sau khi đọc hết bảng (xem bên dưới)
       const sh = docDongShift(o, cot, { berthOf: (x) => timBen(berths, x), now, thuTu });
       if (!sh.v.ten_tau) return null;
-      const ch = chinh.get(plain(sh.v.ten_tau)), loi = [...sh.loi];
-      if (!ch) loi.push(`Dòng SHIFT không có dòng chính của tàu ${sh.v.ten_tau} ở phía trên`);
-      else if (ch.loi.length) loi.push("Dòng chính của tàu này đang có lỗi nên chưa ghi được chuyển bến");
-      if (!loi.length) {
-        const etb0 = ms(ch.v.etb), den = ms(sh.v.etb), etd = ms(ch.v.etd);
-        if (etb0 != null && den <= etb0) loi.push("Giờ cập bến mới (ETB của dòng SHIFT) phải sau ETB của dòng chính");
-        else if (etd != null && den >= etd) loi.push("Giờ cập bến mới (ETB của dòng SHIFT) phải trước ETD của dòng chính");
-        else if (sh.v.ben_ma === ch.v.ben_ma && (sh.v.ben_phu || "") === (ch.v.ben_phu || "") && !ch.shifts.length) loi.push("Bến mới trùng bến của dòng chính");
-      }
-      if (loi.length) return { v: sh.v, loi, trong: [], ghiChu: [] };
-      const den = ms(sh.v.etb), etb0 = ms(ch.v.etb);
-      const tu = etb0 != null ? Math.max(den - GIO_CHUYEN_BEN * 3600e3, etb0 + (den - etb0) / 2) : den - GIO_CHUYEN_BEN * 3600e3; // giờ rời bến cũ
-      ch.shifts.push({ ben_ma: sh.v.ben_ma, ben_phu: sh.v.ben_phu || null, tu: iso(tu), den: iso(den) });
+      cho.push({ i: soThuTu, sh });
       return null;
     }
     const kq = docDongTau(o, cot, { berthOf: (x) => timBen(berths, x), now, nhomCua, thuTu });
@@ -73,19 +62,36 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
       v.ma_chuyen = maChuyenMoi(v.ten_tau, nam, [...voyages, ...moi]);
       moi.push(v);
     }
-    const r = { ...kq, goc, doiTen, shifts: [] };
-    chinh.set(plain(v.ten_tau), r);
-    return r;
+    return { ...kq, goc, doiTen, shifts: [] };
   });
-  // Dòng SHIFT: sắp theo giờ, xác định bến cũ của từng lần chuyển, và nếu đã chuyển xong (giờ cập bến mới đã qua) thì bến hiện tại của chuyến là bến mới (như nút Shifting trên web)
+  // Gắn từng dòng SHIFT vào dòng chính CÙNG TÊN TÀU có khoảng ETB–ETD chứa giờ cập bến mới (nhiều chuyến cùng tàu thì lấy chuyến có ETB gần nhất trước giờ đó), không phụ thuộc vị trí dòng
+  const loiShift = (i, v, ...loi) => { out[i] = { v, loi, trong: [], ghiChu: [] }; };
+  for (const { i, sh } of cho) {
+    const ten = plain(sh.v.ten_tau), den = ms(sh.v.etb), loi = [...sh.loi];
+    const ungVien = out.filter((e) => e && !e.loi.length && plain(e.v.ten_tau) === ten);
+    if (!loi.length && !ungVien.length) loi.push(`Dòng SHIFT không có dòng chính của tàu ${sh.v.ten_tau} (cùng tên tàu, không lỗi) trong bảng`);
+    if (loi.length) { loiShift(i, sh.v, ...loi); continue; }
+    const trong = ungVien.filter((e) => ms(e.v.etb) < den && (ms(e.v.etd) == null || den < ms(e.v.etd))).sort((x, y) => ms(y.v.etb) - ms(x.v.etb));
+    const ch = trong[0];
+    if (!ch) { loiShift(i, sh.v, `Giờ cập bến mới (ETB của dòng SHIFT) không nằm trong khoảng ETB – ETD của chuyến nào của tàu ${sh.v.ten_tau}`); continue; }
+    const etb0 = ms(ch.v.etb);
+    const tu = Math.max(den - GIO_CHUYEN_BEN * 3600e3, etb0 + (den - etb0) / 2); // giờ rời bến cũ
+    ch.shifts.push({ i, v: sh.v, ben_ma: sh.v.ben_ma, ben_phu: sh.v.ben_phu || null, tu: iso(tu), den: iso(den) });
+  }
+  // Sắp theo giờ, xác định bến cũ của từng lần chuyển; nếu đã chuyển xong (giờ cập bến mới đã qua) thì bến hiện tại của chuyến là bến mới (như nút Shifting trên web)
   for (const e of out) {
     if (!e || !e.shifts?.length) continue;
     e.shifts.sort((a, b) => ms(a.den) - ms(b.den));
     let truoc = { ben_ma: e.v.ben_ma, ben_phu: e.v.ben_phu || null };
-    for (const s of e.shifts) { s.ben_cu = truoc.ben_ma; s.ben_phu_cu = truoc.ben_phu; truoc = { ben_ma: s.ben_ma, ben_phu: s.ben_phu }; }
-    const xong = e.shifts.filter((s) => ms(s.den) <= now).pop();
+    const giu = [];
+    for (const sft of e.shifts) {
+      if (sft.ben_ma === truoc.ben_ma && (sft.ben_phu || "") === (truoc.ben_phu || "")) { loiShift(sft.i, sft.v, "Bến mới trùng bến ngay trước đó của chuyến"); continue; }
+      sft.ben_cu = truoc.ben_ma; sft.ben_phu_cu = truoc.ben_phu; truoc = { ben_ma: sft.ben_ma, ben_phu: sft.ben_phu }; giu.push(sft);
+    }
+    e.shifts = giu;
+    const xong = giu.filter((x) => ms(x.den) <= now).pop();
     if (xong) { e.v.ben_ma = xong.ben_ma; if (coSql28) e.v.ben_phu = xong.ben_phu; }
-    e.ghiChu = [...(e.ghiChu || []), `Chuyển bến: ${e.shifts.map((s) => `${s.ben_cu} → ${s.ben_ma}`).join(", ")}`];
+    if (giu.length) e.ghiChu = [...(e.ghiChu || []), `Chuyển bến: ${giu.map((x) => `${x.ben_cu} → ${x.ben_ma}`).join(", ")}`];
   }
   out.nhap = nhap;
   return out;
