@@ -77,7 +77,7 @@ async function chinh() {
   const deps = {
     env: process.env, layToken, thongTinFile, taiFile, taiCongKhai, docBangTuExcel, api,
     dangNhap: (u, m) => api.signIn(email(u), m),
-    docTrangThai: async () => { const r = await sb.from("dong_bo_365").select("*").eq("nguon", NGUON).maybeSingle(); if (r.error) throw new Error("Chưa có bảng dong_bo_365: chạy sql/41_dong_bo_365.sql trong Supabase (" + r.error.message + ")"); return r.data; },
+    docTrangThai: async () => { const r = await sb.from("dong_bo_365").select("*").eq("nguon", NGUON).maybeSingle(); if (r.error) throw new Error("Chưa có bảng dong_bo_365: chạy sql/42_dong_bo_365.sql trong Supabase (" + r.error.message + ")"); return r.data; },
     ghiTrangThai: async (o) => { const r = await sb.from("dong_bo_365").upsert({ ...o, updated_at: new Date().toISOString() }, { onConflict: "nguon" }); if (r.error) throw new Error("Không ghi được trạng thái đồng bộ: " + r.error.message); },
     taiDuLieu: async (now) => {
       const d = await api.loadAll({ tu: new Date(now - 60 * 864e5).toISOString(), nhe: true });

@@ -40,8 +40,8 @@ Mục tiêu: file Excel **timeline tàu cập** lưu trên tài khoản chung c�
 ### 4. Tạo tài khoản dành riêng cho việc đồng bộ trên web
 - Đăng nhập web bằng quản trị › **Phân quyền › Thêm tài khoản**: tên đăng nhập `dongbo365`, mật khẩu mạnh (nút tạo ngẫu nhiên), **không** tick Quản trị. Quyền xem: *Linetime tàu cập bến*. Quyền chỉnh sửa: chỉ tick **Linetime**. (Mọi thay đổi của nó hiện ở nhật ký với tên tài khoản này.)
 
-### 5. Chạy SQL 41 trong Supabase
-- Chép `sql/41_dong_bo_365.sql` vào Supabase › SQL Editor › Run (tạo bảng báo trạng thái).
+### 5. Chạy SQL 42 trong Supabase
+- Chép `sql/42_dong_bo_365.sql` vào Supabase › SQL Editor › Run (tạo bảng báo trạng thái).
 
 ### 6. Khai báo bí mật ở GitHub
 Kho `ducsy1402-dev/LOG-HPDQ` › **Settings › Secrets and variables › Actions › New repository secret**:

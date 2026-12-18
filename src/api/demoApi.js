@@ -183,7 +183,7 @@ export function makeDemoApi() {
       for (const r of ghi) { db.xuatDuongBo = db.xuatDuongBo.filter((x) => !cung(x, r)); db.xuatDuongBo.push({ ghi_chu: null, ...r }); }
       for (const r of kh) { db.keHoachDuongBo = db.keHoachDuongBo.filter((x) => !(x.thang === r.thang && x.nhom_hang === r.nhom_hang && (x.huong || "xuat") === r.huong)); if (r.tan != null) db.keHoachDuongBo.push({ ...r }); }
     },
-    // Trạng thái đồng bộ 365 (SQL 41): demo hiện một lần chạy mẫu để xem giao diện
+    // Trạng thái đồng bộ 365 (SQL 42): demo hiện một lần chạy mẫu để xem giao diện
     async docDongBo365() {
       await wait(40);
       const luc = new Date(Date.now() - 12 * 60 * 1000).toISOString();

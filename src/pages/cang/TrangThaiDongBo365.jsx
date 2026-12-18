@@ -3,7 +3,7 @@ import { Cloud, CloudAlert, CloudDownload } from "lucide-react";
 import { useApp } from "@/store";
 import { cn } from "@/lib/utils";
 
-// Trạng thái ĐỒNG BỘ TỰ ĐỘNG timeline tàu từ 365 (anh Sỹ 18/12/2026; script nền scripts/dong-bo-365, bảng dong_bo_365 của SQL 41). Chỉ hiện khi script đã chạy ít nhất một lần.
+// Trạng thái ĐỒNG BỘ TỰ ĐỘNG timeline tàu từ 365 (anh Sỹ 18/12/2026; script nền scripts/dong-bo-365, bảng dong_bo_365 của SQL 42). Chỉ hiện khi script đã chạy ít nhất một lần.
 // Xanh = lần xử lý gần nhất thành công; đỏ = lần gần nhất lỗi (rê chuột / bấm thấy lý do và các dòng lỗi). Tự làm mới mỗi phút.
 const gioPhut = (t) => (t ? new Date(t).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
 const truoc = (t) => { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? "vừa xong" : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`; };
