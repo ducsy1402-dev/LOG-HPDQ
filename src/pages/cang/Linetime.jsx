@@ -17,6 +17,7 @@ import ChuyenForm from "./ChuyenForm";
 import KhaiBaoTT, { UuTien } from "./KhaiBaoTT";
 import DanNhanh from "./DanNhanh";
 import ResetLine from "./ResetLine";
+import TrangThaiDongBo365 from "./TrangThaiDongBo365";
 import SapDen from "./SapDen";
 import KeHoachNgay from "./KeHoachNgay";
 import SoDoCang from "./SoDoCang";
@@ -71,6 +72,7 @@ export default function Linetime() {
           {tab === "ds" && <NativeSelect className="w-40" value={f.thang} onChange={(e) => chonThang(e.target.value)} placeholder="Mọi tháng đang tải" options={thangs.map((t) => [t, tenThang(t)])} />}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">{loc.length} chuyến</span>
+            <TrangThaiDongBo365 />
             {quyen.quanTri && <Button variant="outline" className="text-bad hover:text-bad" onClick={() => setReset(true)} title="Xóa toàn bộ các tàu trong line tàu cập (cần nhập mã xác nhận)"><Trash2 />Reset line tàu</Button>}
             {quyen.nhap && <><Button variant="outline" onClick={() => setDan(true)}><ClipboardPaste />Dán nhanh</Button><Button onClick={() => setThem(true)}><Plus />Thêm chuyến</Button></>}
           </div>

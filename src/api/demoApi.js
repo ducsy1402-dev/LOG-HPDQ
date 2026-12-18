@@ -183,6 +183,13 @@ export function makeDemoApi() {
       for (const r of ghi) { db.xuatDuongBo = db.xuatDuongBo.filter((x) => !cung(x, r)); db.xuatDuongBo.push({ ghi_chu: null, ...r }); }
       for (const r of kh) { db.keHoachDuongBo = db.keHoachDuongBo.filter((x) => !(x.thang === r.thang && x.nhom_hang === r.nhom_hang && (x.huong || "xuat") === r.huong)); if (r.tan != null) db.keHoachDuongBo.push({ ...r }); }
     },
+    // Trạng thái đồng bộ 365 (SQL 41): demo hiện một lần chạy mẫu để xem giao diện
+    async docDongBo365() {
+      await wait(40);
+      const luc = new Date(Date.now() - 12 * 60 * 1000).toISOString();
+      return { nguon: "tau_cap_ben", trang_thai: "ok", kiem_tra_luc: new Date(Date.now() - 4 * 60 * 1000).toISOString(), chay_luc: luc, file_ten: "Timeline tau cap ben.xlsx", file_sua_luc: luc, file_sua_boi: "Tổ điều độ", them: 2, sua: 3, bo_qua: 1, thong_bao: null,
+        chi_tiet: { ghi: [{ dong: 6, tau: "SEA STAR", viec: "thêm", ma: "SEA STAR / 2026 / 0001" }, { dong: 7, tau: "OCEAN KING", viec: "cập nhật", ma: "OCEAN KING / 2026 / 0002" }], loi: [{ dong: 9, tenTau: "PHU AN 99", loi: ["Khối lượng phải là số"] }] } };
+    },
     // Điều hành kho bãi CTH (SQL 40), trong bộ nhớ: xem docCth / saveCth ở supabaseApi.js
     async docCth() {
       await wait(60);

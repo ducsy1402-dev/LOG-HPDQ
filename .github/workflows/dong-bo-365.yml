@@ -1,0 +1,53 @@
+# Đồng bộ nền timeline tàu cập từ file Excel trên 365 (anh Sỹ 18/12/2026). Hướng dẫn cài đặt: docs/DONG_BO_365.md
+# Chạy theo lịch (30 phút một lần) CHỈ KHI đã bật: GitHub › Settings › Secrets and variables › Actions › Variables › DONG_BO_BAT = true.
+# Chạy tay: tab Actions › "Đồng bộ timeline tàu từ 365" › Run workflow (mặc định chỉ XEM THỬ, không ghi vào web).
+name: Đồng bộ timeline tàu từ 365
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      chi_xem_thu:
+        description: "Chỉ xem thử (tính nhưng KHÔNG ghi vào web)"
+        type: boolean
+        default: true
+      chay_lai:
+        description: "Chạy lại dù file chưa đổi từ lần trước"
+        type: boolean
+        default: false
+concurrency:
+  group: dong-bo-365
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  dong-bo:
+    if: github.event_name != 'schedule' || vars.DONG_BO_BAT == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Ho_Chi_Minh # giờ trong file là giờ Việt Nam
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Đóng gói script đồng bộ
+        run: npx esbuild scripts/dong-bo-365/chay.mjs --bundle --platform=node --format=esm --packages=external --alias:@=./src --outfile=scripts/dong-bo-365/.dist/chay.mjs
+      - name: Đồng bộ
+        run: node scripts/dong-bo-365/.dist/chay.mjs
+        env:
+          M365_TENANT_ID: ${{ secrets.M365_TENANT_ID }}
+          M365_CLIENT_ID: ${{ secrets.M365_CLIENT_ID }}
+          M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}
+          M365_LIEN_KET: ${{ secrets.M365_LIEN_KET }}
+          M365_DRIVE_ID: ${{ secrets.M365_DRIVE_ID }}
+          M365_NGUOI_DUNG: ${{ secrets.M365_NGUOI_DUNG }}
+          M365_DUONG_DAN: ${{ secrets.M365_DUONG_DAN }}
+          M365_SHEET: ${{ secrets.M365_SHEET }}
+          DONG_BO_EMAIL: ${{ secrets.DONG_BO_EMAIL }}
+          DONG_BO_MAT_KHAU: ${{ secrets.DONG_BO_MAT_KHAU }}
+          CHI_XEM_THU: ${{ github.event_name == 'workflow_dispatch' && inputs.chi_xem_thu && '1' || '0' }}
+          CHAY_LAI: ${{ github.event_name == 'workflow_dispatch' && inputs.chay_lai && '1' || '0' }}

@@ -1,0 +1,60 @@
+// ĐỒNG BỘ TỰ ĐỘNG bảng timeline tàu cập từ Excel trên 365 (anh Sỹ 18/12/2026). Phần LÕI, không có việc mạng: nhận bảng đã đọc từ file Excel (mảng dòng × ô chữ) và dữ liệu hiện có của web,
+// trả kế hoạch thêm / cập nhật chuyến tàu; script chạy nền (scripts/dong-bo-365) lo việc tải file từ Microsoft Graph và ghi CSDL.
+// Dùng CHÍNH quy tắc của hộp Dán nhanh bảng tàu (src/lib/danTau.js, danTauXuLy.js): cùng form cột, cùng cách khớp chuyến cũ (theo tên tàu và lần cập, tàu TBA theo bến + hướng + khối lượng).
+// An toàn cho chạy tự động: KHÔNG BAO GIỜ xóa chuyến; chỉ ghi các ô có nội dung trong Excel (không đụng mốc giờ thực tế ATB, ATD… và các ô để trống); dòng lỗi bị bỏ qua và báo lại (không chặn cả bảng);
+// bảng sai cấu trúc (không thấy tiêu đề, thiếu cột bắt buộc) thì không ghi gì; một lần thêm quá nhiều chuyến mới (mặc định 30) cũng dừng để người xem lại.
+import { nhanDienBang, cotThieu } from "./danTau";
+import { tinhKetQuaDan, ghiKetQuaDan } from "./danTauXuLy";
+
+export const GIOI_HAN_THEM = 30;
+const SO_DONG_TIM_TIEU_DE = 30;
+
+// Ô bất kỳ -> chữ như khi dán từ Excel (xuống dòng trong ô nối bằng "; ")
+export const chuanOChu = (x) => String(x ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).join("; ");
+export const chuanBang = (bang) => (bang || []).map((r) => (r || []).map(chuanOChu));
+
+// Tìm dòng tiêu đề (nhận ra ít nhất 3 cột của bảng mẫu) trong các dòng đầu; trả { vt, cot } hoặc null
+export function timTieuDe(bang) {
+  for (let i = 0; i < Math.min(bang.length, SO_DONG_TIM_TIEU_DE); i++) {
+    if (!bang[i]?.some((c) => c)) continue;
+    const nd = nhanDienBang([bang[i]]);
+    if (nd.coTieuDe) return { vt: i, cot: nd.cot };
+  }
+  return null;
+}
+
+// Lập kế hoạch đồng bộ (chưa ghi gì). Trả:
+//   { loi: [câu chữ] }                       bảng không dùng được: không ghi gì
+//   { dsHopLe, dsLoi, them, sua, doc, ... }  dsHopLe = các dòng ghi được (kết quả tinhKetQuaDan), dsLoi = [{ dong (số dòng trong file), tenTau, loi: [...] }]
+export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true, coCotDan = true, gioiHanThem = GIOI_HAN_THEM }) {
+  const b = chuanBang(bang), td = timTieuDe(b);
+  if (!td) return { loi: ["Không thấy dòng tiêu đề của bảng tàu (BẾN, TÊN TÀU, … ETA, ETB, ETD) trong 30 dòng đầu của file: kiểm tra đúng sheet và đúng form mẫu."] };
+  const thieu = cotThieu(td.cot);
+  if (thieu.length) return { loi: [`Bảng thiếu cột bắt buộc: ${thieu.join(", ")}.`] };
+  if (!coCotDan) return { loi: ["CSDL chưa có các cột mới của chuyến tàu (GEAR, DEM/day, LAYTIME, LSD, PT…): quản trị chạy phần \"Form Dán nhanh bảng tàu\" trong sql/01_cau_truc.sql."] };
+  const n = td.cot.length;
+  const dong = b.slice(td.vt + 1).map((r) => Array.from({ length: n }, (_, i) => r[i] ?? ""));
+  const soDong = (i) => td.vt + 2 + i; // số dòng trong file (bắt đầu từ 1)
+  const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28 });
+  const dsHopLe = [], dsLoi = [];
+  kq.forEach((x, i) => { if (!x) return; if (x.loi.length) dsLoi.push({ dong: soDong(i), tenTau: x.v?.ten_tau || "", loi: x.loi }); else dsHopLe.push({ ...x, dongFile: soDong(i) }); });
+  const them = dsHopLe.filter((x) => !x.goc).length, sua = dsHopLe.filter((x) => x.goc).length;
+  const r = { loi: [], dsHopLe, dsLoi, them, sua, soDongDoc: kq.filter(Boolean).length };
+  if (!dsHopLe.length) r.loi.push(dsLoi.length ? "Mọi dòng của bảng đều có lỗi, chưa ghi gì." : "Bảng không có dòng tàu nào.");
+  else if (them > gioiHanThem) { r.loi.push(`Lần này sẽ THÊM ${them} chuyến mới (quá giới hạn ${gioiHanThem} chuyến một lần): có thể chọn nhầm sheet hoặc cột bị lệch. Chưa ghi gì; xem lại file hoặc dán thủ công bằng nút Dán nhanh.`); r.dsHopLe = []; r.them = 0; r.sua = 0; }
+  return r;
+}
+
+// Tóm tắt để lưu / hiển thị: mỗi dòng ghi được là "thêm" hay "cập nhật" kèm mã chuyến
+export function chiTietKeHoach(kh, toiDa = 60) {
+  const ghi = kh.dsHopLe.slice(0, toiDa).map((x) => ({ dong: x.dongFile, tau: x.v.ten_tau, viec: x.goc ? (x.doiTen ? "đổi tên TBA" : "cập nhật") : "thêm", ma: x.goc?.ma_chuyen || x.v.ma_chuyen || "" }));
+  return { ghi, loi: kh.dsLoi.slice(0, toiDa) };
+}
+
+// Lập kế hoạch rồi GHI (api như api của web: docMaChuyen, insertVoyages, updateVoyage, upsertRows). Trả { trangThai: "ok" | "loi", them, sua, boQua, loi, chiTiet }
+export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, gioiHanThem }) {
+  const kh = lapKeHoach({ bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, gioiHanThem });
+  if (kh.loi.length) return { trangThai: "loi", them: 0, sua: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } };
+  const kq = await ghiKetQuaDan(api, { dsDong: kh.dsHopLe, voyages, xoaTBA: [] });
+  return { trangThai: "ok", them: kq.them, sua: kq.sua, boQua: kh.dsLoi.length, loi: [], chiTiet: chiTietKeHoach(kh) };
+}

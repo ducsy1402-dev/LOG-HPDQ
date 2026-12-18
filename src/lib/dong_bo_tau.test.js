@@ -1,0 +1,56 @@
+import { describe, it, expect } from "vitest";
+import { chuanBang, timTieuDe, lapKeHoach, dongBoBang } from "./dongBoTau";
+import { COT_TAU } from "./danTau";
+
+const TD = COT_TAU.map((c) => c.ten);
+const n = COT_TAU.length, vt = (k) => COT_TAU.findIndex((c) => c.k === k);
+const hang = (o) => { const r = Array(n).fill(""); for (const [k, v] of Object.entries(o)) r[vt(k)] = v; return r; };
+const berths = [{ ma: "B05", ten: "Bến 5" }, { ma: "B08", ten: "Bến 8" }];
+const dong = (o = {}) => hang({ ben: "B05", ten_tau: "SEA STAR", hang_nhap: "Than", khoi_luong: "50,000", eta: "20/12/2026", etb: "21/12/2026", etd: "24/12/2026", ...o });
+const apiGia = () => { const g = { them: [], sua: [], dm: [] }; return { g, docMaChuyen: async () => [], insertVoyages: async (r) => { g.them.push(...r); return r; }, updateVoyage: async (id, p) => { g.sua.push([id, p]); }, upsertRows: async (b, r) => { g.dm.push(...r); }, deleteVoyage: async () => { throw new Error("không được xóa"); } }; };
+
+describe("đồng bộ bảng tàu từ Excel 365", () => {
+  it("chuẩn hóa ô, tìm tiêu đề dưới vài dòng tiêu đề trang", () => {
+    expect(chuanBang([[" a\nb ", null, 3]])).toEqual([["a; b", "", "3"]]);
+    const bang = [["BẢNG TÀU CẬP", "", ""], [], TD, dong()];
+    expect(timTieuDe(chuanBang(bang)).vt).toBe(2);
+    expect(timTieuDe([["x", "y"], ["1", "2"]])).toBeNull();
+  });
+  it("thêm tàu mới, báo cáo đúng số lượng", () => {
+    const kh = lapKeHoach({ bang: [TD, dong(), dong({ ten_tau: "OCEAN KING", ben: "B08" })], berths, voyages: [], now: new Date(2026, 11, 18).getTime() });
+    expect(kh.loi).toEqual([]);
+    expect(kh.them).toBe(2); expect(kh.sua).toBe(0);
+    expect(kh.dsHopLe[0].dongFile).toBe(2);
+  });
+  it("dòng lỗi bị bỏ qua và báo lại, dòng tốt vẫn ghi", () => {
+    const kh = lapKeHoach({ bang: [TD, dong(), dong({ ten_tau: "LOI", khoi_luong: "abc" })], berths, voyages: [], now: new Date(2026, 11, 18).getTime() });
+    expect(kh.dsHopLe.length).toBe(1);
+    expect(kh.dsLoi.length).toBe(1); expect(kh.dsLoi[0]).toMatchObject({ dong: 3, tenTau: "LOI" });
+  });
+  it("sai cấu trúc thì không ghi gì", () => {
+    expect(lapKeHoach({ bang: [["a", "b"], ["1", "2"]], berths, voyages: [] }).loi.length).toBe(1);
+    const thieuCot = TD.filter((t) => !/ETD/.test(t));
+    expect(lapKeHoach({ bang: [thieuCot, thieuCot.map(() => "x")], berths, voyages: [] }).loi.length).toBe(1);
+    expect(lapKeHoach({ bang: [TD, dong()], berths, voyages: [], coCotDan: false }).loi.length).toBe(1);
+  });
+  it("giới hạn số chuyến thêm mới một lần", () => {
+    const nhieu = Array.from({ length: 5 }, (_, i) => dong({ ten_tau: `TAU ${i}` }));
+    const kh = lapKeHoach({ bang: [TD, ...nhieu], berths, voyages: [], now: new Date(2026, 11, 18).getTime(), gioiHanThem: 3 });
+    expect(kh.dsHopLe).toEqual([]); expect(kh.loi.length).toBe(1);
+  });
+  it("ghi: thêm mới, cập nhật tàu cũ chỉ các ô có nội dung, không xóa", async () => {
+    const cu = { id: 7, ma_chuyen: "SEA STAR / 2026 / 0001", ten_tau: "SEA STAR", ben_ma: "B05", huong: "nhap", khoi_luong: 40000, eta: new Date(2026, 11, 20).toISOString(), etb: new Date(2026, 11, 21).toISOString(), etd: new Date(2026, 11, 23).toISOString(), atb: null, atd: null, huy: false };
+    const api = apiGia();
+    const kq = await dongBoBang({ api, bang: [TD, dong(), dong({ ten_tau: "OCEAN KING", ben: "B08" })], berths, voyages: [cu], now: new Date(2026, 11, 18).getTime() });
+    expect(kq).toMatchObject({ trangThai: "ok", them: 1, sua: 1, boQua: 0 });
+    expect(api.g.them.length).toBe(1); expect(api.g.them[0].ten_tau).toBe("OCEAN KING");
+    expect(api.g.sua.length).toBe(1); expect(api.g.sua[0][0]).toBe(7);
+    expect(api.g.sua[0][1]).not.toHaveProperty("atb"); expect(api.g.sua[0][1]).not.toHaveProperty("ten_tau");
+    expect(api.g.sua[0][1].khoi_luong).toBe(50000);
+  });
+  it("bảng lỗi cấu trúc: trangThai loi, không gọi API ghi", async () => {
+    const api = apiGia();
+    const kq = await dongBoBang({ api, bang: [["x"]], berths, voyages: [] });
+    expect(kq.trangThai).toBe("loi"); expect(api.g.them.length + api.g.sua.length).toBe(0);
+  });
+});

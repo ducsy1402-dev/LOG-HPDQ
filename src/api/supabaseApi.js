@@ -245,6 +245,8 @@ export function makeSupabaseApi() {
         ...kh.filter((r) => r.tan != null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").upsert({ ...r, updated_at: now() }, { onConflict: "thang,nhom_hang,huong" }))),
         ...kh.filter((r) => r.tan == null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").delete().eq("thang", r.thang).eq("nhom_hang", r.nhom_hang).eq("huong", r.huong)))]);
     },
+    // Trạng thái đồng bộ tự động từ 365 (SQL 41, script nền scripts/dong-bo-365): dòng của nguồn dữ liệu; null = chưa chạy SQL 41 hoặc chưa có
+    async docDongBo365(nguon = "tau_cap_ben") { const r = await sb.from("dong_bo_365").select("*").eq("nguon", nguon).maybeSingle(); return r.error ? null : r.data; },
     // ĐIỀU HÀNH KHO BÃI CTH (SQL 40): ba bảng RIÊNG cth_ccdc, cth_chi_tieu, cth_lich, ĐỘC LẬP với kho / kế hoạch / sản lượng của web chính. null = chưa chạy SQL 40
     async docCth() {
       try {

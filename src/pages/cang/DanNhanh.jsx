@@ -8,11 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { MucIcon } from "@/components/common";
 import { useThietBi } from "@/thietbi/Host";
 import { tachBang } from "@/lib/paste";
-import { COT_TAU, MAU_BANG, nhanDienBang, docDongTau, cotThieu, thuTuNgayBangTau, timChuyenTBA, timChuyenCoTen } from "@/lib/danTau";
-import { timBen } from "@/lib/checks";
-import { maChuyenMoi, chuyenDaRoi } from "@/lib/linetime";
-import { so, plain, ms } from "@/lib/format";
-import { ghiDanhMucNhieu } from "./ChuyenForm";
+import { COT_TAU, MAU_BANG, nhanDienBang, cotThieu } from "@/lib/danTau";
+import { tinhKetQuaDan, tbaCuCua, ghiKetQuaDan } from "@/lib/danTauXuLy";
+import { chuyenDaRoi } from "@/lib/linetime";
+import { so } from "@/lib/format";
 import { tenBenChuyen } from "./BangTauBen";
 
 // Dán nhanh bảng tàu theo FORM MẪU (anh Sỹ chốt 14/11/2026): BẾN · TÊN TÀU · DRAFT · LOA · DWT · GEAR · HÀNG NHẬP · HÀNG XUẤT · KHỐI LƯỢNG · CAM KẾT · DEM/day ·
@@ -37,69 +36,22 @@ export default function DanNhanh({ onClose }) {
     setBang(day); setCot(nd.cot); setCoTieuDe(nd.coTieuDe); setXoaTBA(false);
   };
   const dong = bang ? (coTieuDe ? bang.slice(1) : bang) : [];
-  // Nhóm hàng: danh mục hàng hóa; hàng chỉ có ở chuyến cũ thì lấy loại hàng của chuyến đó
-  const nhomCua = (ten) => hangHoa.find((h) => plain(h.loai_hang) === plain(ten))?.nhom || D.voyages.find((x) => x.ten_hang && x.loai_hang && plain(x.ten_hang) === plain(ten))?.loai_hang || null;
-  const ketQua = useMemo(() => {
-    const moi = [], thuTu = thuTuNgayBangTau(dong, cot), dungTBA = new Set(); // dd/mm hay mm/dd: theo cả cột; dungTBA: chuyến TBA đã khớp một dòng
-    return dong.map((o) => {
-      if (o.every((c) => !String(c ?? "").trim())) return null;
-      const kq = docDongTau(o, cot, { berthOf: (x) => timBen(D.berths, x), now: D.now, nhomCua, thuTu });
-      if (!kq) return null; // không có tên tàu: bỏ qua
-      const { v } = kq;
-      if (!D.coSql28) delete v.ben_phu; // chưa chạy SQL 28: chưa lưu được bến phụ
-      if (!D.coSql19) { delete v.hang_ds; }
-      // Tàu có tên: khớp theo tên; tàu TBA: khớp theo bến + hướng + khối lượng (xem timChuyenTBA), mỗi chuyến cũ chỉ khớp một dòng
-      // Dán đè KHÔNG thêm trùng (19/11): dòng dán khớp cả chuyến ĐÃ RỜI nếu là cùng lần cập (cùng ngày ETA / ETB…, xem cungLanCap); chỉ khi ETA nằm sau giờ rời của chuyến cũ mới là chuyến mới
-      let goc = v.ten_tau !== "TBA" ? timChuyenCoTen(v, D.voyages, D.now) : timChuyenTBA(v, D.voyages, dungTBA, D.now), doiTen = false;
-      // Tàu có tên mới mà chưa chuyến nào mang tên đó: nếu có chuyến TBA khớp (bến + hướng + khối lượng) thì ĐỔI TÊN chuyến TBA đó, không thêm chuyến mới
-      if (!goc && v.ten_tau !== "TBA") { goc = timChuyenTBA(v, D.voyages, dungTBA, D.now); doiTen = !!goc; }
-      if (goc && (v.ten_tau === "TBA" || doiTen)) dungTBA.add(goc.id);
-      if (!goc) {
-        const nam = new Date(ms(v.etb || v.eta) || Date.now()).getFullYear();
-        v.ma_chuyen = maChuyenMoi(v.ten_tau, nam, [...D.voyages, ...moi]);
-        moi.push(v);
-      }
-      return { ...kq, goc, doiTen: !!goc && goc.ten_tau === "TBA" && v.ten_tau !== "TBA" };
-    });
-  }, [dong, cot, D, hangHoa]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Đọc từng dòng, khớp chuyến cũ (dùng chung với đồng bộ 365): xem tinhKetQuaDan ở src/lib/danTauXuLy.js
+  const ketQua = useMemo(() => tinhKetQuaDan({ dong, cot, berths: D.berths, voyages: D.voyages, now: D.now, hangHoa, coSql19: D.coSql19, coSql28: D.coSql28 }), [dong, cot, D, hangHoa]); // eslint-disable-line react-hooks/exhaustive-deps
   const dsDong = ketQua.filter(Boolean);
   // Chuyến TBA cũ (chưa cập bến, chưa hủy) KHÔNG còn dòng nào trong bảng vừa dán: thường do dòng đó đã đổi bến / khối lượng nên thành chuyến mới và chuyến cũ còn sót lại.
   // Cho tick để xóa cùng lần lưu (mặc định KHÔNG tick, vì bảng dán có thể chỉ là một phần).
   const [xoaTBA, setXoaTBA] = useState(false);
-  const tbaCu = useMemo(() => {
-    if (!bang || !dsDong.length) return [];
-    const dung = new Set(dsDong.filter((x) => x.goc).map((x) => x.goc.id));
-    return D.voyages.filter((x) => String(x.ten_tau || "").trim().toUpperCase() === "TBA" && !x.huy && !x.atb && !chuyenDaRoi(x, D.now) && !dung.has(x.id));
-  }, [bang, dsDong, D.voyages, D.now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tbaCu = useMemo(() => (bang ? tbaCuCua(dsDong, D.voyages, D.now) : []), [bang, dsDong, D.voyages, D.now]); // eslint-disable-line react-hooks/exhaustive-deps
   const soLoi = dsDong.filter((x) => x.loi.length).length;
   const thieu = bang ? cotThieu(cot) : [];
   const coCot = D.coCotDan;
   const choLuu = dsDong.length > 0 && soLoi === 0 && thieu.length === 0 && coCot;
 
   const luu = async () => {
-    const them = dsDong.filter((x) => !x.goc).map((x) => x.v), sua = dsDong.filter((x) => x.goc);
-    const r = await run(async () => {
-      // Lưu NHANH (anh Sỹ 19/11/2026): mọi việc không phụ thuộc nhau chạy cùng lúc thay vì nối đuôi từng dòng
-      const dsMa = [...them, ...sua.filter((x) => x.doiTen).map((x) => x.v)]; // chuyến mới và chuyến TBA được đổi tên đều cấp mã theo tên mới
-      if (dsMa.length) {
-        // Cấp lại mã chuyến theo số lớn nhất ĐANG CÓ trong CSDL (web chỉ tải chuyến gần đây, hoặc có người vừa thêm): tránh lỗi trùng mã voyages_ma_chuyen_key; mỗi (tàu, năm) hỏi CSDL một lần, các lần hỏi chạy cùng lúc
-        const khoa = new Map();
-        for (const v of dsMa) { const ten = String(v.ten_tau || "TBA").trim().toUpperCase(), nam = new Date(ms(v.etb || v.eta) || Date.now()).getFullYear(); khoa.set(ten + "|" + nam, [ten, nam]); }
-        const daCo = new Map(await Promise.all([...khoa].map(async ([k, [ten, nam]]) => [k, (await api.docMaChuyen(ten, nam)).map((ma_chuyen) => ({ ma_chuyen }))])));
-        for (const v of dsMa) {
-          const ten = String(v.ten_tau || "TBA").trim().toUpperCase(), nam = new Date(ms(v.etb || v.eta) || Date.now()).getFullYear(), k = ten + "|" + nam;
-          v.ma_chuyen = maChuyenMoi(ten, nam, [...D.voyages, ...daCo.get(k)]);
-          daCo.get(k).push({ ma_chuyen: v.ma_chuyen });
-        }
-      }
-      const viec = [
-        ...(them.length ? [() => api.insertVoyages(them)] : []),
-        ...[...sua.reduce((m, x) => { const patch = { ...x.v }; if (!x.doiTen) { delete patch.ma_chuyen; delete patch.ten_tau; } if (Object.keys(patch).length) m.set(x.goc.id, patch); return m; }, new Map())].map(([id, patch]) => () => api.updateVoyage(id, patch)), // một chuyến chỉ ghi một lần (dòng sau thắng)
-        () => ghiDanhMucNhieu(api, dsDong.map((x) => x.v)),
-        ...(xoaTBA ? tbaCu.map((x) => () => api.deleteVoyage(x.id)) : []),
-      ];
-      for (let i = 0; i < viec.length; i += 8) await Promise.all(viec.slice(i, i + 8).map((f) => f())); // tối đa 8 lệnh một lượt
-    }, `Đã lưu: thêm ${them.length} chuyến, cập nhật ${sua.length} chuyến${xoaTBA && tbaCu.length ? `, xóa ${tbaCu.length} chuyến TBA cũ` : ""}`);
+    const them = dsDong.filter((x) => !x.goc), sua = dsDong.filter((x) => x.goc);
+    const r = await run(() => ghiKetQuaDan(api, { dsDong, voyages: D.voyages, xoaTBA: xoaTBA ? tbaCu : [] }),
+      `Đã lưu: thêm ${them.length} chuyến, cập nhật ${sua.length} chuyến${xoaTBA && tbaCu.length ? `, xóa ${tbaCu.length} chuyến TBA cũ` : ""}`);
     if (r) onClose();
   };
 
