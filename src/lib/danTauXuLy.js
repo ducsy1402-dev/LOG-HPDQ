@@ -1,6 +1,6 @@
 // Xử lý bảng tàu (Dán nhanh bảng tàu VÀ đồng bộ tự động từ 365): MỘT nơi duy nhất cho phần "đọc dòng → khớp chuyến cũ → ghi CSDL", dùng chung cho
 // hộp Dán nhanh (pages/cang/DanNhanh.jsx) và script đồng bộ nền (scripts/dong-bo-365). Quy tắc đọc cột, khớp chuyến: src/lib/danTau.js.
-import { docDongTau, docDongShift, docLoaiDong, thuTuNgayBangTau, timChuyenTBA, timChuyenCoTen, timChuyenDoiTen, GIO_CHUYEN_BEN } from "./danTau";
+import { docDongTau, docDongShift, docLoaiDong, thuTuNgayBangTau, timChuyenTBA, timChuyenCoTen, timChuyenDoiTen, cungLanCap, GIO_CHUYEN_BEN } from "./danTau";
 import { timBen } from "./checks";
 import { maChuyenMoi, chuyenDaRoi } from "./linetime";
 import { plain, ms, iso } from "./format";
@@ -64,6 +64,22 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
     }
     return { ...kq, goc, doiTen, shifts: [] };
   });
+  // Hai dòng (cùng tên tàu + hướng) cùng khớp MỘT chuyến đang có: dòng có ETA gần chuyến nhất giữ chuyến đó; dòng còn lại nếu là LẦN CẬP KHÁC (ETA cách xa, không cùng lần cập) thì là CHUYẾN MỚI
+  // (anh Sỹ 19/12/2026: cùng tàu xuất hiện hai lần với ETA khác nhau là hai chuyến). Dòng còn lại mà cùng lần cập thì giữ nguyên để lapKeHoach báo "trùng chuyến".
+  const theoGoc = new Map();
+  for (const e of out) if (e && !e.loi.length && e.goc && !e.doiTen) theoGoc.set(e.goc.id, [...(theoGoc.get(e.goc.id) || []), e]);
+  for (const nhom of theoGoc.values()) {
+    if (nhom.length < 2) continue;
+    const goc = nhom[0].goc, kc = (e) => Math.abs((ms(e.v.eta) ?? 0) - (ms(goc.eta) ?? 0));
+    const thang = nhom.reduce((a, b) => (kc(b) <= kc(a) ? b : a));
+    for (const e of nhom) {
+      if (e === thang || cungLanCap(goc, e.v)) continue;
+      e.goc = null; delete e.patch;
+      const nam = new Date(ms(e.v.etb || e.v.eta) || Date.now()).getFullYear();
+      e.v.ma_chuyen = maChuyenMoi(e.v.ten_tau, nam, [...voyages, ...moi]);
+      moi.push(e.v);
+    }
+  }
   // Gắn từng dòng SHIFT vào dòng chính CÙNG TÊN TÀU có khoảng ETB–ETD chứa giờ cập bến mới (nhiều chuyến cùng tàu thì lấy chuyến có ETB gần nhất trước giờ đó), không phụ thuộc vị trí dòng
   const loiShift = (i, v, ...loi) => { out[i] = { v, loi, trong: [], ghiChu: [] }; };
   for (const { i, sh } of cho) {
