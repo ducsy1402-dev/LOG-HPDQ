@@ -62,6 +62,18 @@ Kho `ducsy1402-dev/LOG-HPDQ` › **Settings › Secrets and variables › Action
 
 Lưu ý: GitHub chỉ chạy lịch từ nhánh `main`, nên chức năng này hoạt động sau khi mã được đẩy lên `main`. Thời gian chạy của GitHub có thể trễ vài phút. Kho riêng tư có hạn mức 2.000 phút Actions mỗi tháng: lịch 30 phút một lần dùng khoảng 1.500 phút. Muốn thưa hơn, sửa dòng `cron` trong `.github/workflows/dong-bo-365.yml`.
 
+## Quy tắc cập nhật file Excel (để đồng bộ đúng)
+1. **Giữ nguyên dòng tiêu đề và tên cột**: không đổi tên, thêm, xóa hay gộp ô ở vùng bảng; chỉ một sheet dữ liệu (đúng sheet đã khai báo ở `M365_SHEET`); định dạng .xlsx, không đặt mật khẩu.
+2. **Mỗi dòng là MỘT lần cập bến.** Tàu quay lại lần sau (ETA cách xa lần trước, tàu cũ đã rời) thì **thêm dòng mới**, đừng sửa đè dòng của lần cũ. Hai dòng cùng tên tàu mà ETA gần nhau (trong 3 ngày) bị coi là cùng một chuyến: chỉ dòng có ETA gần chuyến đang có nhất được ghi, dòng kia báo "Trùng chuyến… bỏ qua".
+3. **Không đổi chính tả tên tàu** để sửa; đổi tên là thành chuyến khác. Tàu chưa rõ tên ghi `TBA` (khớp theo bến + hướng + khối lượng; đổi bến hoặc khối lượng của dòng TBA là chuyến mới).
+4. **Bắt buộc mỗi dòng**: Bến (đúng mã như B01…B11, TL, HH2…), Tên tàu, Hàng nhập HOẶC Hàng xuất (không cả hai), Khối lượng (số), ETA, ETB, ETD (ETD trống thì cần Số ngày làm hàng). Ngày giờ dạng dd/mm/yyyy hh:mm. Dòng thiếu / sai bị bỏ qua và báo ở nút "365" trên Linetime; các dòng đúng vẫn ghi.
+5. **Ô trống = không đổi gì** (không xóa dữ liệu trên web). Muốn xóa một giá trị thì xóa trên web.
+6. **Mốc thực tế (NOR, ATB, ATD…) không điền ở file**: nhập trên web. Xóa một dòng ở file KHÔNG xóa chuyến trên web.
+7. **Cột có trong file thì SỬA Ở FILE.** Mỗi khi nội dung file đổi, các ô của file khác với web sẽ ghi đè lên web (ETB, bến, khối lượng, DEM/day…). Số anh sửa tay trên web ở các cột đó sẽ trở về giá trị của file ở lần file đổi tiếp theo.
+8. Thêm quá 30 chuyến mới một lần thì dừng để người xem lại (phòng chọn nhầm sheet).
+9. **Lưu file xong chờ tối đa khoảng 30–40 phút** là web tự cập nhật (OneDrive tự lưu khi sửa trên Excel web). Cần ngay: GitHub › Actions › Đồng bộ timeline tàu từ 365 › Run workflow, bỏ tick "Chỉ xem thử".
+10. **Liên kết công khai**: đổi tên hoặc chuyển file sang thư mục khác thì liên kết vẫn dùng được; xóa file, tải lên bản sao mới hoặc thu hồi liên kết thì phải tạo liên kết mới và cập nhật secret `M365_LIEN_KET_CONG_KHAI`. Không "Lưu thành bản sao".
+
 ## Khi có sự cố
 - Nút "365" đỏ hoặc workflow báo đỏ (GitHub gửi thư): bấm nút xem lý do. Thường gặp: *liên kết công khai bị thu hồi / hết hạn (báo 403, 404 hoặc "trả về trang web")* · *secret hết hạn* (tạo secret mới ở Entra, cập nhật `M365_CLIENT_SECRET`) · *403* (quản trị chưa bấm Grant admin consent) · *404* (sai đường dẫn / liên kết) · *thiếu cột bắt buộc* (ai đó đổi tên cột trong Excel) · *quá 30 chuyến mới* (chọn nhầm sheet hoặc cột lệch).
 - Sửa file Excel cho đúng rồi lưu lại là lần sau tự đọc lại. Muốn đọc lại ngay dù file chưa đổi: Run workflow với tick **Chạy lại**.
