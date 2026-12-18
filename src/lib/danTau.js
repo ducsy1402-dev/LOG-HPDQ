@@ -265,10 +265,22 @@ export function timChuyenCoTen(v, chuyens, now = Date.now()) {
 
 // ---------- Gõ nhầm tên tàu (anh Sỹ 18/12/2026) ----------
 // Dòng có tên chưa chuyến nào mang: nếu có ĐÚNG MỘT chuyến "mồ côi" (chưa rời, chưa hủy, tên không còn dòng nào trong file, chưa dòng khác nhận) cùng BẾN + HƯỚNG + KHỐI LƯỢNG
-// và cùng lần cập (ETA lệch ≤ 3 ngày...) thì coi là ĐỔI TÊN chuyến đó (sửa chính tả), không thêm chuyến mới. Nhiều ứng viên hoặc không có: trả null (chuyến mới).
+// và cùng lần cập (ETA lệch ≤ 3 ngày...) VÀ tên gần giống (chỉ khác vài ký tự: gõ nhầm) thì coi là ĐỔI TÊN chuyến đó, không thêm chuyến mới. Tên khác hẳn thì là chuyến mới. Nhiều ứng viên hoặc không có: trả null (chuyến mới).
+// Khoảng cách chỉnh sửa giữa hai tên (số ký tự thêm / bớt / đổi), bỏ dấu, hoa thường và khoảng trắng
+export function khoangCachTen(a, b) {
+  const x = plain(a).replace(/\s+/g, ""), y = plain(b).replace(/\s+/g, "");
+  let truoc = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const hang = [i];
+    for (let j = 1; j <= y.length; j++) hang[j] = Math.min(truoc[j] + 1, hang[j - 1] + 1, truoc[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    truoc = hang;
+  }
+  return truoc[y.length];
+}
+export const tenGanGiong = (a, b) => khoangCachTen(a, b) <= Math.max(2, Math.floor(Math.min(plain(a).replace(/\s+/g, "").length, plain(b).replace(/\s+/g, "").length) * 0.25));
 export function timChuyenDoiTen(v, chuyens, dung = new Set(), tenTrongFile = new Set(), now = Date.now()) {
   if (!v.ben_ma || v.khoi_luong == null || !v.huong) return null;
-  const ds = chuyens.filter((c) => !c.huy && !dung.has(c.id) && String(c.ten_tau || "").trim().toUpperCase() !== "TBA" && !tenTrongFile.has(plain(c.ten_tau)) && !chuyenDaRoi(c, now)
+  const ds = chuyens.filter((c) => !c.huy && tenGanGiong(c.ten_tau, v.ten_tau) && !dung.has(c.id) && String(c.ten_tau || "").trim().toUpperCase() !== "TBA" && !tenTrongFile.has(plain(c.ten_tau)) && !chuyenDaRoi(c, now)
     && c.ben_ma === v.ben_ma && (c.huong || "nhap") === v.huong && +c.khoi_luong === +v.khoi_luong && cungLanCap(c, v));
   return ds.length === 1 ? ds[0] : null;
 }

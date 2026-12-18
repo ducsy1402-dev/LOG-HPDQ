@@ -100,6 +100,12 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       expect(api.g.sua[0][0]).toBe(9); expect(api.g.sua[0][1].ten_tau).toBe("SEA STAR");
       expect(kq.chiTiet.ghi[0].viec).toBe("đổi tên");
     });
+    it("tên khác hẳn (không phải gõ nhầm) dù cùng bến, hướng, khối lượng: là chuyến mới, không đổi tên", async () => {
+      const api = apiGia();
+      const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [luu({ ten_tau: "HẢI MINH 19", ma_chuyen: "HẢI MINH 19 / 2026 / 0001" })], now });
+      expect(kq.them).toBe(1); expect(api.g.sua.length).toBe(0);
+      expect(kq.chiTiet.moCoi.map((m) => m.tau)).toEqual(["HẢI MINH 19"]);
+    });
     it("không chắc (hai chuyến mồ côi cùng bến, hướng, khối lượng): không đoán, thêm chuyến mới", async () => {
       const api = apiGia();
       const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [luu(), luu({ id: 10, ten_tau: "SEA STY", ma_chuyen: "SEA STY / 2026 / 0001" })], now });
