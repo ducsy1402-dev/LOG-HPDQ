@@ -88,4 +88,62 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
     const kq = await dongBoBang({ api, bang: [["x"]], berths, voyages: [] });
     expect(kq.trangThai).toBe("loi"); expect(api.g.them.length + api.g.sua.length).toBe(0);
   });
+
+  describe("luật mới 18/12: gõ nhầm tên, nhập / xuất cùng tàu, NHÁP, SHIFT", () => {
+    const now = new Date(2026, 11, 18).getTime();
+    const luu = (o) => ({ id: 9, ma_chuyen: "SEA STR / 2026 / 0001", ten_tau: "SEA STR", ben_ma: "B05", huong: "nhap", khoi_luong: 50000, eta: new Date(2026, 11, 20).toISOString(), etb: new Date(2026, 11, 21).toISOString(), etd: new Date(2026, 11, 24).toISOString(), atb: null, atd: null, huy: false, ...o });
+    it("gõ nhầm tên (SEA STR → SEA STAR): đổi tên chuyến cũ, không thêm chuyến mới", async () => {
+      const api = apiGia();
+      const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [luu()], now });
+      expect(kq).toMatchObject({ them: 0, sua: 1 });
+      expect(api.g.them.length).toBe(0);
+      expect(api.g.sua[0][0]).toBe(9); expect(api.g.sua[0][1].ten_tau).toBe("SEA STAR");
+      expect(kq.chiTiet.ghi[0].viec).toBe("đổi tên");
+    });
+    it("không chắc (hai chuyến mồ côi cùng bến, hướng, khối lượng): không đoán, thêm chuyến mới", async () => {
+      const api = apiGia();
+      const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [luu(), luu({ id: 10, ten_tau: "SEA STY", ma_chuyen: "SEA STY / 2026 / 0001" })], now });
+      expect(kq.them).toBe(1); expect(api.g.sua.length).toBe(0);
+    });
+    it("cùng tàu một dòng nhập, một dòng xuất: hai chuyến riêng, chuyến xuất được thêm mới", async () => {
+      const api = apiGia();
+      const nhapCu = luu({ ten_tau: "SEA STAR", ma_chuyen: "SEA STAR / 2026 / 0001", ten_hang: "Than", hang_ds: [{ ten_hang: "Than", loai_hang: "Than", khoi_luong: null }], loai_hang: "Than" });
+      const kq = await dongBoBang({ api, bang: [TD, dong(), dong({ hang_nhap: "", hang_xuat: "Thép", khoi_luong: "20,000", eta: "22/12/2026", etb: "23/12/2026", etd: "25/12/2026" })], berths, voyages: [nhapCu], now });
+      expect(kq.them).toBe(1); expect(api.g.them[0].huong).toBe("xuat");
+      expect(kq.boQua).toBe(0); // không còn báo "trùng chuyến"
+    });
+    it("dòng NHÁP bị bỏ qua hẳn (không thêm, không sửa, không báo lỗi) và được đếm", () => {
+      const kh = lapKeHoach({ bang: [TD, dong(), dong({ ben: "B08" , loai_dong: "NHÁP" })], berths, voyages: [], now });
+      expect(kh.them).toBe(1); expect(kh.dsLoi.length).toBe(0); expect(kh.nhap).toBe(1);
+      const sai = lapKeHoach({ bang: [TD, dong({ loai_dong: "KHAC" })], berths, voyages: [], now });
+      expect(sai.dsLoi[0].loi[0]).toMatch(/LOẠI DÒNG/);
+    });
+    it("dòng SHIFT: ghi thành chuyển bến của chuyến chính (chuyến mới), không thêm chuyến; chạy lại không nhân đôi", async () => {
+      const bang = [TD, dong({ etb: "21/12/2026 06:00", etd: "24/12/2026" }), dong({ ben: "B08", etb: "22/12/2026 18:00" , loai_dong: "SHIFT" })];
+      const api = apiGia(); const stopsGhi = []; api.addStop = async (r) => { stopsGhi.push(r); return r; }; api.insertVoyages = async (r) => r.map((v, i) => ({ ...v, id: 100 + i }));
+      const kq = await dongBoBang({ api, bang, berths, voyages: [], now, stops: [] });
+      expect(kq).toMatchObject({ trangThai: "ok", them: 1 }); expect(kq.shift).toBe(1);
+      expect(stopsGhi[0]).toMatchObject({ voyage_id: 100, loai: "shifting", ben_cu: "B05", ben_moi: "B08" });
+      expect(new Date(stopsGhi[0].den).getTime()).toBe(new Date(2026, 11, 22, 18).getTime());
+      // lần sau: chuyến và chuyển bến đã có → giữ nguyên, không ghi gì
+      const cu = lapKeHoach({ bang, berths, voyages: [], now }).dsHopLe[0].v;
+      const voy = { id: 100, ...cu, atb: null, atd: null, huy: false };
+      const stop = { id: 7, voyage_id: 100, loai: "shifting", ben_moi: "B08", tu: stopsGhi[0].tu, den: stopsGhi[0].den };
+      const api2 = apiGia(); api2.addStop = async () => { throw new Error("không được ghi lại"); };
+      const kq2 = await dongBoBang({ api: api2, bang, berths, voyages: [voy], now, stops: [stop] });
+      expect(kq2).toMatchObject({ them: 0, sua: 0, giuNguyen: 1 });
+    });
+    it("dòng SHIFT không có dòng chính, hoặc giờ ngoài khoảng ETB–ETD: báo lỗi dòng đó", () => {
+      const a = lapKeHoach({ bang: [TD, dong({ ben: "B08", etb: "22/12/2026" , loai_dong: "SHIFT" }), dong({ ten_tau: "OCEAN KING" })], berths, voyages: [], now });
+      expect(a.dsLoi[0].loi[0]).toMatch(/không có dòng chính/);
+      const b = lapKeHoach({ bang: [TD, dong(), dong({ ben: "B08", etb: "30/12/2026" , loai_dong: "SHIFT" })], berths, voyages: [], now });
+      expect(b.dsLoi[0].loi[0]).toMatch(/trước ETD/);
+    });
+    it("báo chuyến còn trên web mà file không dòng nào nhận (không xóa)", async () => {
+      const api = apiGia();
+      const mo = luu({ id: 30, ten_tau: "OLD SHIP", ma_chuyen: "OLD SHIP / 2026 / 0001", ben_ma: "B08", khoi_luong: 1 });
+      const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [mo], now });
+      expect(kq.chiTiet.moCoi.map((x) => x.tau)).toEqual(["OLD SHIP"]);
+    });
+  });
 });

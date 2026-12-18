@@ -54,9 +54,10 @@ export async function chayDongBo(deps) {
       const kh = lapKeHoach({ bang, ...du, now });
       kq = kh.loi.length ? { trangThai: "loi", them: 0, sua: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } } : { trangThai: "xem_thu", them: kh.them, sua: kh.sua, giuNguyen: kh.giuNguyen, boQua: kh.dsLoi.length, loi: [], chiTiet: chiTietKeHoach(kh) };
     } else kq = await dongBoBang({ api: deps.api, bang, ...du, now });
-    log(`${kq.trangThai === "loi" ? "LỖI" : kq.trangThai === "xem_thu" ? "XEM THỬ (không ghi)" : "Xong"}: thêm ${kq.them}, cập nhật ${kq.sua} chuyến có thay đổi, giữ nguyên ${kq.giuNguyen || 0} chuyến giống hệt file, bỏ qua ${kq.boQua} dòng lỗi.`);
+    log(`${kq.trangThai === "loi" ? "LỖI" : kq.trangThai === "xem_thu" ? "XEM THỬ (không ghi)" : "Xong"}: thêm ${kq.them}, cập nhật ${kq.sua} chuyến có thay đổi, giữ nguyên ${kq.giuNguyen || 0} chuyến giống hệt file, bỏ qua ${kq.boQua} dòng lỗi${kq.chiTiet?.nhap ? `, bỏ qua ${kq.chiTiet.nhap} dòng NHÁP` : ""}.`);
     for (const l of kq.loi) log("  ! " + l);
     for (const x of kq.chiTiet.ghi) log(`  - dòng ${x.dong}: ${x.tau} → ${x.viec} ${x.ma}${x.doi?.length ? ` (đổi: ${x.doi.join(", ")})` : ""}`);
+    for (const x of kq.chiTiet.moCoi || []) log(`  ? trên web còn chuyến ${x.ma} (${x.tau}, bến ${x.ben || "—"}) mà file không có dòng nào nhận: kiểm tra lại (web không tự xóa)`);
     for (const x of kq.chiTiet.loi) log(`  x dòng ${x.dong} (${x.tenTau}): ${x.loi.join("; ")}`);
     const luc = new Date(now).toISOString();
     await ghiTT({ ...co, kiem_tra_luc: luc, chay_luc: luc, trang_thai: kq.trangThai === "loi" ? "loi" : "ok", them: kq.them, sua: kq.sua, bo_qua: kq.boQua, thong_bao: kq.loi.join(" ") || null, chi_tiet: kq.chiTiet });
@@ -83,7 +84,7 @@ async function chinh() {
       const d = await api.loadAll({ tu: new Date(now - 60 * 864e5).toISOString(), nhe: true });
       const [bn, hh] = await Promise.all([sb.from("berths").select("*").order("thu_tu"), sb.from("hang_hoa").select("*")]);
       if (bn.error) throw new Error("Không đọc được danh sách bến: " + bn.error.message);
-      return { berths: bn.data, voyages: d.voyages, hangHoa: hh.data || [], coSql19: !!d.coSql19, coSql28: !!d.coSql28, coCotDan: !!d.coCotDan };
+      return { berths: bn.data, voyages: d.voyages, hangHoa: hh.data || [], coSql19: !!d.coSql19, coSql28: !!d.coSql28, coCotDan: !!d.coCotDan, coSql26: !!d.coSql26, stops: d.stops || [] };
     },
   };
   const kq = await chayDongBo(deps);

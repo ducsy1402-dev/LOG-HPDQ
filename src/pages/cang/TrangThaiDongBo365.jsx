@@ -34,6 +34,8 @@ export default function TrangThaiDongBo365() {
             <div>Kết quả: thêm <b className="text-foreground">{d.them}</b> · cập nhật <b className="text-foreground">{d.sua}</b>{ct.giuNguyen ? <> · giữ nguyên <b className="text-foreground">{ct.giuNguyen}</b> (giống hệt file)</> : null} · bỏ qua <b className="text-foreground">{d.bo_qua}</b> dòng lỗi</div>
           </div>
           {d.thong_bao && <div className="mt-2 rounded border border-bad/40 bg-bad/5 px-2 py-1 text-bad">{d.thong_bao}</div>}
+          {(ct.moCoi || []).length > 0 && <div className="mt-2"><div className="font-medium text-warn">Chuyến còn trên web nhưng file không có dòng nào nhận (web không tự xóa):</div>
+            <ul className="mt-0.5 grid max-h-28 gap-0.5 overflow-auto">{ct.moCoi.slice(0, 12).map((x) => <li key={x.ma}>{x.tau} ({x.ma}){x.ben ? ` · ${x.ben}` : ""}</li>)}</ul></div>}
           {(ct.loi || []).length > 0 && <div className="mt-2"><div className="font-medium text-warn">Dòng bị bỏ qua (sửa trong file Excel, lần sau tự đọc lại):</div>
             <ul className="mt-0.5 grid gap-0.5">{ct.loi.slice(0, 12).map((x) => <li key={x.dong}>Dòng {x.dong}{x.tenTau ? ` (${x.tenTau})` : ""}: {x.loi.join("; ")}</li>)}</ul></div>}
           {(ct.ghi || []).length > 0 && <div className="mt-2"><div className="font-medium">Đã ghi:</div>

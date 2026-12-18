@@ -36,6 +36,8 @@ export const COT_TAU = [
   { k: "etb", ten: "ETB", bb: true, bi: ["etb"] },
   { k: "etd", ten: "ETD", bi: ["etd"] },  // bắt buộc, trừ khi có SỐ NGÀY LÀM HÀNG (khi đó ETD = ETB + số ngày)
   { k: "so_ngay", ten: "SỐ NGÀY LÀM HÀNG", bi: ["so ngay lam hang", "ngay lam hang", "so ngay lam", "so ngay"] },
+  // Tùy chọn (anh Sỹ 18/12/2026): trống = chuyến bình thường · NHÁP = phương án xếp thử, bỏ qua · SHIFT = dòng chuyển bến của tàu ở dòng chính ngay trên (BẾN = bến mới, ETB = giờ cập bến mới)
+  { k: "loai_dong", ten: "LOẠI DÒNG", bi: ["loai dong", "loai dong nhap shift"] },
 ];
 export const TEN_COT = Object.fromEntries(COT_TAU.map((c) => [c.k, c.ten]));
 export const MAU_BANG = COT_TAU.map((c) => c.ten).join("\t") + "\nTL\tPHƯƠNG BÁCH 12\t4.78\t79.96\t3,558\t\t\tPhôi vuông, thép cuộn\t3,500\tCQD\tCQD\tĐầu kéo\tBãi xe LOG, bãi HRCE, AB cán 3\tCẦU TRỤC, cầu bãi\t\t\t\t12/11/2026 16:00\t14/11/2026\t15/11/2026\t2";
@@ -103,6 +105,31 @@ export function docNgayTau(x, { now = Date.now(), khoangNgay = false, thuTu } = 
 
 // Một dòng đã dán -> { v (bản ghi chuyến), loi: [chữ], trong: [khóa các ô chữ để trống] }; null nếu dòng không có tên tàu.
 // ctx: { berthOf(x) -> bến | null, now, nhomCua(tenHang) -> nhóm hàng }
+// Loại dòng: "" (bình thường) | "nhap" (phương án thử, bỏ qua) | "shift" (chuyển bến) | null (không hiểu)
+export function docLoaiDong(x) {
+  const t = plain(x).replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  if (/^(nhap|nhap thu|xep thu|thu|draft|nhap nhay)$/.test(t)) return "nhap";
+  if (/^(shift|shifting|chuyen ben|doi ben)$/.test(t)) return "shift";
+  return null;
+}
+export const GIO_CHUYEN_BEN = 1; // giờ rời bến cũ = giờ cập bến mới trừ 1 giờ (tối đa nửa khoảng từ ETB)
+
+// Dòng SHIFT: chỉ cần Tên tàu, Bến (bến mới), ETB (giờ cập bến mới); các cột khác bỏ qua. Trả { v: { ten_tau, ben_ma, ben_phu?, etb }, loi }
+export function docDongShift(o, cot, { berthOf, now = Date.now(), thuTu } = {}) {
+  const r = {}; cot.forEach((k, i) => { if (k) r[k] = o[i] ?? ""; });
+  const loi = [], v = { ten_tau: chu(r.ten_tau).toUpperCase() };
+  if (rong(r.ben)) loi.push("Dòng SHIFT thiếu BẾN (bến mới)");
+  else {
+    const [x, y] = chu(r.ben).split("/").map((t) => t.trim()), b = berthOf?.(x);
+    if (!b) loi.push(`Không rõ bến "${chu(r.ben)}"`);
+    else { v.ben_ma = b.ma; if (y) { const tien = /^[A-Za-z]+/.exec(x)?.[0] || "", p = (tien && /^\d/.test(y) ? berthOf?.(tien + y) : null) || berthOf?.(y); if (p && p.ma !== b.ma) v.ben_phu = p.ma; } }
+  }
+  if (rong(r.etb)) loi.push("Dòng SHIFT thiếu ETB (giờ cập bến mới)");
+  else { const d = docNgayTau(r.etb, { now, khoangNgay: false, thuTu }); if (d.trong || d.loi) loi.push(`ETB "${chu(r.etb)}" không phải ngày giờ`); else v.etb = d.iso; }
+  return { v, loi };
+}
+
 export function docDongTau(o, cot, { berthOf, now = Date.now(), nhomCua = () => null, thuTu } = {}) {
   const r = {}; cot.forEach((k, i) => { if (k) r[k] = o[i] ?? ""; });
   if (rong(r.ten_tau)) return null;
@@ -228,11 +255,22 @@ export function cungLanCap(c, v) {
 // Tàu có tên: chuyến cũ cùng tên khớp với dòng dán. Ưu tiên chuyến CÙNG LẦN CẬP (cả chuyến đã rời; nhiều chuyến thì ETA gần nhất); không có thì chuyến chưa rời mới nhất
 // (người dùng dời ETA xa). Không có gì khớp thì là chuyến mới. Trả chuyến cũ hoặc null.
 export function timChuyenCoTen(v, chuyens, now = Date.now()) {
-  const ds = chuyens.filter((c) => c.ten_tau === v.ten_tau && !c.huy);
+  // Khóa chuyến = TÊN TÀU + HƯỚNG (anh Sỹ 18/12/2026): cùng tàu dỡ hàng nhập rồi nhận hàng xuất đi luôn là hai chuyến riêng
+  const ds = chuyens.filter((c) => c.ten_tau === v.ten_tau && !c.huy && (!v.huong || (c.huong || "nhap") === v.huong));
   const e1 = ms(v.eta);
   const xa = (c) => (e1 != null && ms(c.eta) != null ? Math.abs(ms(c.eta) - e1) : 0);
   const gan = ds.filter((c) => cungLanCap(c, v)).sort((a, b) => xa(a) - xa(b) || b.id - a.id)[0];
   return gan || ds.filter((c) => !chuyenDaRoi(c, now)).sort((a, b) => b.id - a.id)[0] || null;
+}
+
+// ---------- Gõ nhầm tên tàu (anh Sỹ 18/12/2026) ----------
+// Dòng có tên chưa chuyến nào mang: nếu có ĐÚNG MỘT chuyến "mồ côi" (chưa rời, chưa hủy, tên không còn dòng nào trong file, chưa dòng khác nhận) cùng BẾN + HƯỚNG + KHỐI LƯỢNG
+// và cùng lần cập (ETA lệch ≤ 3 ngày...) thì coi là ĐỔI TÊN chuyến đó (sửa chính tả), không thêm chuyến mới. Nhiều ứng viên hoặc không có: trả null (chuyến mới).
+export function timChuyenDoiTen(v, chuyens, dung = new Set(), tenTrongFile = new Set(), now = Date.now()) {
+  if (!v.ben_ma || v.khoi_luong == null || !v.huong) return null;
+  const ds = chuyens.filter((c) => !c.huy && !dung.has(c.id) && String(c.ten_tau || "").trim().toUpperCase() !== "TBA" && !tenTrongFile.has(plain(c.ten_tau)) && !chuyenDaRoi(c, now)
+    && c.ben_ma === v.ben_ma && (c.huong || "nhap") === v.huong && +c.khoi_luong === +v.khoi_luong && cungLanCap(c, v));
+  return ds.length === 1 ? ds[0] : null;
 }
 
 // ---------- Tàu TBA khi dán lại ----------

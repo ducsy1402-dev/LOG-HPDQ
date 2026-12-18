@@ -1,9 +1,9 @@
 // Xử lý bảng tàu (Dán nhanh bảng tàu VÀ đồng bộ tự động từ 365): MỘT nơi duy nhất cho phần "đọc dòng → khớp chuyến cũ → ghi CSDL", dùng chung cho
 // hộp Dán nhanh (pages/cang/DanNhanh.jsx) và script đồng bộ nền (scripts/dong-bo-365). Quy tắc đọc cột, khớp chuyến: src/lib/danTau.js.
-import { docDongTau, thuTuNgayBangTau, timChuyenTBA, timChuyenCoTen } from "./danTau";
+import { docDongTau, docDongShift, docLoaiDong, thuTuNgayBangTau, timChuyenTBA, timChuyenCoTen, timChuyenDoiTen, GIO_CHUYEN_BEN } from "./danTau";
 import { timBen } from "./checks";
 import { maChuyenMoi, chuyenDaRoi } from "./linetime";
-import { plain, ms } from "./format";
+import { plain, ms, iso } from "./format";
 
 // Ghi tàu của nhiều chuyến vào danh mục tàu bằng MỘT lệnh; cùng tên tàu thì gộp, giá trị có ưu tiên hơn ô trống. Lỗi danh mục không chặn việc lưu chuyến.
 export async function ghiDanhMucNhieu(api, vs) {
@@ -16,33 +16,94 @@ export async function ghiDanhMucNhieu(api, vs) {
   try { if (m.size) await api.upsertRows("vessels", [...m.values()], "ten"); } catch { /* bỏ qua */ }
 }
 
-// dong: các dòng dữ liệu (mảng ô chữ, không gồm tiêu đề); cot: khóa cột theo thứ tự ô. Trả mỗi dòng một phần tử: null (dòng trống / không có tên tàu) hoặc { v, loi, trong, ghiChu, goc, doiTen }
-//   goc = chuyến cũ khớp (cập nhật), không có = thêm mới (đã cấp sẵn ma_chuyen tạm); doiTen = chuyến TBA được đổi tên.
+// dong: các dòng dữ liệu (mảng ô chữ, không gồm tiêu đề); cot: khóa cột theo thứ tự ô. Trả mỗi dòng một phần tử: null (dòng trống / không có tên tàu / dòng NHÁP / dòng SHIFT đã gắn vào dòng chính)
+// hoặc { v, loi, trong, ghiChu, goc, doiTen, shifts }. goc = chuyến cũ khớp (cập nhật), không có = thêm mới (đã cấp sẵn ma_chuyen tạm); doiTen = chuyến cũ được ĐỔI TÊN (TBA có tên thật, hoặc gõ nhầm tên);
+// shifts = các lần chuyển bến ghi ở dòng SHIFT ngay dưới. Mảng trả về có thêm thuộc tính `nhap` = số dòng NHÁP đã bỏ qua.
+// Luật (anh Sỹ 18/12/2026): khóa chuyến = tên tàu + HƯỚNG; dòng có tên chưa chuyến nào mang mà khớp đúng một chuyến "mồ côi" (cùng bến, hướng, khối lượng, lần cập) thì đổi tên chuyến đó.
 export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true }) {
   // Nhóm hàng: danh mục hàng hóa; hàng chỉ có ở chuyến cũ thì lấy loại hàng của chuyến đó
   const nhomCua = (ten) => hangHoa.find((h) => plain(h.loai_hang) === plain(ten))?.nhom || voyages.find((x) => x.ten_hang && x.loai_hang && plain(x.ten_hang) === plain(ten))?.loai_hang || null;
-  const moi = [], thuTu = thuTuNgayBangTau(dong, cot), dungTBA = new Set(); // dd/mm hay mm/dd: theo cả cột; dungTBA: chuyến TBA đã khớp một dòng
-  return dong.map((o) => {
+  const moi = [], thuTu = thuTuNgayBangTau(dong, cot), dungTBA = new Set(); // dd/mm hay mm/dd: theo cả cột; dungTBA: chuyến đã khớp (TBA / đổi tên) một dòng
+  const iLoai = cot.indexOf("loai_dong"), iTen = cot.indexOf("ten_tau");
+  const loaiCua = (o) => (iLoai >= 0 ? docLoaiDong(o[iLoai]) : "");
+  const tenCua = (o) => (iTen >= 0 ? String(o[iTen] ?? "").trim() : "");
+  // Tên tàu còn dòng trong file (trừ dòng NHÁP): chuyến cũ mang các tên này không bị coi là "mồ côi" khi tìm chuyến bị gõ nhầm tên
+  const tenTrongFile = new Set(dong.filter((o) => tenCua(o) && loaiCua(o) !== "nhap").map((o) => plain(tenCua(o))));
+  const chinh = new Map(); // tên (plain) -> kết quả của dòng chính gần nhất (để dòng SHIFT gắn vào)
+  let nhap = 0;
+  const out = dong.map((o) => {
     if (o.every((c) => !String(c ?? "").trim())) return null;
+    const loai = loaiCua(o);
+    if (loai === null) return tenCua(o) ? { v: { ten_tau: tenCua(o).toUpperCase() }, loi: [`LOẠI DÒNG "${String(o[iLoai]).trim()}" không hợp lệ (để trống, NHÁP hoặc SHIFT)`], trong: [], ghiChu: [] } : null;
+    if (loai === "nhap") { if (tenCua(o)) nhap++; return null; } // phương án xếp thử: bỏ qua hẳn
+    if (loai === "shift") {
+      const sh = docDongShift(o, cot, { berthOf: (x) => timBen(berths, x), now, thuTu });
+      if (!sh.v.ten_tau) return null;
+      const ch = chinh.get(plain(sh.v.ten_tau)), loi = [...sh.loi];
+      if (!ch) loi.push(`Dòng SHIFT không có dòng chính của tàu ${sh.v.ten_tau} ở phía trên`);
+      else if (ch.loi.length) loi.push("Dòng chính của tàu này đang có lỗi nên chưa ghi được chuyển bến");
+      if (!loi.length) {
+        const etb0 = ms(ch.v.etb), den = ms(sh.v.etb), etd = ms(ch.v.etd);
+        if (etb0 != null && den <= etb0) loi.push("Giờ cập bến mới (ETB của dòng SHIFT) phải sau ETB của dòng chính");
+        else if (etd != null && den >= etd) loi.push("Giờ cập bến mới (ETB của dòng SHIFT) phải trước ETD của dòng chính");
+        else if (sh.v.ben_ma === ch.v.ben_ma && (sh.v.ben_phu || "") === (ch.v.ben_phu || "") && !ch.shifts.length) loi.push("Bến mới trùng bến của dòng chính");
+      }
+      if (loi.length) return { v: sh.v, loi, trong: [], ghiChu: [] };
+      const den = ms(sh.v.etb), etb0 = ms(ch.v.etb);
+      const tu = etb0 != null ? Math.max(den - GIO_CHUYEN_BEN * 3600e3, etb0 + (den - etb0) / 2) : den - GIO_CHUYEN_BEN * 3600e3; // giờ rời bến cũ
+      ch.shifts.push({ ben_ma: sh.v.ben_ma, ben_phu: sh.v.ben_phu || null, tu: iso(tu), den: iso(den) });
+      return null;
+    }
     const kq = docDongTau(o, cot, { berthOf: (x) => timBen(berths, x), now, nhomCua, thuTu });
     if (!kq) return null; // không có tên tàu: bỏ qua
     const { v } = kq;
     if (!coSql28) delete v.ben_phu; // chưa chạy SQL 28: chưa lưu được bến phụ
     if (!coSql19) { delete v.hang_ds; }
-    // Tàu có tên: khớp theo tên; tàu TBA: khớp theo bến + hướng + khối lượng (xem timChuyenTBA), mỗi chuyến cũ chỉ khớp một dòng
+    // Tàu có tên: khớp theo tên + hướng; tàu TBA: khớp theo bến + hướng + khối lượng (xem timChuyenTBA), mỗi chuyến cũ chỉ khớp một dòng
     // Dán đè KHÔNG thêm trùng (19/11): dòng dán khớp cả chuyến ĐÃ RỜI nếu là cùng lần cập (cùng ngày ETA / ETB…, xem cungLanCap); chỉ khi ETA nằm sau giờ rời của chuyến cũ mới là chuyến mới
     let goc = v.ten_tau !== "TBA" ? timChuyenCoTen(v, voyages, now) : timChuyenTBA(v, voyages, dungTBA, now), doiTen = false;
-    // Tàu có tên mới mà chưa chuyến nào mang tên đó: nếu có chuyến TBA khớp (bến + hướng + khối lượng) thì ĐỔI TÊN chuyến TBA đó, không thêm chuyến mới
-    if (!goc && v.ten_tau !== "TBA") { goc = timChuyenTBA(v, voyages, dungTBA, now); doiTen = !!goc; }
+    // Tên mới mà chưa chuyến nào mang tên đó: có chuyến TBA khớp (bến + hướng + khối lượng) thì ĐỔI TÊN chuyến TBA đó; không thì thử chuyến "mồ côi" bị gõ nhầm tên
+    if (!goc && v.ten_tau !== "TBA") {
+      goc = timChuyenTBA(v, voyages, dungTBA, now) || timChuyenDoiTen(v, voyages, dungTBA, tenTrongFile, now);
+      doiTen = !!goc;
+    }
     if (goc && (v.ten_tau === "TBA" || doiTen)) dungTBA.add(goc.id);
     if (!goc) {
       const nam = new Date(ms(v.etb || v.eta) || Date.now()).getFullYear();
       v.ma_chuyen = maChuyenMoi(v.ten_tau, nam, [...voyages, ...moi]);
       moi.push(v);
     }
-    return { ...kq, goc, doiTen: !!goc && goc.ten_tau === "TBA" && v.ten_tau !== "TBA" };
+    const r = { ...kq, goc, doiTen, shifts: [] };
+    chinh.set(plain(v.ten_tau), r);
+    return r;
   });
+  // Dòng SHIFT: sắp theo giờ, xác định bến cũ của từng lần chuyển, và nếu đã chuyển xong (giờ cập bến mới đã qua) thì bến hiện tại của chuyến là bến mới (như nút Shifting trên web)
+  for (const e of out) {
+    if (!e || !e.shifts?.length) continue;
+    e.shifts.sort((a, b) => ms(a.den) - ms(b.den));
+    let truoc = { ben_ma: e.v.ben_ma, ben_phu: e.v.ben_phu || null };
+    for (const s of e.shifts) { s.ben_cu = truoc.ben_ma; s.ben_phu_cu = truoc.ben_phu; truoc = { ben_ma: s.ben_ma, ben_phu: s.ben_phu }; }
+    const xong = e.shifts.filter((s) => ms(s.den) <= now).pop();
+    if (xong) { e.v.ben_ma = xong.ben_ma; if (coSql28) e.v.ben_phu = xong.ben_phu; }
+    e.ghiChu = [...(e.ghiChu || []), `Chuyển bến: ${e.shifts.map((s) => `${s.ben_cu} → ${s.ben_ma}`).join(", ")}`];
+  }
+  out.nhap = nhap;
+  return out;
 }
+
+// Các việc ghi chuyển bến còn thiếu của một dòng đã tính (x.shifts): "them" = chưa có lần shifting đó ở chuyến; "sua" = có rồi nhưng giờ lệch ≥ 1 phút; có rồi và giống thì bỏ qua (chạy lại không nhân đôi).
+const lech = (a, b) => ms(a) == null || ms(b) == null || Math.abs(ms(a) - ms(b)) > 60e3;
+export function viecShift(x, stops = []) {
+  const ops = [];
+  for (const s of x.shifts || []) {
+    const cu = x.goc ? stops.find((t) => t.voyage_id === x.goc.id && t.loai === "shifting" && t.ben_moi === s.ben_ma && ms(t.tu) != null && Math.abs(ms(t.tu) - ms(s.tu)) < 90 * 60e3) : null;
+    if (!cu) ops.push({ kieu: "them", s });
+    else if (lech(cu.tu, s.tu) || lech(cu.den, s.den)) ops.push({ kieu: "sua", id: cu.id, s });
+  }
+  return ops;
+}
+const recShift = (id, s, coSql28) => ({ voyage_id: id, tu: s.tu, den: s.den, ly_do: "Shifting sang bến khác", loai: "shifting", ben_cu: s.ben_cu || null, ben_moi: s.ben_ma, do_ai: "cang", chi_phi: false, chi_phi_ghi_chu: null, tru_tp: false, trong_mang: false, ghi_chu: "Ghi từ dòng SHIFT của file đồng bộ",
+  ...(coSql28 ? { ben_phu_cu: s.ben_phu_cu || null, ben_phu_moi: s.ben_phu || null, vi_tri_cu: null, vi_tri_moi: null } : {}) });
 
 // ---------- Chỉ ghi chuyến THẬT SỰ KHÁC (anh Sỹ 18/12/2026, dùng cho đồng bộ tự động) ----------
 const KHOA_MOC = new Set(["eta", "etb", "etd"]);
@@ -76,7 +137,7 @@ export function tbaCuCua(dsDong, voyages, now = Date.now()) {
 
 // Ghi các dòng đã tính (dsDong: kết quả không null và không có lỗi). api cần: docMaChuyen, insertVoyages, updateVoyage, upsertRows, deleteVoyage (nếu có xoaTBA).
 // Trả { them, sua, xoa } (số chuyến). Không bao giờ xóa chuyến nào ngoài danh sách xoaTBA người gọi đưa vào.
-export async function ghiKetQuaDan(api, { dsDong, voyages = [], xoaTBA = [] }) {
+export async function ghiKetQuaDan(api, { dsDong, voyages = [], xoaTBA = [], stops = [], coSql28 = true }) {
   const them = dsDong.filter((x) => !x.goc).map((x) => x.v), sua = dsDong.filter((x) => x.goc);
   // Lưu NHANH (anh Sỹ 19/11/2026): mọi việc không phụ thuộc nhau chạy cùng lúc thay vì nối đuôi từng dòng
   const dsMa = [...them, ...sua.filter((x) => x.doiTen).map((x) => x.v)]; // chuyến mới và chuyến TBA được đổi tên đều cấp mã theo tên mới
@@ -91,12 +152,23 @@ export async function ghiKetQuaDan(api, { dsDong, voyages = [], xoaTBA = [] }) {
       daCo.get(k).push({ ma_chuyen: v.ma_chuyen });
     }
   }
+  let daThem = [];
   const viec = [
-    ...(them.length ? [() => api.insertVoyages(them)] : []),
+    ...(them.length ? [() => api.insertVoyages(them).then((r) => { daThem = r || []; })] : []),
     ...[...sua.reduce((m, x) => { const patch = x.patch ? { ...x.patch } : { ...x.v }; if (!x.doiTen) { delete patch.ma_chuyen; delete patch.ten_tau; } if (Object.keys(patch).length) m.set(x.goc.id, patch); return m; }, new Map())].map(([id, patch]) => () => api.updateVoyage(id, patch)), // một chuyến chỉ ghi một lần (dòng sau thắng)
     () => ghiDanhMucNhieu(api, dsDong.map((x) => x.v)),
     ...xoaTBA.map((x) => () => api.deleteVoyage(x.id)),
   ];
   for (let i = 0; i < viec.length; i += 8) await Promise.all(viec.slice(i, i + 8).map((f) => f())); // tối đa 8 lệnh một lượt
-  return { them: them.length, sua: sua.length, xoa: xoaTBA.length };
+  // Chuyển bến (dòng SHIFT): ghi sau khi chuyến mới đã có id; chuyến cũ lần nào có rồi thì không ghi lại
+  const viecShiftGhi = [];
+  for (const x of dsDong) {
+    const ops = x.shiftGhi ?? viecShift(x, stops);
+    if (!ops.length) continue;
+    const id = x.goc?.id ?? daThem.find((r) => r.ma_chuyen === x.v.ma_chuyen)?.id;
+    if (id == null) continue;
+    for (const op of ops) viecShiftGhi.push(() => (op.kieu === "them" ? api.addStop(recShift(id, op.s, coSql28)) : api.updateStop(op.id, { tu: op.s.tu, den: op.s.den })));
+  }
+  for (let i = 0; i < viecShiftGhi.length; i += 8) await Promise.all(viecShiftGhi.slice(i, i + 8).map((f) => f()));
+  return { them: them.length, sua: sua.length, xoa: xoaTBA.length, shift: viecShiftGhi.length };
 }

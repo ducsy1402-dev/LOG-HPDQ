@@ -169,9 +169,14 @@ describe("dán đè không thêm trùng (tàu đã rời, TBA)", () => {
     expect(timChuyenCoTen(dong({ eta: "2026-12-05T00:00", etb: "2026-12-06T00:00" }), [roi], now)).toBeNull();
   });
   it("có cả chuyến cũ đã rời và chuyến mới: dòng của lần cập nào khớp đúng lần đó", () => {
-    const moi = { id: 2, ten_tau: "MẶT TRỜI VIỆT 39", eta: "2026-12-05T00:00", etb: "2026-12-06T00:00", etd: "2026-12-08T00:00" };
+    const moi = { id: 2, ten_tau: "MẶT TRỜI VIỆT 39", huong: "xuat", eta: "2026-12-05T00:00", etb: "2026-12-06T00:00", etd: "2026-12-08T00:00" };
     expect(timChuyenCoTen(dong(), [roi, moi], now)?.id).toBe(1);
     expect(timChuyenCoTen(dong({ eta: "2026-12-05T00:00", etb: "2026-12-06T00:00" }), [roi, moi], now)?.id).toBe(2);
+  });
+  it("cùng tàu dỡ hàng nhập rồi xuất đi luôn: khóa là tên + HƯỚNG nên là hai chuyến riêng", () => {
+    const nhapCu = { id: 5, ten_tau: "MẶT TRỜI VIỆT 39", huong: "nhap", ben_ma: "B05", eta: "2026-11-17T15:00:00", etd: "2026-11-30T00:00" };
+    expect(timChuyenCoTen(dong({ huong: "xuat" }), [nhapCu], now)).toBeNull(); // dòng xuất không khớp chuyến nhập của cùng tàu
+    expect(timChuyenCoTen(dong({ huong: "nhap" }), [nhapCu], now)?.id).toBe(5);
   });
   it("ETA dời xa: chuyến chưa rời cùng tên vẫn được cập nhật", () => {
     const chua = { id: 3, ten_tau: "NEW ADMIRE", eta: "2026-11-25T00:00", etd: "2026-11-30T00:00" };
