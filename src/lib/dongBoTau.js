@@ -5,6 +5,7 @@
 // bảng sai cấu trúc (không thấy tiêu đề, thiếu cột bắt buộc) thì không ghi gì; một lần thêm quá nhiều chuyến mới (mặc định 30) cũng dừng để người xem lại.
 import { nhanDienBang, cotThieu } from "./danTau";
 import { tinhKetQuaDan, ghiKetQuaDan, khacBiet, nhanCacTruong } from "./danTauXuLy";
+import { ms } from "./format";
 
 export const GIOI_HAN_THEM = 30;
 const SO_DONG_TIM_TIEU_DE = 30;
@@ -44,6 +45,18 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
     const patch = x.goc ? (x.doiTen ? { ...x.v } : khacBiet(x.goc, x.v)) : null;
     dsHopLe.push({ ...x, dongFile: soDong(i), ...(patch ? { patch, khongDoi: !x.doiTen && !Object.keys(patch).length } : {}) });
   });
+  // Hai dòng của file cùng khớp MỘT chuyến đang có (thường là hai lần cập khác nhau của cùng một tàu): chỉ dòng có ETA gần ETA của chuyến nhất được ghi (bằng nhau thì dòng sau),
+  // các dòng còn lại bỏ qua và báo lại, để dòng của lần cập khác không ghi đè nhầm lên chuyến này. Muốn thêm lần cập kia: thêm tay hoặc đổi ETA cho rõ là chuyến khác.
+  const theoChuyen = new Map();
+  for (const x of dsHopLe) if (x.goc && !x.doiTen) theoChuyen.set(x.goc.id, [...(theoChuyen.get(x.goc.id) || []), x]);
+  const bo = new Set();
+  for (const nhom of theoChuyen.values()) {
+    if (nhom.length < 2) continue;
+    const kc = (x) => Math.abs((ms(x.v.eta) ?? 0) - (ms(x.goc.eta) ?? 0));
+    const thang = nhom.reduce((a, b) => (kc(b) <= kc(a) ? b : a));
+    for (const x of nhom) if (x !== thang) { bo.add(x); dsLoi.push({ dong: x.dongFile, tenTau: x.v.ten_tau, loi: [`Trùng chuyến ${x.goc.ma_chuyen || ""} với dòng ${thang.dongFile} (cùng tàu, có thể là hai lần cập khác nhau): chỉ ghi dòng ${thang.dongFile}, dòng này bỏ qua`] }); }
+  }
+  if (bo.size) { for (let i = dsHopLe.length - 1; i >= 0; i--) if (bo.has(dsHopLe[i])) dsHopLe.splice(i, 1); dsLoi.sort((a, b) => a.dong - b.dong); }
   const them = dsHopLe.filter((x) => !x.goc).length, sua = dsHopLe.filter((x) => x.goc && !x.khongDoi).length, giuNguyen = dsHopLe.filter((x) => x.khongDoi).length;
   const r = { loi: [], dsHopLe, dsLoi, them, sua, giuNguyen, soDongDoc: kq.filter(Boolean).length };
   if (!dsHopLe.length) r.loi.push(dsLoi.length ? "Mọi dòng của bảng đều có lỗi, chưa ghi gì." : "Bảng không có dòng tàu nào.");

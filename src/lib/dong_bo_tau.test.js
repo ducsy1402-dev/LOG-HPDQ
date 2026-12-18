@@ -62,6 +62,17 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
     expect(api.g.sua.length).toBe(0); expect(api.g.them.length).toBe(0); expect(api.g.dm.length).toBe(0);
     expect(kq.chiTiet.ghi).toEqual([]); expect(kq.chiTiet.giuNguyen).toBe(1);
   });
+  it("hai dòng file cùng khớp một chuyến: chỉ ghi dòng có ETA gần nhất, dòng kia báo bỏ qua", async () => {
+    const now = new Date(2026, 11, 18).getTime();
+    const moi = lapKeHoach({ bang: [TD, dong()], berths, voyages: [], now }).dsHopLe[0].v;
+    const cu = { id: 9, ...moi, atb: null, atd: null, huy: false, ma_chuyen: "SEA STAR / 2026 / 0001", khoi_luong: 1 };
+    const api = apiGia();
+    const lan2 = dong({ khoi_luong: "70,000", eta: "21/12/2026", etb: "22/12/2026", etd: "26/12/2026" }); // cùng tàu, ETA lệch 1 ngày
+    const kq = await dongBoBang({ api, bang: [TD, dong({ khoi_luong: "50,000" }), lan2], berths, voyages: [cu], now });
+    expect(kq).toMatchObject({ trangThai: "ok", them: 0, sua: 1, boQua: 1 });
+    expect(api.g.sua.length).toBe(1); expect(api.g.sua[0][1].khoi_luong).toBe(50000); // dòng 2 (ETA trùng chuyến) thắng
+    expect(kq.chiTiet.loi[0]).toMatchObject({ dong: 3 }); expect(kq.chiTiet.loi[0].loi[0]).toMatch(/Trùng chuyến/);
+  });
   it("chuyến khác một trường (ETB đổi): ghi đúng trường đó và nêu trong chi tiết", async () => {
     const now = new Date(2026, 11, 18).getTime();
     const moi = lapKeHoach({ bang: [TD, dong()], berths, voyages: [], now }).dsHopLe[0].v;
