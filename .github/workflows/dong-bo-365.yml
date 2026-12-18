@@ -42,6 +42,7 @@ jobs:
           M365_TENANT_ID: ${{ secrets.M365_TENANT_ID }}
           M365_CLIENT_ID: ${{ secrets.M365_CLIENT_ID }}
           M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}
+          M365_LIEN_KET_CONG_KHAI: ${{ secrets.M365_LIEN_KET_CONG_KHAI }}
           M365_LIEN_KET: ${{ secrets.M365_LIEN_KET }}
           M365_DRIVE_ID: ${{ secrets.M365_DRIVE_ID }}
           M365_NGUOI_DUNG: ${{ secrets.M365_NGUOI_DUNG }}

@@ -3,10 +3,12 @@
 Mục tiêu: file Excel **timeline tàu cập** lưu trên tài khoản chung của tổ điều độ (365). Cứ khoảng 30 phút một lần, một máy chủ nền (GitHub Actions) đọc file, **thêm tàu mới và cập nhật tàu đã có** vào Linetime, kể cả khi không ai mở web. Trang Linetime có nút **"365 · …"** báo lần cuối đồng bộ, thêm / cập nhật bao nhiêu chuyến, dòng nào lỗi.
 
 ## Cách hoạt động
-- Web KHÔNG giữ mật khẩu 365. Máy chủ nền dùng một **ứng dụng đã đăng ký ở Microsoft Entra ID** (quyền chỉ ĐỌC file), không ghi gì lên 365.
+- Web KHÔNG giữ mật khẩu 365 và không ghi gì lên 365. Có **hai cách lấy file** (chọn một):
+  - **Cách 1 (khuyên dùng khi không phải quản trị 365): liên kết chia sẻ công khai.** Chia sẻ file ở chế độ "Bất kỳ ai có liên kết đều xem được", máy chủ nền tải file qua liên kết đó. Không cần đăng ký ứng dụng, không cần quản trị. Đổi lại: ai có liên kết đều xem được file (nội dung chỉ là lịch tàu), nên chỉ để liên kết ở GitHub Secrets.
+  - **Cách 2: ứng dụng Entra ID** (quyền chỉ ĐỌC, cần quản trị 365 bấm cho phép). Chặt hơn vì không cần công khai file.
 - Đọc đúng **form mẫu của nút Dán nhanh bảng tàu** (BẾN · TÊN TÀU · DRAFT · LOA · DWT · GEAR · HÀNG NHẬP · HÀNG XUẤT · KHỐI LƯỢNG · CAM KẾT · DEM/day · PT. Vận chuyển · Kho-Bãi · PT. Kho Bãi · LAYTIME · LSD · Ghi chú · ETA · ETB · ETD), cùng quy tắc khớp chuyến: cùng tên tàu và cùng lần cập thì **cập nhật**, không có thì **thêm mới**; tàu TBA khớp theo bến + hướng + khối lượng.
 - **An toàn**: không bao giờ xóa chuyến; chỉ ghi các ô CÓ nội dung trong Excel (ô trống không xóa dữ liệu trên web); không đụng mốc giờ thực tế (ATB, ATD…); dòng lỗi bị bỏ qua và báo lại (các dòng đúng vẫn ghi); sai cấu trúc bảng (mất dòng tiêu đề, thiếu cột bắt buộc) thì không ghi gì; một lần định thêm hơn 30 chuyến mới thì dừng để người xem lại (phòng chọn nhầm sheet).
-- Chỉ xử lý khi file **có thay đổi** (so dấu phiên bản eTag). Vì vậy số anh sửa tay trên web không bị ghi đè lại mỗi 30 phút; chỉ khi file Excel được lưu lại thì các ô có nội dung trong file mới được áp lại lên web.
+- Chỉ xử lý khi file **có thay đổi** (so dấu phiên bản eTag của 365; với liên kết công khai thì so dấu vân tay nội dung file). Vì vậy số anh sửa tay trên web không bị ghi đè lại mỗi 30 phút; chỉ khi file Excel được lưu lại thì các ô có nội dung trong file mới được áp lại lên web.
 - Giờ trong file là giờ Việt Nam (máy chủ nền đã đặt múi giờ Asia/Ho_Chi_Minh).
 
 ## Cài đặt (làm một lần)
@@ -15,7 +17,13 @@ Mục tiêu: file Excel **timeline tàu cập** lưu trên tài khoản chung c�
 - Một sheet có dòng tiêu đề đúng tên cột của bảng mẫu (có thể có vài dòng tiêu đề trang phía trên, web tự tìm dòng tiêu đề trong 30 dòng đầu). Ngày / giờ để dạng ngày giờ của Excel hoặc dạng chữ dd/mm/yyyy hh:mm (hiển thị thế nào thì web đọc thế đó).
 - Lưu trong OneDrive của tài khoản chung của tổ điều độ (hoặc thư viện SharePoint). Không đổi tên cột sau khi cài.
 
-### 2. Đăng ký ứng dụng ở Microsoft Entra ID (cần quản trị 365, khoảng 10 phút)
+### 2A. Cách 1: liên kết chia sẻ công khai (không cần quản trị) → nhảy sang bước 4
+1. Mở file trên OneDrive / SharePoint, bấm **Chia sẻ** › bấm dòng cài đặt liên kết › chọn **Bất kỳ ai** › quyền **Chỉ xem** (không cho sửa) › Áp dụng › **Sao chép liên kết**.
+2. Dán liên kết đó vào GitHub Secret `M365_LIEN_KET_CONG_KHAI` (bước 6). Không cần các bước 2B và 3.
+3. Muốn ngừng chia sẻ: ở OneDrive vào Quản lý quyền truy cập của file và xóa liên kết (đồng bộ sẽ báo lỗi 403/404 và dừng). Đổi tên hay chuyển file sang thư mục khác thì liên kết vẫn dùng được; xóa file thì không.
+4. Liên kết "Bất kỳ ai" có thể bị quản trị tắt hoặc đặt hạn dùng: hết hạn thì tạo liên kết mới và cập nhật secret.
+
+### 2B. Cách 2: đăng ký ứng dụng ở Microsoft Entra ID (cần quản trị 365, khoảng 10 phút)
 1. Vào https://entra.microsoft.com › **Identity › Applications › App registrations › New registration**. Tên: `LOG-HPDQ dong bo`, loại tài khoản: *Single tenant*. Bấm Register.
 2. Ở trang ứng dụng, chép **Application (client) ID** và **Directory (tenant) ID**.
 3. **Certificates & secrets › New client secret** (hạn 24 tháng) › chép ngay cột **Value** (chỉ hiện một lần).
@@ -23,7 +31,7 @@ Mục tiêu: file Excel **timeline tàu cập** lưu trên tài khoản chung c�
    - Muốn chặt hơn (chỉ đọc đúng một site SharePoint): dùng **Sites.Selected** thay Files.Read.All rồi quản trị cấp quyền cho riêng site đó.
 5. Ghi nhớ ngày hết hạn của secret để tạo mới trước khi hết hạn (hết hạn thì nút "365" ở Linetime báo đỏ).
 
-### 3. Chỉ cho máy chủ nền biết file nằm ở đâu (chọn MỘT cách)
+### 3. (Chỉ cách 2) Chỉ cho máy chủ nền biết file nằm ở đâu (chọn MỘT cách)
 - **OneDrive của tài khoản chung**: `M365_NGUOI_DUNG` = email tài khoản (VD `to-dieu-do@congty.com`), `M365_DUONG_DAN` = đường dẫn trong OneDrive (VD `/Điều độ/Timeline tàu cập.xlsx`).
 - **Thư viện SharePoint**: `M365_DRIVE_ID` + `M365_DUONG_DAN` (quản trị lấy Drive ID bằng Graph Explorer: `/sites/{site}/drives`).
 - **Liên kết chia sẻ**: ở Excel bấm Share › Copy link (người trong tổ chức), dán vào `M365_LIEN_KET`.
@@ -40,9 +48,10 @@ Kho `ducsy1402-dev/LOG-HPDQ` › **Settings › Secrets and variables › Action
 
 | Tên | Giá trị |
 |---|---|
-| `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | từ bước 2 |
+| `M365_LIEN_KET_CONG_KHAI` | **Cách 1**: liên kết "Bất kỳ ai" ở bước 2A. Có giá trị này thì máy chủ dùng cách 1 và bỏ qua ba dòng Entra bên dưới |
+| `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | cách 2, từ bước 2B |
 | `M365_NGUOI_DUNG` + `M365_DUONG_DAN` (hoặc `M365_DRIVE_ID` + `M365_DUONG_DAN`, hoặc `M365_LIEN_KET`) | từ bước 3 |
-| `M365_SHEET` | tên sheet (không bắt buộc) |
+| `M365_SHEET` | tên sheet (không bắt buộc; để trống = sheet đầu tiên có dữ liệu) |
 | `DONG_BO_EMAIL` | `dongbo365` |
 | `DONG_BO_MAT_KHAU` | mật khẩu tài khoản ở bước 4 |
 
@@ -54,7 +63,7 @@ Kho `ducsy1402-dev/LOG-HPDQ` › **Settings › Secrets and variables › Action
 Lưu ý: GitHub chỉ chạy lịch từ nhánh `main`, nên chức năng này hoạt động sau khi mã được đẩy lên `main`. Thời gian chạy của GitHub có thể trễ vài phút. Kho riêng tư có hạn mức 2.000 phút Actions mỗi tháng: lịch 30 phút một lần dùng khoảng 1.500 phút. Muốn thưa hơn, sửa dòng `cron` trong `.github/workflows/dong-bo-365.yml`.
 
 ## Khi có sự cố
-- Nút "365" đỏ hoặc workflow báo đỏ (GitHub gửi thư): bấm nút xem lý do. Thường gặp: *secret hết hạn* (tạo secret mới ở Entra, cập nhật `M365_CLIENT_SECRET`) · *403* (quản trị chưa bấm Grant admin consent) · *404* (sai đường dẫn / liên kết) · *thiếu cột bắt buộc* (ai đó đổi tên cột trong Excel) · *quá 30 chuyến mới* (chọn nhầm sheet hoặc cột lệch).
+- Nút "365" đỏ hoặc workflow báo đỏ (GitHub gửi thư): bấm nút xem lý do. Thường gặp: *liên kết công khai bị thu hồi / hết hạn (báo 403, 404 hoặc "trả về trang web")* · *secret hết hạn* (tạo secret mới ở Entra, cập nhật `M365_CLIENT_SECRET`) · *403* (quản trị chưa bấm Grant admin consent) · *404* (sai đường dẫn / liên kết) · *thiếu cột bắt buộc* (ai đó đổi tên cột trong Excel) · *quá 30 chuyến mới* (chọn nhầm sheet hoặc cột lệch).
 - Sửa file Excel cho đúng rồi lưu lại là lần sau tự đọc lại. Muốn đọc lại ngay dù file chưa đổi: Run workflow với tick **Chạy lại**.
 - Dữ liệu ghi nhầm: các thay đổi nằm ở nhật ký của phiếu chuyến (tài khoản `dongbo365`); sửa lại bằng tay trên web.
 
