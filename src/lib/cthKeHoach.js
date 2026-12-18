@@ -63,3 +63,35 @@ export function canhBaoVuot(cts, lich, dot) {
 }
 // Chia đều chỉ tiêu năm cho 12 tháng
 export const chiaDeu12 = (annual) => { const a = +annual || 0; return Array.from({ length: 12 }, () => Math.round((a / 12) * 100) / 100); };
+
+// ---------- Hộp Thêm / Sửa đợt điều độ: gợi ý phương án theo loại hàng, tự điền thiết bị / CCDC theo phương án (anh Sỹ 18/12/2026) ----------
+// Khóa bãi cho việc đối chiếu giữa tên của web ("Bãi C1 CTH") và mã CTH ("C1" / "Bãi C1"): bỏ tiền tố Bãi / Kho và hậu tố CTH
+export const khoaBaiPA = (s) => plain(s).replace(/^(bai|kho)\s*/, "").replace(/\s*cth$/, "").replace(/\s+/g, "");
+// Thiết bị của một phương án dạng "C1 | Slab | Cổng trục [5]" = phần cuối bỏ "[số]"; không có dấu "|" thì lấy cả chữ ("cầu trục + xe nâng")
+export function thietBiTuPA(pa) {
+  const p = String(pa || "").split("|").map((x) => x.trim()).filter(Boolean);
+  return (p.length >= 3 ? p[p.length - 1] : p.length === 1 ? p[0] : "").replace(/\s*\[\d+\]\s*$/, "").trim();
+}
+const hangKhop = (a, b) => { const x = khoaHang(a), y = khoaHang(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
+// Danh sách phương án để chọn: lấy từ bảng Phương án sức chứa (paRows: dòng danh_muc_bang 'pa_suc_chua' đã mở data) và từ các đợt đã lập / dòng tham chiếu.
+// hang trống = mọi hàng; có hang thì CHỈ giữ phương án của loại hàng đó (phương án không ghi hàng thì bỏ). Trả [{ ten, thiet_bi, bai, hang }], không trùng chữ.
+export function phuongAnTheoHang({ paRows = [], lich = [], hang = "" }) {
+  const ra = new Map();
+  const them = (ten, bai, h, tb) => { const t = String(ten || "").trim(), k = plain(t); if (!t || ra.has(k)) return; if (hang && !hangKhop(h, hang)) return; ra.set(k, { ten: t, bai: bai || "", hang: h || "", thiet_bi: String(tb || "").trim() || thietBiTuPA(t) }); };
+  for (const r of paRows) them(r.phuong_an || r.ma_pa, r.ten_bai, r.hang, r.thiet_bi);
+  for (const r of lich) {
+    const p = String(r.pa || "").split("|").map((x) => x.trim());
+    them(r.pa, r.bai, r.hang || (p.length >= 3 ? p[1] : ""), r.thiet_bi);
+  }
+  return [...ra.values()].sort((a, b) => a.ten.localeCompare(b.ten, "vi", { numeric: true }));
+}
+// CCDC (danh mục theo bãi) của bãi: bỏ chính thiết bị của phương án (cổng trục...); có công năng ghi đúng loại hàng thì chỉ lấy các dòng đó. Trả chuỗi tên ngắn cách nhau ", "
+export function ccdcCuaBai(ccdc, bai, hang = "", thietBi = "") {
+  const k = khoaBaiPA(bai), tb = plain(thietBi);
+  if (!k) return "";
+  let ds = (ccdc || []).filter((r) => r.nhom === NHOM_CCDC_BAI && khoaBaiPA(r.khu) === k && !(tb && plain(r.ten).includes(tb)));
+  const h = plain(hang);
+  const dung = h ? ds.filter((r) => plain(r.cong_nang).includes(h)) : [];
+  if (dung.length) ds = dung;
+  return [...new Set(ds.map((r) => String(r.ten).split(",")[0].trim()).filter(Boolean))].join(", ");
+}
