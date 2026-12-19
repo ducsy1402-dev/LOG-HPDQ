@@ -249,7 +249,8 @@ export function makeSupabaseApi() {
         ...kh.filter((r) => r.tan == null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").delete().eq("thang", r.thang).eq("nhom_hang", r.nhom_hang).eq("huong", r.huong)))]);
     },
     // Điều hành TTP: tồn SAP đã tóm tắt theo Gian/lô (web B ghi khi nhập file tồn kho có cột Gian/lô); null = chưa có / chưa chạy SQL 44
-    async docTonSAP() { try { const r = await sb.from("ttp_trang_thai").select("t:payload->tonGianLo").eq("id", true).maybeSingle(); return r.error ? null : (r.data?.t || null); } catch { return null; } },
+    // Tồn SAP theo Gian/lô + xuất kho thực tế SAP theo Gian/lô (web B tóm tắt khi nhập file); không có thì null, web chạy như cũ
+    async docTonSAP() { try { const r = await sb.from("ttp_trang_thai").select("t:payload->tonGianLo,x:payload->xuatGianLo").eq("id", true).maybeSingle(); return r.error || !r.data?.t ? null : { ...r.data.t, xuat: r.data.x || {} }; } catch { return null; } },
     // Trạng thái đồng bộ tự động từ 365 (SQL 42, script nền scripts/dong-bo-365): dòng của nguồn dữ liệu; null = chưa chạy SQL 42 hoặc chưa có
     async docDongBo365(nguon = "tau_cap_ben") { const r = await sb.from("dong_bo_365").select("*").eq("nguon", nguon).maybeSingle(); return r.error ? null : r.data; },
     // ĐIỀU HÀNH KHO BÃI CTH (SQL 40): ba bảng RIÊNG cth_ccdc, cth_chi_tieu, cth_lich, ĐỘC LẬP với kho / kế hoạch / sản lượng của web chính. null = chưa chạy SQL 40

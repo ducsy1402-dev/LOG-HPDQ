@@ -35,8 +35,8 @@ export default function DoiChieuSAP({ kho }) {
     <Empty>Chưa có tồn SAP theo Gian/lô. Vào <b>Điều hành TTP › Nhập dữ liệu</b>, nhập file tồn kho SAP có cột <b>Gian1</b> (tên gian / lô); khi đó màn hình này sẽ so với sổ kho.</Empty>);
 
   const xuat = () => xuatExcel(`Doi-chieu-ton-SAP-${r.ngay}`, [
-    { ten: "Theo gian-lo", hang: [["Kho / bãi", "Gian / lô", "Tồn SAP (t)", "Tồn sổ kho (t)", "SAP − sổ kho (t)", "Đang dùng (t)", "Trạng thái"],
-      ...r.rows.map((x) => [x.ten_bai, x.ten, x.sap ?? "", x.so, x.chenh ?? "", x.hien, TRANG_THAI_SAP[x.tt].ten])] },
+    { ten: "Theo gian-lo", hang: [["Kho / bãi", "Gian / lô", "Tồn SAP (t)", "Xuất SAP đã trừ (t)", "Tồn sổ kho (t)", "SAP − sổ kho (t)", "Đang dùng (t)", "Trạng thái"],
+      ...r.rows.map((x) => [x.ten_bai, x.ten, x.sap ?? "", x.xuat || "", x.so, x.chenh ?? "", x.hien, TRANG_THAI_SAP[x.tt].ten])] },
     { ten: "Chua khop", hang: [["Kho / bãi trong file", "Gian / lô trong file", "Tồn (t)", "Số dòng", "Hàng (ví dụ)", "Lý do", "Gợi ý gian / lô gần giống"],
       ...r.chuaKhop.map((c) => [c.bai, c.gianLo, c.t, c.dong, c.hang.join("; "), c.lyDo, c.goiY.join("; ")])] },
   ], { toast, fail });
@@ -72,6 +72,19 @@ export default function DoiChieuSAP({ kho }) {
         </section>
       )}
 
+      {r.xuat.co && (
+        <section className="grid gap-2 rounded-lg border p-3">
+          <h3 className="text-sm font-semibold">Xuất kho thực tế từ SAP (Điều hành TTP › Xuất kho thực tế)</h3>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <The nhan="Đã trừ vào tồn (tấn)" gt={so(r.xuat.t)} phu={`Ngày: ${r.xuat.ngay.map(ngayVN).join(", ")}`} />
+            <The nhan="Bỏ vì sổ kho đã điền xuất (tấn)" gt={so(r.xuat.tBoQua)} phu="Cùng gian / lô, cùng ngày: lấy theo sổ kho" />
+            <The nhan="Chưa trừ được: gian / lô chưa khớp (tấn)" gt={so(r.xuat.tChuaKhop)} tone={r.xuat.tChuaKhop > 0 ? "bad" : undefined} phu={r.xuat.chuaKhop.length ? [...new Set(r.xuat.chuaKhop.map((c) => c.gianLo))].slice(0, 3).join("; ") : null} />
+            <The nhan="Chưa trừ được: không thấy ID cuộn/bó (tấn)" gt={so(r.xuat.chuaTimT)} tone={r.xuat.chuaTimDong > 0 ? "bad" : undefined} phu={`${so(r.xuat.chuaTimDong, 0)} dòng: ID không có trong file tồn SAP đã nhập`} />
+          </div>
+          <p className="text-xs text-muted-foreground">Chỉ tính các ngày từ ngày nhập file tồn SAP trở đi (ngày cũ hơn đã nằm trong tồn SAP). Dòng không tra được gian / lô chưa được trừ vào tồn nào: kiểm tra file tồn có cột ID Cuộn Bó và Gian1 cho đúng cuộn đó.</p>
+        </section>
+      )}
+
       <section className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="mr-2 text-sm font-semibold">Theo gian / lô</h3>
@@ -85,19 +98,19 @@ export default function DoiChieuSAP({ kho }) {
         <div className="scroll-x max-h-[55vh] overflow-auto rounded-md border">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground"><tr>
-              <th className="px-2 py-1.5">Kho / bãi</th><th className="px-2 py-1.5">Gian / lô</th><th className="px-2 py-1.5 text-right">Tồn SAP (t)</th>
+              <th className="px-2 py-1.5">Kho / bãi</th><th className="px-2 py-1.5">Gian / lô</th><th className="px-2 py-1.5 text-right">Tồn SAP (t)</th><th className="px-2 py-1.5 text-right" title="Xuất kho thực tế SAP (file xuất, tra ID cuộn/bó) đã trừ vào tồn từ ngày nhập file SAP">Xuất SAP (t)</th>
               <th className="px-2 py-1.5 text-right" title="Chỉ tính sổ kho, không có số SAP">Tồn sổ kho (t)</th><th className="px-2 py-1.5 text-right">SAP − sổ kho</th>
               <th className="px-2 py-1.5 text-right" title="Số web đang dùng: SAP làm tồn đầu kỳ, nhập / xuất sổ kho sau ngày SAP cộng lên">Đang dùng (t)</th><th className="px-2 py-1.5">Trạng thái</th></tr></thead>
             <tbody>
               {rows.map((x) => (
                 <tr key={x.key} className="border-t">
                   <td className="px-2 py-1.5">{x.ten_bai}</td><td className="px-2 py-1.5 font-medium">{x.ten}</td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{T(x.sap)}</td><td className="px-2 py-1.5 text-right tabular-nums">{T(x.so)}</td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">{T(x.sap)}</td><td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">{x.xuat ? "−" + so(x.xuat) : "—"}</td><td className="px-2 py-1.5 text-right tabular-nums">{T(x.so)}</td>
                   <td className={cn("px-2 py-1.5 text-right tabular-nums", x.tt === "lech" && "font-semibold text-warn")}>{x.chenh == null ? "—" : (x.chenh > 0 ? "+" : "") + so(x.chenh)}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums">{T(x.hien)}</td>
                   <td className="px-2 py-1.5"><Badge tone={TRANG_THAI_SAP[x.tt].tone === "muted" ? "outline" : TRANG_THAI_SAP[x.tt].tone}>{TRANG_THAI_SAP[x.tt].ten}</Badge></td>
                 </tr>))}
-              {!rows.length && <tr><td colSpan={7} className="px-2 py-6 text-center text-muted-foreground">Không có gian / lô nào.</td></tr>}
+              {!rows.length && <tr><td colSpan={8} className="px-2 py-6 text-center text-muted-foreground">Không có gian / lô nào.</td></tr>}
             </tbody>
           </table>
         </div>

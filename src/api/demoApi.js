@@ -45,7 +45,7 @@ export function makeDemoApi() {
   // Tồn SAP mẫu theo Gian/lô (Điều hành TTP): vài gian / lô thành phẩm có số + một gian / lô chưa khai báo, để xem màn hình Đối chiếu tồn SAP
   const tonSAPMau = () => {
     const gl = db.khoBai.filter((r) => r.loai_kho === "thanh_pham" && r.ten_khu).slice(0, 4), kg = [120000, 84500, 30250, 9800];
-    return { ngay: new Date().toISOString().slice(0, 10), rows: [...gl.map((r, i) => ({ bai: r.ten_bai, gianLo: r.ten_khu, desc: "Thép cuộn tròn phi 10 30MnSi", kg: kg[i] })), { bai: "", gianLo: "Gian IJ Khu 22/H1", desc: "Thép thanh vằn D12", kg: 15000 }] };
+    return { ngay: new Date().toISOString().slice(0, 10), rows: [...gl.map((r, i) => ({ bai: r.ten_bai, gianLo: r.ten_khu, desc: "Thép cuộn tròn phi 10 30MnSi", kg: kg[i] })), { bai: "", gianLo: "Gian IJ Khu 22/H1", desc: "Thép thanh vằn D12", kg: 15000 }], xuat: { [new Date().toISOString().slice(0, 10)]: { rows: gl.slice(0, 2).map((r, i) => ({ bai: r.ten_bai, gianLo: r.ten_khu, desc: "Thép cuộn tròn phi 10 30MnSi", kg: [18000, 6500][i] })), chuaTim: { dong: 3, kg: 2400 } } } };
   };
   const BANG = { berths: "berths", vessels: "vessels", agents: "agents", kho_bai: "khoBai" };
   const audit = [];

@@ -35,9 +35,11 @@ export function doiChieuSAP({ tonSAP, kho, giaoDichAll }) {
   const out = { coSAP: rowsSAP.length > 0, ngay: String(tonSAP?.ngay || "").slice(0, 10), soDong: rowsSAP.length, tongSAP: 0, tongKhop: 0, tongChuaKhop: 0, rows: [], chuaKhop: [] };
   if (!out.coSAP || !kho) return out;
   const khoBai = kho.dong.filter((d) => !d.saiBai);
-  const { luot, chuaKhop } = luotTonSAP(tonSAP, khoBai, { giaoDich: giaoDichAll, hangHoa: kho.hangHoa || [] });
-  const sap = new Map(), so = new Map();
-  for (const l of luot) { const k = kho.gan(l.ten_bai, l.hang, l.ten_khu); sap.set(k, (sap.get(k) || 0) + (+l.so_luong || 0)); }
+  const { luot, chuaKhop, xuat } = luotTonSAP(tonSAP, khoBai, { giaoDich: giaoDichAll, hangHoa: kho.hangHoa || [] });
+  const sap = new Map(), so = new Map(), xu = new Map();
+  for (const l of luot) { const k = kho.gan(l.ten_bai, l.hang, l.ten_khu), m = l.loai === "xuat" ? xu : sap; m.set(k, (m.get(k) || 0) + (+l.so_luong || 0)); }
+  // Xuất kho thực tế SAP (web B tra ID cuộn/bó → gian / lô): tấn đã trừ vào tồn, tấn bỏ vì sổ kho đã điền xuất cùng ngày, tấn không tìm được gian / lô
+  out.xuat = { co: !!xuat?.ngay?.length, ngay: [...(xuat?.ngay || [])].sort(), t: xuat?.t || 0, tBoQua: xuat?.tBoQua || 0, tChuaKhop: xuat?.tChuaKhop || 0, chuaKhop: xuat?.chuaKhop || [], boQua: xuat?.boQua || [], chuaTimDong: xuat?.chuaTim?.dong || 0, chuaTimT: (xuat?.chuaTim?.kg || 0) / 1000 };
   for (const t of tonKhoTheoSo(giaoDichAll || [], kho.gan)) { const k = kho.gan(t.ten_bai, t.hang, t.ten_khu); so.set(k, (so.get(k) || 0) + (+t.ton || 0)); }
   for (const x of rowsSAP) out.tongSAP += (+x.kg || 0) / 1000;
   for (const v of sap.values()) out.tongKhop += v;
@@ -51,12 +53,12 @@ export function doiChieuSAP({ tonSAP, kho, giaoDichAll }) {
     .sort((a, b) => Math.abs(b.t) - Math.abs(a.t));
   for (const c of out.chuaKhop) out.tongChuaKhop += c.t;
   for (const d of khoBai) {
-    const s = sap.has(d.key) ? sap.get(d.key) : null, sk = so.get(d.key) || 0, hien = +d.ton || 0;
+    const s = sap.has(d.key) ? sap.get(d.key) : null, sk = so.get(d.key) || 0, hien = +d.ton || 0, x = xu.get(d.key) || 0;
     if (s == null && Math.abs(sk) < E && Math.abs(hien) < E) continue; // gian / lô trống ở cả hai nơi
     if (s == null && d.loai !== "thanh_pham") continue;                // gian / lô hàng rời không thuộc phạm vi SAP thép thành phẩm
     let tt = "khong_sap";
-    if (s != null) tt = Math.abs(hien - s) > E ? "sau_sap" : Math.abs(s - sk) <= NGUONG_LECH ? "khop" : "lech";
-    out.rows.push({ key: d.key, ten_bai: d.ten_bai, ten: d.ten, sap: s, so: sk, hien, chenh: s == null ? null : s - sk, tt });
+    if (s != null) tt = Math.abs(hien - (s - x)) > E ? "sau_sap" : Math.abs(s - sk) <= NGUONG_LECH ? "khop" : "lech";
+    out.rows.push({ key: d.key, ten_bai: d.ten_bai, ten: d.ten, sap: s, xuat: x, so: sk, hien, chenh: s == null ? null : s - sk, tt });
   }
   const uu = { lech: 0, sau_sap: 1, khong_sap: 2, khop: 3 };
   out.rows.sort((a, b) => uu[a.tt] - uu[b.tt] || Math.abs(b.chenh ?? b.so) - Math.abs(a.chenh ?? a.so) || `${a.ten_bai}${a.ten}`.localeCompare(`${b.ten_bai}${b.ten}`, "vi"));

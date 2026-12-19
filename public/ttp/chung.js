@@ -56,5 +56,18 @@
       var bai=String(r.bai==null?'':r.bai).trim(),desc=String(r.desc==null?'':r.desc).trim(),k=bai+'|'+gl+'|'+desc;var o=m.get(k);if(!o)m.set(k,o={bai:bai,gianLo:gl,desc:desc,kg:0});o.kg+=kg});
     return {ngay:ngay,rows:Array.from(m.values()).map(function(o){return {bai:o.bai,gianLo:o.gianLo,desc:o.desc,kg:Math.round(o.kg*1000)/1000}})};
   }
-  window.TTP_CHUNG={ghep:ghep,ghiDuongBo:ghiDuongBo,lamMoi:lamMoi,tomTatGianLo:tomTatGianLo};
+  // Xuất kho thực tế theo Gian/lô: file xuất SAP không có cột Gian/lô nên TRA ID cuộn/bó trong bảng tồn đã nhập (có cột Gian1). Mỗi lần nhập thay số của đúng ngày đó, giữ các ngày khác (tối đa 90 ngày gần nhất)
+  function tomTatXuat(rows,stock,cu){
+    var vt=new Map();(stock||[]).forEach(function(r){var id=String(r.id==null?'':r.id).trim(),gl=String(r.gianLo==null?'':r.gianLo).trim();if(id&&gl&&!vt.has(id))vt.set(id,{bai:String(r.bai==null?'':r.bai).trim(),gianLo:gl,desc:String(r.desc==null?'':r.desc).trim()})});
+    var out={};Object.keys(cu||{}).forEach(function(d){out[d]=cu[d]});
+    var theoNgay={};
+    (rows||[]).forEach(function(r){var day=String(r.day||'').slice(0,10),kg=Number(r.qty);if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(kg)||kg<=0)return;
+      var o=theoNgay[day]||(theoNgay[day]={m:new Map(),chuaTim:{dong:0,kg:0}});var v=vt.get(String(r.id==null?'':r.id).trim());
+      if(!v){o.chuaTim.dong++;o.chuaTim.kg+=kg;return}
+      var desc=v.desc||String(r.desc||'').trim(),k=v.bai+'|'+v.gianLo+'|'+desc,g=o.m.get(k);if(!g)o.m.set(k,g={bai:v.bai,gianLo:v.gianLo,desc:desc,kg:0});g.kg+=kg});
+    Object.keys(theoNgay).forEach(function(day){var o=theoNgay[day];out[day]={rows:Array.from(o.m.values()).map(function(g){return {bai:g.bai,gianLo:g.gianLo,desc:g.desc,kg:Math.round(g.kg*1000)/1000}}),chuaTim:{dong:o.chuaTim.dong,kg:Math.round(o.chuaTim.kg*1000)/1000}}});
+    Object.keys(out).sort().slice(0,Math.max(0,Object.keys(out).length-90)).forEach(function(d){delete out[d]});
+    return out;
+  }
+  window.TTP_CHUNG={tomTatXuat:tomTatXuat,ghep:ghep,ghiDuongBo:ghiDuongBo,lamMoi:lamMoi,tomTatGianLo:tomTatGianLo};
 })();
