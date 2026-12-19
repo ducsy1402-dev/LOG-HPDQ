@@ -4,11 +4,13 @@
 // lượt sổ kho cũ hơn ngày SAP bị bỏ qua (SAP là số mới nhất). Không có thêm chỗ tính tồn nào khác.
 // Chỉ dòng SAP có cột Gian/lô khớp một gian / lô của Khai báo & quy hoạch mới được dùng; chưa có cột Gian/lô thì không đổi gì.
 import { plain } from "./format";
-import { tenKhu } from "./kho";
+import { tenKhu, taoGan } from "./kho";
 
 // tonSAP: { ngay: "yyyy-mm-dd", rows: [{ bai, gianLo, desc, kg }] } (web B tóm tắt khi nhập file tồn kho SAP)
 // Trả { luot: [lượt sổ kiểu Tồn đầu kỳ], chuaKhop: [{ bai, gianLo, desc, t, lyDo }] }
-export function luotTonSAP(tonSAP, khoBai = []) {
+// opts.giaoDich (toàn bộ sổ kho) + opts.hangHoa: SAP là ẢNH CHỤP ĐỦ của gian / lô tại ngày nhập file, nên hàng có TÊN KHÁC trong sổ kho của gian / lô đó
+// (VD sổ ghi "Thép cuộn", SAP ghi "Thép cuộn tròn phi 6 …") được đặt về 0 tại ngày SAP; nếu không số sổ kho và số SAP bị cộng trùng. Nhập / xuất sổ kho SAU ngày SAP vẫn cộng lên.
+export function luotTonSAP(tonSAP, khoBai = [], opts = {}) {
   const luot = [], chuaKhop = [];
   const ngay = String(tonSAP?.ngay || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || !Array.isArray(tonSAP?.rows) || !tonSAP.rows.length) return { luot, chuaKhop };
@@ -27,7 +29,27 @@ export function luotTonSAP(tonSAP, khoBai = []) {
     const o = gop.get(k) || { ten_bai: r.ten_bai, ten_khu: tenKhu(r), hang, t: 0 };
     o.t += t; gop.set(k, o);
   }
+  // Hàng trong sổ kho cùng gian / lô nhưng không có dòng SAP cùng tên → đặt về 0 tại ngày SAP
+  const zero = [];
+  if (opts.giaoDich?.length && gop.size) {
+    const { gan } = taoGan(khoBai, opts.hangHoa || []);
+    const coSAP = new Map(); // khóa gian / lô → tập tên hàng có dòng SAP
+    for (const o of gop.values()) {
+      const r = khoBai.find((x) => plain(x.ten_bai) === plain(o.ten_bai) && plain(tenKhu(x)) === plain(o.ten_khu));
+      if (!r) continue;
+      const k = gan(o.ten_bai, o.hang, o.ten_khu); if (!coSAP.has(k)) coSAP.set(k, new Set()); coSAP.get(k).add(plain(o.hang));
+    }
+    const da = new Set();
+    for (const g of opts.giaoDich) {
+      if (!g.hang) continue;
+      const k = gan(g.ten_bai, g.hang, g.ten_khu || ""), co = coSAP.get(k);
+      if (!co || co.has(plain(g.hang))) continue;
+      const kk = `${k}|${plain(g.hang)}`; if (da.has(kk)) continue; da.add(kk);
+      zero.push({ ten_bai: g.ten_bai, ten_khu: g.ten_khu || "", hang: g.hang });
+    }
+  }
   let i = 0;
+  for (const z of zero) luot.push({ id: -(++i), ngay, ca: null, loai: "dau_ky", ten_bai: z.ten_bai, ten_khu: z.ten_khu, hang: z.hang, so_luong: 0, do_thuc_te: 0, so_sach: 0, nguon: "SAP (Điều hành TTP)", ghi_chu: "SAP là ảnh chụp đủ của gian / lô: hàng không có trong SAP về 0" });
   for (const o of gop.values()) {
     const so = Math.round(o.t * 1e6) / 1e6;
     luot.push({ id: -(++i), ngay, ca: null, loai: "dau_ky", ten_bai: o.ten_bai, ten_khu: o.ten_khu, hang: o.hang, so_luong: so, do_thuc_te: so, so_sach: 0, nguon: "SAP (Điều hành TTP)", ghi_chu: "Tồn SAP theo Gian/lô" });

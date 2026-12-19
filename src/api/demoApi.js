@@ -42,6 +42,11 @@ export function makeDemoApi() {
   const role = DEMO_ROLE;
   const can = (r) => { if (BAC[role] < BAC[r]) throw new Error(`Chế độ demo đang thử vai trò "${role}": không đủ quyền thao tác này`); };
   const KHOA = { berths: "ma", vessels: "ten", agents: "ten", kho_bai: "id" };
+  // Tồn SAP mẫu theo Gian/lô (Điều hành TTP): vài gian / lô thành phẩm có số + một gian / lô chưa khai báo, để xem màn hình Đối chiếu tồn SAP
+  const tonSAPMau = () => {
+    const gl = db.khoBai.filter((r) => r.loai_kho === "thanh_pham" && r.ten_khu).slice(0, 4), kg = [120000, 84500, 30250, 9800];
+    return { ngay: new Date().toISOString().slice(0, 10), rows: [...gl.map((r, i) => ({ bai: r.ten_bai, gianLo: r.ten_khu, desc: "Thép cuộn tròn phi 10 30MnSi", kg: kg[i] })), { bai: "", gianLo: "Gian IJ Khu 22/H1", desc: "Thép thanh vằn D12", kg: 15000 }] };
+  };
   const BANG = { berths: "berths", vessels: "vessels", agents: "agents", kho_bai: "khoBai" };
   const audit = [];
   const ghi = (bang, khoa, hanh_dong, cu, moi) => audit.unshift({ id: audit.length + 1, bang, khoa: String(khoa), hanh_dong, cu: clone(cu ?? null), moi: clone(moi ?? null), user_id: "demo", luc: new Date().toISOString() });
@@ -74,7 +79,7 @@ export function makeDemoApi() {
       return clone({
         berths: db.berths, vessels: db.vessels, agents: db.agents, khoBai: db.khoBai,
         voyages: db.voyages, stops: db.stops, tien: [],
-        plans: [], khoTon: tonKho(db.giaoDich), khoLo: db.khoLo, giaoDich: db.giaoDich, giaoDichAll: db.giaoDich, dmCot: db.dmCot, coSql12: true, coCotDan: true, coSql19: true, coSql24: true, coSql25: true, coSql26: true, coSql28: true, traHang: db.traHang, mucTieu: db.mucTieu, khoKeHoach: db.khoKeHoach, dmBang: db.dmBang,
+        plans: [], khoTon: tonKho(db.giaoDich), khoLo: db.khoLo, giaoDich: db.giaoDich, giaoDichAll: db.giaoDich, dmCot: db.dmCot, coSql12: true, coCotDan: true, coSql19: true, coSql24: true, coSql25: true, coSql26: true, tonSAP: tonSAPMau(), coSql28: true, traHang: db.traHang, mucTieu: db.mucTieu, khoKeHoach: db.khoKeHoach, dmBang: db.dmBang,
       });
     },
     // Kho

@@ -40,4 +40,14 @@ describe("Tồn SAP theo Gian/lô → tồn đầu kỳ của sổ kho", () => {
     expect(tonF01(khai)).toBeCloseTo(200, 6);                      // khai ở sổ kho mới hơn → lấy sổ kho
     expect(tonF01(so)).toBeCloseTo(1019, 6);                       // chưa có SAP: sổ như cũ (999 + 30 − 10)
   });
+  it("hàng TÊN KHÁC trong sổ kho của cùng gian / lô được đặt về 0 tại ngày SAP (không cộng trùng); nhập sau ngày SAP vẫn cộng", () => {
+    const so = [
+      { id: 1, ngay: "2026-12-01", loai: "dau_ky", ten_bai: "Kho F", ten_khu: "F02", hang: "Thép thanh", so_luong: 100, do_thuc_te: 100, so_sach: 0 },
+      { id: 2, ngay: "2026-12-12", loai: "nhap", ten_bai: "Kho F", ten_khu: "F02", hang: "Thép thanh", so_luong: 7 },
+    ];
+    const tonF02 = (gd) => tongHopKho({ khoBai, giaoDichDay: gd, hangHoa: [] }).dong.find((d) => d.ten_bai === "Kho F" && d.ten === "F02")?.ton;
+    const cu = luotTonSAP(tonSAP, khoBai).luot, moi = luotTonSAP(tonSAP, khoBai, { giaoDich: so, hangHoa: [] }).luot;
+    expect(tonF02([...so, ...cu])).toBeCloseTo(127, 6);   // SAP "Thép thanh D10" 20 + sổ 107: cộng trùng
+    expect(tonF02([...so, ...moi])).toBeCloseTo(27, 6);   // SAP 20 + 7 nhập sau ngày SAP
+  });
 });

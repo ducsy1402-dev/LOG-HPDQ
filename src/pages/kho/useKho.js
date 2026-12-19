@@ -15,7 +15,7 @@ export function useKho() {
     const kb = khaiBaoBai(D.dmBang);
     const khoBai = kb.size ? D.khoBai.map((r) => { const k = kb.get(khoaTenBai(r.ten_bai))?.kieu; return k ? { ...r, kieu_bai: k } : r; }) : D.khoBai;
     // giaoDichDay = toàn bộ sổ + tồn SAP theo Gian/lô của Điều hành TTP (coi như tồn đầu kỳ, lib/ttpTon.js)
-    const th = tongHopKho({ khoBai, khoTon: D.khoTon, khoLo: D.khoLo || [], giaoDich: D.giaoDich || [], giaoDichDay: D.giaoDichAll ? [...D.giaoDichAll, ...luotTonSAP(D.tonSAP, khoBai).luot] : null, hangHoa: hangHoa || [], now: D.now });
+    const th = tongHopKho({ khoBai, khoTon: D.khoTon, khoLo: D.khoLo || [], giaoDich: D.giaoDich || [], giaoDichDay: D.giaoDichAll ? [...D.giaoDichAll, ...luotTonSAP(D.tonSAP, khoBai, { giaoDich: D.giaoDichAll, hangHoa: hangHoa || [] }).luot] : null, hangHoa: hangHoa || [], now: D.now });
     const canh = [...canhBaoKho(th, { voyages: D.voyages, giaoDich: D.giaoDich || [], now: D.now }), ...canhBaoKeHoachKho(th, D.khoKeHoach, { now: D.now })];
     const luuLuong = luuLuongKho(th, { giaoDich: D.giaoDich || [], voyages: D.voyages, now: D.now });
     return { ...th, canh, luuLuong, hangHoa: hangHoa || [], choTrong: (bai) => choTrongBai(th, bai) };
