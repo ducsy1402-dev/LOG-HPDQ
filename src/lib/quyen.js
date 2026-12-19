@@ -35,6 +35,7 @@ export const NHOM_SUA = [
   { ten: "Khai thác kho bãi", muc: [
     { id: "kho_hang_kien", ten: "Kho hàng kiện (thành phẩm)", xem: "kho", sua: "Sổ nhập – xuất, kế hoạch, phân loại tồn của kho hàng kiện" },
     { id: "kho_hang_roi", ten: "Kho hàng rời", xem: "kho", sua: "Sổ nhập – xuất, kế hoạch, phân loại tồn của kho hàng rời" },
+    { id: "ttp", ten: "Điều hành TTP", xem: "kho", sua: "Nút Điều hành TTP (tab Kho hàng kiện): nhập tồn kho theo mã hàng, lệnh xuất, Order hàng, kế hoạch xuất & tồn, vị trí" },
   ] },
   { ten: "Danh mục", muc: [
     { id: "dm_thiet_bi", ten: "Danh mục › Thiết bị cơ giới", xem: "danh_muc", sua: "Xe, cẩu, nhân sự, nhà thầu, thông số và định mức" },
@@ -87,6 +88,8 @@ export function tinhQuyen(role) {
     // Kế hoạch tổng hợp: nh = "cang" hoặc "van_tai" (cùng một quyền: hộp Kế hoạch dài hạn đặt cả hai loại mục tiêu)
     sl: () => ({ datMucTieu: co("kh_dai_han"), nhapThucTe: co("san_luong") }),
     keHoachNgay: co("kh_cang"),
+    ttp: co("ttp"), // Điều hành TTP (web B gộp vào): sửa dữ liệu TTP
+
     // Danh mục
     suaDmThietBi: co("dm_thiet_bi"), suaDmHang: co("dm_hang"), suaDmKho: co("dm_kho"), suaDmCauBen: co("dm_cau_ben"),
     // Thiết bị cơ giới (phần Thiết bị cơ giới tự tính trong thietbi/store.jsx theo cùng quy tắc)

@@ -13,7 +13,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const TEN_MIEN = "hpdq.test"; // trùng TEN_MIEN_TAI_KHOAN ở src/lib/quyen.js
 const MUC_XEM = ["tat_ca", "tong_quan", "khai_bao", "dieu_do", "linetime", "ke_hoach_th", "kho", "danh_muc"];
-const MUC_SUA = ["khai_bao", "dieu_do", "linetime", "kh_dai_han", "kh_cang", "kh_van_tai", "san_luong", "kho_hang_kien", "kho_hang_roi", "dm_thiet_bi", "dm_hang", "dm_kho", "dm_cau_ben"];
+const MUC_SUA = ["khai_bao", "dieu_do", "linetime", "kh_dai_han", "kh_cang", "kh_van_tai", "san_luong", "kho_hang_kien", "kho_hang_roi", "dm_thiet_bi", "dm_hang", "dm_kho", "dm_cau_ben", "ttp"];
 const MAU_TEN = /^[a-z0-9._-]{3,40}(@[a-z0-9.-]+\.[a-z]{2,})?$/;
 
 const cors = {

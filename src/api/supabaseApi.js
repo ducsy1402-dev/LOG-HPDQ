@@ -35,6 +35,8 @@ export function makeSupabaseApi() {
   return {
     demo: false,
     async getSession() { return (await sb.auth.getSession()).data.session; },
+    // Điều hành TTP (web B nhúng trong khung): lấy mã truy cập hiện tại (tự làm mới khi hết hạn) để web B dùng CHUNG phiên đăng nhập, không đăng nhập lần nữa
+    async layToken() { return (await sb.auth.getSession()).data.session?.access_token || null; },
     onAuth(cb) { return sb.auth.onAuthStateChange((_e, s) => cb(s)).data.subscription; },
     async signIn(email, password) { return ok(await sb.auth.signInWithPassword({ email, password })).session; },
     signOut: () => sb.auth.signOut(),

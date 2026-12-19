@@ -57,6 +57,7 @@ export function makeDemoApi() {
   return {
     demo: true,
     async getSession() { return { user: { id: "demo", email: "demo@local" } }; },
+    async layToken() { return null; },
     onAuth() { return { unsubscribe() {} }; },
     async signIn() { return this.getSession(); },
     async signOut() { location.href = location.pathname + "?demo"; },

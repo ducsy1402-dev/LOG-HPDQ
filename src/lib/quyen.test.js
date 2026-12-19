@@ -17,10 +17,10 @@ describe("Tên đăng nhập không đuôi email", () => {
 });
 
 describe("Danh sách mục quyền", () => {
-  it("8 mục xem, 13 mục chỉnh sửa chia 4 khu vực", () => {
+  it("8 mục xem, 14 mục chỉnh sửa chia 4 khu vực", () => {
     expect(DS_XEM).toEqual(["tat_ca", "tong_quan", "khai_bao", "dieu_do", "linetime", "ke_hoach_th", "kho", "danh_muc"]);
-    expect(DS_SUA).toHaveLength(13);
-    expect(NHOM_SUA.map((g) => g.muc.length)).toEqual([2, 5, 2, 4]);
+    expect(DS_SUA).toHaveLength(14);
+    expect(NHOM_SUA.map((g) => g.muc.length)).toEqual([2, 5, 3, 4]);
   });
   it("mỗi mục sửa gắn với một trang xem có thật", () => {
     for (const g of NHOM_SUA) for (const m of g.muc) expect(DS_XEM).toContain(m.xem);

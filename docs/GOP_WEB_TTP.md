@@ -1,52 +1,40 @@
-# Gộp web B (Kiểm tra tồn xuất / Logistics Control Center, thép dài) thành nút "Điều hành TTP"
+# Gộp web B (Kiểm tra tồn xuất / Logistics Control Center, thép dài) vào web chính thành nút "Điều hành TTP"
 
-Ngày 19/12/2026, theo yêu cầu anh Sỹ: gộp nguyên web B của đồng nghiệp, **giữ nguyên thuật toán của cả hai web**, trước mắt chỉ gộp vào, rồi báo trùng lặp / xung đột để chọn cách xử lý.
+Yêu cầu của anh Sỹ (19/12/2026): gộp hai web thành MỘT, dữ liệu nhập một lần dùng chung, **dùng chung đăng nhập, phân quyền, cơ sở dữ liệu của web chính**, giữ nguyên chức năng điều hành của web B và **thuật toán của cả hai web**; các chức năng trùng thì đề xuất hướng xử lý.
 
-## Đã làm (giai đoạn 1: gộp, chưa hợp nhất dữ liệu)
-- Nút **Điều hành TTP** nằm cạnh **Điều hành kho bãi CTH** ở tab Khai thác kho bãi › Kho hàng kiện (`pages/kho/Kho.jsx`).
-- Mã web B nằm nguyên ở `public/ttp/` (JS, CSS, xlsx.js, supabase.js, ảnh). **Chỉ sửa 3 chỗ, không đụng logic**: (1) đường dẫn ảnh `/assets/…` đổi thành `assets/…` (index.html, style.css); (2) bỏ `pwa.js`, ẩn nút "Cài ứng dụng" riêng của B (web chính đã là ứng dụng cài được); (3) bỏ thẻ manifest / biểu tượng riêng. Không chép `sw.js`, `manifest`, biểu tượng của B.
-- `pages/kho/DieuHanhTTP.jsx`: khung toàn màn hình chứa `<iframe src="/ttp/index.html">`. Khung dựng một lần khi mở lần đầu rồi chỉ ẩn / hiện, nên đóng hộp không mất dữ liệu đang nhập trong B (F5 cả trang thì mất). Esc hoặc mũi tên đóng.
-- `public/sw.js` (web chính): bỏ qua mọi địa chỉ `/ttp/` (xem xung đột 5).
-- **Độc lập hoàn toàn**: B có đăng nhập riêng và Supabase riêng (`iqrdixtifyeygulztknc`, bảng `lsc_*`), không đọc / ghi dữ liệu của web chính. Hướng dẫn của B: `docs/ttp/HUONG_DAN_goc.txt`.
-- Chưa chạy thử được với Supabase của B (container không ra được host đó). Đã thử: khung mở, ảnh nền và logo hiện, 7 tab dựng giao diện không lỗi JS, đóng / mở lại giữ trạng thái.
+## Đợt 1 (ĐÃ LÀM): dùng chung đăng nhập, phân quyền, CSDL
+- Nút **Điều hành TTP** cạnh **Điều hành kho bãi CTH** (tab Khai thác kho bãi › Kho hàng kiện). Mã web B nằm nguyên ở `public/ttp/`, mở trong khung toàn màn hình (`pages/kho/DieuHanhTTP.jsx`); đóng hộp không mất số đang nhập.
+- **Đăng nhập chung**: web B không còn màn đăng nhập, Supabase hay tài khoản riêng. Web chính đưa cấu hình và mã truy cập của phiên đang đăng nhập cho web B qua cầu nối `window.__lgTTP` (cùng tên miền). Mọi yêu cầu của web B mang mã truy cập đó (lấy mới mỗi lần nên không hết hạn giữa chừng, không có hai phiên làm mới đè nhau).
+- **Phân quyền chung**: thêm mục chỉnh sửa **Điều hành TTP** (`ttp`) vào Phân quyền (thuộc nhóm Khai thác kho bãi, quyền xem "Khai thác kho bãi"). Quản trị hoặc tài khoản được tick mục này = Admin của web B (nhập file, sửa Order, kế hoạch, sức chứa); còn lại chỉ xem. Chặn thật ở CSDL. Tab "Tài khoản" của web B chỉ còn dòng hướng dẫn về Phân quyền.
+- **CSDL chung**: `sql/44_dieu_hanh_ttp.sql` tạo bảng `ttp_trang_thai` (MỘT dòng JSON giữ dữ liệu web B, có số phiên bản chống hai người sửa đè nhau, đúng cách web B vốn lưu) và các hàm `ttp_save_*` thay cho `lsc_*` của web B. Đọc: mọi tài khoản đã đăng nhập; ghi: quản trị hoặc mục `ttp`. Đã kiểm thử trên PostgreSQL thật: người chỉ xem bị chặn, sai số phiên bản báo 40001, chạy lại file không lỗi. Đã kiểm thử khung với máy chủ giả lập: dùng đúng mã truy cập chung, lưu Order đúng số phiên bản, người chỉ xem bị chặn.
+- **Không đổi thuật toán** của web B (phân bổ FIFO, kiểm tra thiếu hàng, tuổi tồn, kế hoạch…). Chỉ sửa tầng đăng nhập / lưu (`auth-cloud.js`, `supabase-config.js`), đường dẫn ảnh, bỏ PWA riêng.
 
-## Web B gồm những gì
-Tab: Dashboard · Kiểm tra xuất & hàng thiếu · Order hàng (cho tàu) · Phân bổ tồn tàu / xe · Kế hoạch xuất & tồn · Quản lý vị trí (Cán → Cửa → Vị trí) · Xuất kho thực tế · Nhập dữ liệu (Excel) · Tài khoản.
-Dữ liệu: tồn kho theo mã Material (SAP) + ngày sản xuất + vị trí; nhu cầu xuất theo lệnh (PO, tàu / xe); order hàng; kế hoạch xuất bán theo ngày; xuất bán theo hình thức vận chuyển; sức chứa. Lưu thành MỘT khối trạng thái dùng chung (RPC `lsc_save_state`, có số phiên bản chống sửa đồng thời), quyền Admin / Viewer (`lsc_members`). Khối lượng lưu bằng **kg**, hiển thị tấn.
+### Việc anh cần làm để chạy được
+1. Chạy `sql/44_dieu_hanh_ttp.sql` trong Supabase › SQL Editor **trước khi đẩy code**.
+2. Dán đè bản mới `supabase/functions/tao-tai-khoan/index.ts` lên Edge Function (để tạo tài khoản mới có thể tick mục Điều hành TTP). Chưa làm thì vẫn tick được ở màn Phân quyền sau khi tạo.
+3. Vào Phân quyền, tick mục **Điều hành TTP** cho những người được nhập / sửa dữ liệu TTP.
+4. Dữ liệu cũ của web B (ở Supabase của họ) **không tự chuyển sang**: nhập lại bằng tab "Nhập dữ liệu" (Excel tồn kho, lệnh xuất) như họ vẫn làm; nếu cần chuyển nguyên bản, nhờ đồng nghiệp xuất cột `payload` của bảng `lsc_app_state` thành file JSON, em viết thêm công cụ nạp một lần.
 
-## A. Trùng lặp chức năng với web chính
-| # | Web B | Web chính | Mức |
-|---|---|---|---|
-| 1 | Lệnh xuất tàu / xe, Order hàng cho tàu, Phương tiện có lệnh | Linetime tàu cập bến, Phiếu chuyến (hàng, khối lượng), Khai thác theo tàu | Cao: hai nơi khai tàu riêng, không đối chiếu được |
-| 2 | Tồn kho theo Material + ngày sản xuất, nhập từ Excel (ảnh chụp tồn, thay cả bảng) | Sổ kho gian / lô, tồn theo sổ (`tonDau.js`: tồn đầu ngày mới nhất + nhập xuất cộng trừ) | Cao: hai mô hình tồn khác nhau, số tồn thép dài sẽ lệch |
-| 3 | Quản lý vị trí Cán → Cửa → Vị trí, sơ đồ kho mô phỏng | Khai báo & quy hoạch gian / lô, Overview, Sơ đồ CTH | Trung bình |
-| 4 | Kế hoạch xuất & tồn theo ngày (xuất trong ngày, lũy kế, KH tháng, tồn, sức chứa, tồn an toàn) | Kế hoạch xuất / nhập kho, Kế hoạch Cảng theo ngày, biểu đồ Kế hoạch xuất hàng HRC, Kế hoạch dài hạn | Cao: kế hoạch xuất nhập hai nơi |
-| 5 | Xuất bán theo hình thức vận chuyển (đường biển / đường bộ), tiến độ so KH tháng | Sản lượng thực tế cảng (đường biển), Đường bộ nhập / xuất, mục tiêu tháng | Cao |
-| 6 | Tuổi tồn (FIFO theo ngày sản xuất), số ngày còn chứa được, sức chứa | Dự báo tồn "đầy sau", Phân loại tồn, sức chứa khả dụng gian / lô | Trung bình |
-| 7 | Xuất kho thực tế (đối chiếu rồi áp dụng xuất kho) | Nhập / Xuất / Điều chuyển kho, sổ kho | Cao: xuất kho ghi ở hai nơi |
-| 8 | Dashboard tồn kho & lệnh xuất | Tổng quan | Thấp |
-| 9 | Nhập dữ liệu Excel (nhu cầu xuất, tồn) | Dán nhanh / Excel ở nhiều hộp | Thấp |
-| 10 | Tài khoản Admin / Viewer, đăng nhập riêng | Phân quyền (Quyền xem, 13 mục chỉnh sửa, Quản trị) | Cao: hai bảng quyền, hai lần đăng nhập |
-| 11 | Quy cách thép, mác thép, Cán 1–3 (trong mã) | Danh mục hàng hóa (tên hàng / loại / nhóm), Danh mục kho bãi | Trung bình: hai bộ tên hàng và tên vị trí |
+## Đợt 2 (CHƯA LÀM, chờ anh chốt): nhập một lần, dữ liệu không trùng
+Hiện dữ liệu TTP nằm trong khối riêng `ttp_trang_thai` của CSDL chung, chưa nối với bảng của web chính. Mỗi nhóm trùng lặp dưới đây cần chọn **nơi nhập duy nhất**; cột "Đề xuất" là cách em khuyên.
 
-## B. Xung đột kỹ thuật
-1. **Hai CSDL khác nhau** (Supabase B và Supabase chính): không có khóa chung; hai lần đăng nhập; dữ liệu B không vào sao lưu Excel của web chính. Cơ chế lưu khác nhau (B: một khối trạng thái có số phiên bản, báo lỗi khi hai người sửa cùng lúc; chính: bảng riêng từng loại).
-2. **Cùng nguồn gốc (origin) khi nhúng**: mã B chạy cùng tên miền với web chính nên về nguyên tắc đọc được `localStorage` của web chính, kể cả phiên đăng nhập. Khóa phiên hai bên khác tên nên không đè nhau. Đã rà mã B chỉ gọi tới Supabase B; vẫn nên tách tên miền (đề xuất B2).
-3. **Đơn vị**: B lưu **kg**, web chính tính **tấn**. Chưa nối dữ liệu thì không sao; khi nối phải đổi đơn vị một chiều.
-4. **Tên gọi / mã**: B dùng Material SAP, "Cán 1–3", "Cửa"; web chính dùng tên hàng / gian / lô / bãi. Chưa có bảng ánh xạ.
-5. **PWA / service worker**: B có `sw.js` và `manifest` phạm vi `/`, trùng tên và phạm vi với web chính; cũng có thể ghi đè trang chủ đã lưu của web chính. Đã xử lý: không chép phần này, web chính bỏ qua `/ttp/`.
-6. **Đường dẫn tuyệt đối** `/assets`, `/icons` của B trùng thư mục `assets`, `icons` của web chính: đã đổi sang đường dẫn tương đối trong `/ttp/`.
-7. **Giao diện**: B có giao diện riêng (nền ảnh, nút, chữ khác), không theo chế độ sáng / tối, không có Ctrl+K, chuông cảnh báo của web chính.
-8. **Nút "Xem dữ liệu mẫu"** trong B dễ gây nhầm với dữ liệu thật.
-9. **Rủi ro vận hành**: dữ liệu B nằm ở một project Supabase khác, chưa rõ ai giữ quyền quản trị và có sao lưu chưa (bài học xóa nhầm project 12/11).
+| # | Phần trùng | Web B | Web chính | Đề xuất |
+|---|---|---|---|---|
+| 1 | Tàu | Tàu / xe có lệnh (lấy từ file lệnh xuất SAP), Order hàng cho tàu nhập tay tên tàu | Linetime, Phiếu chuyến | **Nguồn = Linetime.** Order hàng chọn chuyến có sẵn của Linetime (lưu mã chuyến), Phân bổ tồn tàu hiện ETA, bến, khối lượng từ Linetime. Lệnh xuất SAP (số PO, mã hàng, khối lượng theo lệnh) là dữ liệu MỚI, không trùng, giữ ở TTP |
+| 2 | Tồn kho | Ảnh chụp tồn theo mã Material + ngày sản xuất + vị trí, nhập từ Excel (thay cả bảng) | Sổ kho gian / lô, tồn theo sổ (tồn đầu kỳ ngày mới nhất + nhập xuất) | **Giữ cả hai, không ghi đè nhau:** ảnh chụp SAP là tồn chi tiết để điều độ; sổ kho là tồn sổ sách. Thêm bảng **đối chiếu theo nhóm hàng** (tổng tồn SAP so với sổ kho) cảnh báo lệch. Muốn một nguồn thì phải chọn: tồn đầu kỳ của sổ lấy từ ảnh chụp SAP (cần bảng đối chiếu mã Material → tên hàng, vị trí → gian / lô) |
+| 3 | Xuất kho thực tế | Đối chiếu file xuất rồi "áp dụng xuất kho" trừ tồn của TTP | Nhập / Xuất kho (sổ kho) | Khi áp dụng ở TTP thì **tự tạo lượt xuất ở sổ kho** để nhập một lần (làm sau khi chốt mục 2) |
+| 4 | Kế hoạch xuất & tồn theo ngày (6 chỉ tiêu: xuất trong ngày, lũy kế, KH tháng, tồn, sức chứa tối đa, tồn an toàn) | Nhập tay hoặc Excel | Kế hoạch xuất hàng, Kế hoạch Cảng, Sản lượng thực tế, Đường bộ, sức chứa khả dụng, Dự báo đầy | **Lấy tự động từ web chính, bỏ ô nhập trùng:** xuất trong ngày = sản lượng thực tế (cảng xuất + đường bộ xuất, nhóm thép dài); KH tháng = mục tiêu xuất (cảng + đường bộ); tồn = tồn kho; sức chứa = sức chứa khả dụng kho hàng kiện. Chỉ **tồn an toàn** là chỉ tiêu mới, đưa vào web chính (Phân loại tồn hoặc Danh mục kho) |
+| 5 | Xuất bán theo hình thức vận chuyển (đường biển / đường bộ) | Nạp Excel giao dịch xuất bán, cộng theo ngày | Sản lượng thực tế cảng (đường biển) và Đường bộ nhập / xuất | **Dùng số của web chính** cho tổng theo ngày. File Excel giao dịch của B chỉ còn là một cách nhập nhanh vào Sản lượng thực tế (đã có Dán nhanh) |
+| 6 | Tuổi tồn, số ngày còn chứa được | Theo ngày sản xuất từng mã (FIFO) | Dự báo đầy theo kế hoạch / trung bình 30 ngày; tuổi tồn đã bỏ khỏi Tổng quan | **Giữ ở TTP** (web chính không có ngày sản xuất); phần "số ngày còn chứa" dùng chung công thức Dự báo đầy để hai nơi không ra hai con số |
+| 7 | Vị trí kho (Cán → Cửa → Vị trí) | Gán vị trí từng nhóm hàng | Khai báo & quy hoạch gian / lô | **Giữ ở TTP** (web chính chưa có Cán / Cửa), chỉ lập bảng ánh xạ Kho(storage) ↔ bãi lớn khi cần so sánh |
+| 8 | Danh mục hàng | Mã Material SAP, quy cách thép, mác thép | Danh mục hàng hóa (tên hàng / loại / nhóm) | Thêm cột **Mã Material** vào Danh mục › Hàng hóa, khai báo MỘT nơi; TTP đọc từ đó |
+| 9 | Dashboard, Nhập Excel | Dashboard riêng, nhập file tồn / lệnh xuất | Tổng quan, Dán nhanh | **Giữ ở TTP** (dữ liệu TTP); sau này có thể thêm một thẻ TTP vào Tổng quan |
+| 10 | Tài khoản | — | Phân quyền | Đã xử lý ở đợt 1 |
 
-## C. Đề xuất xử lý (chờ anh Sỹ chọn)
-**B1. Giữ độc lập như hiện nay** (làm xong): không rủi ro cho cả hai web; chấp nhận hai đăng nhập và số liệu riêng.
-**B2. Tách tên miền cho B** (khuyên làm sớm, nhỏ): đưa `public/ttp` lên một dự án Cloudflare Pages riêng, web chính chỉ đổi một dòng địa chỉ trong `DieuHanhTTP.jsx`; hết xung đột 2, 5, 6.
-**B3. Hợp nhất từng phần, mỗi phần phải chốt "nguồn gốc" (nơi nhập số liệu, nơi kia chỉ đọc):**
-- Tàu và lệnh xuất (1): web chính là nguồn (Linetime); B đọc danh sách chuyến để làm Order hàng.
-- Tồn kho (2, 6, 7): chốt một nguồn tồn thép dài, hoặc giữ ảnh chụp của B cho điều độ ngắn hạn và so với sổ kho chính, hiện chênh lệch.
-- Kế hoạch xuất bán, xuất đường biển / đường bộ (4, 5): nhập một nơi, nơi kia đọc.
-- Tài khoản (10): B dùng Phân quyền của web chính (phải sửa tầng đăng nhập và quyền của B, đụng tới mã B).
-- Vị trí / Danh mục (3, 11): lập bảng ánh xạ Cán / Cửa / Material với gian / lô / tên hàng.
-**B4. Làm lại B theo kiểu web chính** (React, cùng CSDL): sạch nhất nhưng tốn công nhất và chạm tới thuật toán, trái yêu cầu hiện tại; chỉ nên làm cho phần đã chốt hợp nhất.
+Lưu ý khi nối dữ liệu: web B lưu khối lượng bằng **kg**, web chính bằng **tấn**; web B chưa có bảng riêng nên các mục 1, 3, 4, 8 phải đổi sang bảng thật (vẫn trong CSDL chung) hoặc đọc trực tiếp bảng của web chính.
+
+## Giới hạn hiện tại
+- Dữ liệu TTP là một khối JSON: hai người sửa cùng lúc thì người sau nhận báo "đã sửa trên thiết bị khác" và làm lại (đúng cách web B vốn chạy). Khối này nằm trong cùng CSDL nhưng chưa tách thành bảng nên chưa truy vấn chung với bảng của web chính (xem đợt 2).
+- Web B và web chính cùng tên miền: mã web B về nguyên tắc đọc được dữ liệu trình duyệt của web chính (cần cho đăng nhập chung). Đã rà mã web B không gọi tới máy chủ nào ngoài Supabase chung.
+- Bản demo (`?demo`) không mở được Điều hành TTP (không có CSDL).
+- Chưa thử với Supabase thật (container không ra được host đó): lần đầu sau khi chạy SQL 44 anh mở thử, vào Nhập dữ liệu để kiểm tra.
