@@ -1,0 +1,81 @@
+/* Điều hành TTP: giao diện ĐỒNG BỘ với web chính (anh Sỹ 19/12/2026): cùng bảng màu (xanh Hòa Phát, nền dịu, thẻ phẳng viền mảnh), cùng font Inter,
+   sáng / tối theo web chính. Tải SAU style.css gốc của web B nên chỉ ghi đè hình thức, không đổi bố cục hay thuật toán. */
+@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-vietnamese-wght-normal.woff2) format('woff2-variations');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  --gd-bg:216 32% 96.5%;--gd-fg:224 30% 13%;--gd-card:0 0% 100%;--gd-pri:217 91% 44%;--gd-pri-fg:0 0% 100%;
+  --gd-muted:220 18% 95%;--gd-muted-fg:220 9% 43%;--gd-border:216 20% 88%;--gd-input:220 14% 84%;--gd-ok:160 84% 30%;--gd-warn:32 92% 42%;--gd-bad:352 72% 51%;
+  --gd-bong:0 1px 2px rgba(10,37,87,.05),0 4px 16px rgba(10,37,87,.06);--green:hsl(var(--gd-pri));--muted:hsl(var(--gd-muted-fg));--line:hsl(var(--gd-border));
+  font-family:'Inter Variable',Inter,'Segoe UI',sans-serif;font-size:14.4px;color:hsl(var(--gd-fg));background:hsl(var(--gd-bg));color-scheme:light}
+:root[data-theme=dark]{
+  --gd-bg:220 62% 13%;--gd-fg:214 35% 95%;--gd-card:220 55% 17%;--gd-pri:212 96% 66%;--gd-pri-fg:220 60% 9%;
+  --gd-muted:220 48% 20%;--gd-muted-fg:215 25% 73%;--gd-border:220 42% 27%;--gd-input:220 40% 33%;--gd-ok:156 60% 52%;--gd-warn:38 92% 60%;--gd-bad:352 85% 67%;
+  --gd-bong:0 2px 10px rgba(2,10,30,.35);color-scheme:dark}
+body{font-feature-settings:"cv11","ss01";background:hsl(var(--gd-bg));color:hsl(var(--gd-fg))}
+:root[data-theme=dark] body{background-image:radial-gradient(1100px 520px at 75% -12%,rgba(37,99,235,.11),transparent 62%);background-attachment:fixed}
+*{scrollbar-color:hsl(var(--gd-input)) transparent}
+
+/* Thanh bên: cùng nền navy với web chính */
+aside{width:232px;padding:22px 14px;background:radial-gradient(420px 260px at 0% 0%,rgba(60,150,255,.22),transparent 70%),linear-gradient(180deg,#0d3274 0%,#0a2557 52%,#071b42 100%)!important;border-right:1px solid rgba(255,255,255,.07)!important}
+aside .brand{margin-bottom:10px}aside .brand img{width:76px!important;height:76px!important;box-shadow:none!important}
+aside>strong{font-size:.95rem;letter-spacing:.2em;font-weight:700}aside small{font-size:.62rem;letter-spacing:.18em;color:rgba(255,255,255,.58)}
+nav{margin-top:22px;gap:2px}
+nav button{display:flex;align-items:center;min-height:42px;padding:0 14px;border-radius:10px;background:none;color:rgba(255,255,255,.78);font-weight:500;font-size:.875rem;transition:background-color .15s,color .15s}
+nav button:hover{background:rgba(255,255,255,.1);color:#fff}
+nav button.active{background:rgba(255,255,255,.16)!important;color:#fff;font-weight:600;box-shadow:none!important;position:relative}
+nav button.active::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:#62b6ff}
+.aside-bottom{color:rgba(255,255,255,.58);font-size:.66rem;letter-spacing:.1em}
+
+/* Khung nội dung: tiêu đề gọn, không còn ảnh nền lớn */
+main{margin-left:232px;padding:22px 26px;max-width:none}
+main>header{min-height:0!important;padding:0 0 14px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:hsl(var(--gd-fg))!important;border-bottom:1px solid hsl(var(--gd-border))!important;margin-bottom:6px}
+main>header .eyebrow{color:hsl(var(--gd-pri))!important}main>header h1{color:hsl(var(--gd-fg))!important;font-size:1.35rem;margin:4px 0 2px;letter-spacing:-.01em}
+main>header p{color:hsl(var(--gd-muted-fg))!important;margin:0;max-width:none}main>header #accountbadge{color:hsl(var(--gd-muted-fg))!important}
+.eyebrow{color:hsl(var(--gd-pri));letter-spacing:.14em;font-size:.62rem}
+h1{font-size:1.4rem;letter-spacing:-.01em}h2{font-size:1.05rem}h3{font-size:.95rem}p{color:hsl(var(--gd-muted-fg))}
+footer{color:hsl(var(--gd-muted-fg))}
+
+/* Nút: xanh Hòa Phát, góc bo như web chính */
+button{background:hsl(var(--gd-pri));color:hsl(var(--gd-pri-fg));border-radius:.6rem;padding:9px 15px;font-weight:600;transition:filter .15s,background-color .15s}
+button:hover:not(:disabled){filter:brightness(1.08)}
+.secondary,main>header .secondary{background:hsl(var(--gd-card))!important;color:hsl(var(--gd-fg))!important;border:1px solid hsl(var(--gd-input))!important;font-size:.78rem}
+.secondary:hover:not(:disabled){background:hsl(var(--gd-muted))!important;filter:none}
+
+/* Thẻ, ô nhập, bảng */
+.stat,.panel{background:hsl(var(--gd-card));border:1px solid hsl(var(--gd-border));border-radius:.7rem;box-shadow:var(--gd-bong);color:hsl(var(--gd-fg))}
+.stat label,.stat small{color:hsl(var(--gd-muted-fg))}
+input,select,textarea{background:hsl(var(--gd-card));border:1px solid hsl(var(--gd-input));border-radius:.5rem;color:hsl(var(--gd-fg))}
+input:focus,select:focus,textarea:focus{outline:2px solid hsl(var(--gd-pri)/.35);outline-offset:0;border-color:hsl(var(--gd-pri))}
+table{color:hsl(var(--gd-fg))}th{background:hsl(var(--gd-muted));color:hsl(var(--gd-muted-fg));font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:.66rem}
+td{border-bottom:1px solid hsl(var(--gd-border))}
+tr:hover td{background:hsl(var(--gd-muted)/.5)}
+.notice{background:hsl(var(--gd-ok)/.1);border:1px solid hsl(var(--gd-ok)/.28);color:hsl(var(--gd-ok));border-radius:.6rem}
+.notice.warn{background:hsl(var(--gd-warn)/.12);border-color:hsl(var(--gd-warn)/.35);color:hsl(var(--gd-warn))}
+.info{background:hsl(var(--gd-pri)/.08);border:1px solid hsl(var(--gd-pri)/.22);color:hsl(var(--gd-fg));border-radius:.6rem}
+dialog{background:hsl(var(--gd-card));color:hsl(var(--gd-fg));border:1px solid hsl(var(--gd-border));border-radius:.9rem;box-shadow:0 24px 64px rgba(2,10,30,.35)}
+dialog::backdrop{background:rgba(2,10,30,.55)}
+
+/* Khung nền màu của các khối: dùng xanh Hòa Phát thay xanh ngọc / cam riêng của web B */
+[class*="-head"],[class$="-banner"]{border-radius:.6rem}
+:root[data-theme=dark] :is(.panel,.stat,.donut-panel,.aging-composition,.capacity-days,.multi-ship-panel,.ds-transport,.allocation-material-card,.allocation-place,[class*="card"],[class*="-panel"]){background:hsl(var(--gd-card))!important;color:hsl(var(--gd-fg))!important;border-color:hsl(var(--gd-border))!important}
+:root[data-theme=dark] :is(.tablewrap,.stats){background:transparent!important}
+:root[data-theme=dark] :is(p,small,label,span.muted,.muted){color:hsl(var(--gd-muted-fg))}
+:root[data-theme=dark] :is(h1,h2,h3,b,strong,th,td){color:hsl(var(--gd-fg))}
+:root[data-theme=dark] th{background:hsl(var(--gd-muted))!important;color:hsl(var(--gd-muted-fg))!important}
+:root[data-theme=dark] td{border-bottom-color:hsl(var(--gd-border))!important;background:transparent}
+:root[data-theme=dark] svg text{fill:hsl(var(--gd-muted-fg))}
+:root[data-theme=dark] svg line[stroke="#e3edf3"],:root[data-theme=dark] svg line[stroke="#e4eaee"]{stroke:hsl(var(--gd-border))}
+@media(max-width:820px){aside{position:static;width:auto;flex-direction:row;overflow:auto;padding:10px}main{margin-left:0;padding:14px}nav{margin-top:0;display:flex}}
+
+/* Giao diện tối: các khối nền trắng cứng của web B chuyển sang nền thẻ tối của web chính */
+:root[data-theme=dark] :is(summary,.ib-multi-menu,.aging-track,.upload,button.quiet,button.aging-band,.capacity-item,.capacity-steel-meter,.chart-count,.dispatch-group,.dispatch-composition,.dispatch-warning-note,.aging-distribution,.aging-method,.selected-ship-chip,details.allocation-method,.allocation-alert,.mill-vessel-overview,.mill-vessel-counter,.mill-matrix-scroll,.mill-vessel-unallocated,.matrix-status-popover,.allocation-progress,.allocation-short-node,.sales-empty,tr.ep-selected,.dash-donut>div,.donut-layout div[style*="background"],.ds-mode,.ahead){background:hsl(var(--gd-muted))!important;color:hsl(var(--gd-fg))!important;border-color:hsl(var(--gd-border))!important}
+:root[data-theme=dark] :is(select,input,textarea){background:hsl(var(--gd-muted))!important;color:hsl(var(--gd-fg))!important;border-color:hsl(var(--gd-input))!important}
+:root[data-theme=dark] :is(.dash-donut>div b,.dash-donut>div small,.dash-donut>div span){color:hsl(var(--gd-fg))!important}
+
+/* Các khối "ảnh bìa" lớn của từng tab: nền navy phẳng như thanh bên của web chính (không còn ảnh) */
+.ep-hero,.allocation-vessel,.cargo-heading,.dispatch-hero,aside.cargo-stock-check{background:linear-gradient(135deg,#0d3274 0%,#0a2557 60%,#071b42 100%)!important;border:0!important;box-shadow:none!important;border-radius:.8rem!important}
+.ep-hero::before,.ep-hero::after,.allocation-vessel::before,.cargo-heading::before,.cargo-heading::after,.dispatch-hero::before,.dispatch-hero::after{display:none!important}
+.ep-hero :is(h1,h2,h3,b,strong,label),.allocation-vessel :is(h1,h2,h3,b,strong,label),.cargo-heading :is(h1,h2,h3,b,strong,label),.dispatch-hero :is(h1,h2,h3,b,strong,label),aside.cargo-stock-check :is(h1,h2,h3,b,strong,label){color:#fff!important}
+.ep-hero p,.allocation-vessel p,.cargo-heading p,.dispatch-hero p,aside.cargo-stock-check p{color:rgba(255,255,255,.78)!important}
