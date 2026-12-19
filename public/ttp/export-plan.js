@@ -12,7 +12,7 @@ let exportPlanMonth=exportPlanTodayParts.find(p=>p.type==='year').value+'-'+expo
 function exportPlanDays(month){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return [];const [y,m]=month.split('-').map(Number),n=new Date(Date.UTC(y,m,0)).getUTCDate();return Array.from({length:n},(_,i)=>month+'-'+String(i+1).padStart(2,'0'))}
 function resetExportPlanDraft(){exportPlanDraft=null;exportPlanDate='';exportPlanSaving=false;resetExportPlanImport()}
 function exportPlanDirty(){return !!exportPlanImport||exportPlanReading||!!salesDraft}
-function exportPlanCurrent(){return state.exportPlans?.[exportPlanMonth]||{days:{}}}
+function exportPlanCurrent(){const base=state.exportPlans?.[exportPlanMonth]||{days:{}};return window.TTP_CHUNG?window.TTP_CHUNG.ghep(base,exportPlanMonth):base}
 function exportPlanNumber(v){return v===null||v===undefined||v===''?'—':new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0}).format(v)}
 function exportPlanKT(v){return new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(v/1000)+' KT'}
 function exportPlanParse(values){const out={};let any=false;for(const f of EXPORT_PLAN_FIELDS){const raw=String(values[f.key]??'').trim();if(!raw){out[f.key]=null;continue}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw Error(f.short+': nhập số tấn lớn hơn hoặc bằng 0.');out[f.key]=n;any=true}if(!any)throw Error('Nhập ít nhất một chỉ tiêu để lưu.');return out}

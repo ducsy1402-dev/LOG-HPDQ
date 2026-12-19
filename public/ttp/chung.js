@@ -1,0 +1,60 @@
+// Điều hành TTP ↔ web chính: DÙNG CHUNG số liệu (anh Sỹ 19/12/2026). Không đổi thuật toán của web B; chỉ
+//  (1) phủ số của web chính lên Kế hoạch xuất & tồn / báo cáo xuất bán (đường biển = sản lượng thực tế cảng, đường bộ = Đường bộ nhập / xuất, kế hoạch tháng, sức chứa);
+//  (2) ghi số đường bộ nhập trong file xuất bán sang web chính (chỉ ngày web chính chưa có);
+//  (3) tóm tắt tồn SAP theo Gian/lô để web chính dùng làm tồn đầu kỳ (cột Gian/lô của file tồn kho SAP).
+(function(){
+  var cache={};
+  function cauNoi(){try{return window.parent!==window?window.parent.__lgTTP:null}catch(e){return null}}
+  function so(v){var n=Number(v);return Number.isFinite(n)?n:null}
+  function layThang(month){
+    var b=cauNoi();if(!b||!b.docChung||cache[month])return;cache[month]={dang:true};
+    b.docChung(month).then(function(du){cache[month]={du:du};if(typeof render==='function'&&typeof exportPlanMonth!=='undefined'&&exportPlanMonth===month)render()})
+      .catch(function(e){cache[month]={loi:String(e&&e.message||e)}});
+  }
+  // Ghép số của web chính vào kế hoạch tháng (KHÔNG sửa dữ liệu đã lưu của web B; chỉ trả bản đã ghép để vẽ)
+  function ghep(base,month){
+    layThang(month);var c=cache[month];if(!c||!c.du)return base;var du=c.du;
+    var dates=Object.keys(Object.assign({},du.cangXuat,du.boXuat)).sort();
+    var coKH=so(du.cangKH)!==null||so(du.boKH)!==null;
+    if(!dates.length&&!coKH&&so(du.sucChua)===null)return base;
+    var out=Object.assign({},base),r0=base.salesReport||null,daily=Object.assign({},r0&&r0.daily),td=Object.assign({},r0&&r0.transportDaily);
+    dates.forEach(function(d){var sea=so(du.cangXuat[d])||0,road=so(du.boXuat[d])||0,unk=(td[d]&&td[d].unknown)||0;td[d]={sea:sea,road:road,unknown:unk};daily[d]=sea+road+unk});
+    var last=dates.length?dates[dates.length-1]:(r0&&r0.cutoff)||'';
+    var cutoff=r0&&r0.cutoff&&r0.cutoff>last?r0.cutoff:last;
+    var seaKH=so(du.cangKH),roadKH=so(du.boKH),tt=Object.assign({},r0&&r0.transportTargets);
+    if(seaKH!==null)tt.sea=seaKH;if(roadKH!==null)tt.road=roadKH;
+    var monthly=(seaKH!==null||roadKH!==null)?(seaKH||0)+(roadKH||0):(r0&&Number.isFinite(r0.monthlyTarget)?r0.monthlyTarget:null);
+    if(dates.length||coKH){
+      out.salesReport=Object.assign({},r0||{},{daily:daily,transportDaily:td,cutoff:cutoff||undefined,transportTargets:tt,fromMain:true});
+      if(monthly!==null)out.salesReport.monthlyTarget=monthly;
+    }
+    // Ô còn trống của bảng kế hoạch theo ngày lấy theo số của web chính (ô đã nhập tay của web B giữ nguyên)
+    var days=Object.assign({},base.days),sum=0,all=typeof exportPlanDays==='function'?exportPlanDays(month):[];
+    all.forEach(function(d){
+      var cur=Object.assign({},days[d]);
+      if(d<=cutoff&&daily[d]!==undefined){sum+=daily[d];if(cur.daily==null)cur.daily=daily[d];if(cur.cumulative==null)cur.cumulative=sum}
+      if(cur.target==null&&monthly!==null)cur.target=monthly;
+      if(cur.capacity==null&&so(du.sucChua)!==null)cur.capacity=du.sucChua;
+      days[d]=cur;
+    });
+    out.days=days;return out;
+  }
+  // Sau khi lưu báo cáo xuất bán: số đường bộ trong file sang web chính (chỉ ngày web chính chưa có)
+  async function ghiDuongBo(month,plan){
+    var b=cauNoi(),r=plan&&plan.salesReport;if(!b||!b.luuDuongBo||!r||!r.transportDaily||r.fromMain)return null;
+    var ngay={};Object.keys(r.transportDaily).forEach(function(d){var v=so(r.transportDaily[d]&&r.transportDaily[d].road);if(v!==null&&v>0&&d.slice(0,7)===month)ngay[d]=v});
+    var kh=so(r.transportTargets&&r.transportTargets.road);
+    if(!Object.keys(ngay).length&&kh===null)return null;
+    delete cache[month];
+    return b.luuDuongBo({thang:month,ngay:ngay,kh:kh});
+  }
+  function lamMoi(month){delete cache[month||exportPlanMonth]}
+  // Tồn SAP theo Gian/lô (nếu file tồn kho có cột Gian/lô): tấn theo (bãi, gian/lô, tên hàng) để web chính dùng làm tồn đầu kỳ
+  function tomTatGianLo(rows,ngay){
+    var m=new Map();
+    (rows||[]).forEach(function(r){var gl=String(r.gianLo==null?'':r.gianLo).trim();if(!gl)return;var kg=Number(r.qty);if(!Number.isFinite(kg)||kg===0)return;
+      var bai=String(r.bai==null?'':r.bai).trim(),desc=String(r.desc==null?'':r.desc).trim(),k=bai+'|'+gl+'|'+desc;var o=m.get(k);if(!o)m.set(k,o={bai:bai,gianLo:gl,desc:desc,kg:0});o.kg+=kg});
+    return {ngay:ngay,rows:Array.from(m.values()).map(function(o){return {bai:o.bai,gianLo:o.gianLo,desc:o.desc,kg:Math.round(o.kg*1000)/1000}})};
+  }
+  window.TTP_CHUNG={ghep:ghep,ghiDuongBo:ghiDuongBo,lamMoi:lamMoi,tomTatGianLo:tomTatGianLo};
+})();

@@ -15,23 +15,26 @@ Yêu cầu của anh Sỹ (19/12/2026): gộp hai web thành MỘT, dữ liệu 
 3. Vào Phân quyền, tick mục **Điều hành TTP** cho những người được nhập / sửa dữ liệu TTP.
 4. Dữ liệu cũ của web B (ở Supabase của họ) **không tự chuyển sang**: nhập lại bằng tab "Nhập dữ liệu" (Excel tồn kho, lệnh xuất) như họ vẫn làm; nếu cần chuyển nguyên bản, nhờ đồng nghiệp xuất cột `payload` của bảng `lsc_app_state` thành file JSON, em viết thêm công cụ nạp một lần.
 
-## Đợt 2 (CHƯA LÀM, chờ anh chốt): nhập một lần, dữ liệu không trùng
-Hiện dữ liệu TTP nằm trong khối riêng `ttp_trang_thai` của CSDL chung, chưa nối với bảng của web chính. Mỗi nhóm trùng lặp dưới đây cần chọn **nơi nhập duy nhất**; cột "Đề xuất" là cách em khuyên.
+## Đợt 2 (ĐÃ LÀM theo các quyết định của anh Sỹ 19/12/2026)
+| # | Phần | Quyết định | Cách làm |
+|---|---|---|---|
+| 1 | Tàu, lệnh xuất tàu / xe | Giữ nguyên, không gộp (xuất file SAP xuống) | Không đổi gì |
+| 2 | Tồn kho | Giữ cả hai; bình thường lấy số SAP (chi tiết hơn), khi điền ở sổ kho thì lấy theo sổ kho | **SAP → web chính:** file tồn SAP có cột **Gian/lô** (và tùy chọn **Kho / Bãi lớn**) thì web B tóm tắt theo gian / lô khi nhập file (`tonGianLo`), web chính đọc (`api.docTonSAP`) và coi mỗi dòng là một lượt **Tồn đầu kỳ** của gian / lô vào ngày nhập file (`lib/ttpTon.js`, vào đúng bộ máy tồn duy nhất `tonDau.js`). Nhờ quy tắc sẵn có: nhập / xuất ghi ở sổ kho sau ngày đó cộng lên trên; khai tồn đầu ở sổ kho mới hơn thay hẳn số SAP; lượt sổ cũ hơn ngày SAP bị bỏ. Gian / lô cố định hàng dùng tên hàng đã khai nên số SAP và số sổ kho cùng một dòng hàng. Dòng SAP không khớp gian / lô nào (hoặc trùng tên ở nhiều bãi mà không ghi cột Kho / Bãi lớn) thì không dùng (chưa có chỗ báo trên giao diện). **Chưa có cột Gian/lô thì không đổi gì.** |
+| 3 | Xuất kho thực tế | Bình thường lấy file SAP, khi điền ở sổ kho thì lấy sổ kho | **Chưa làm**, cần file xuất SAP có cột Gian/lô (anh sẽ gửi sau). Hiện lệnh xuất TTP và sổ xuất kho chính vẫn tách riêng |
+| 4 | Kế hoạch xuất & tồn theo ngày | Theo logic mục 2, 3 | Ô **còn trống** của bảng kế hoạch theo ngày lấy số web chính (ô đã nhập tay giữ nguyên): xuất trong ngày và lũy kế = sản lượng cảng xuất + đường bộ xuất, KH tháng = mục tiêu cảng xuất + kế hoạch đường bộ, sức chứa tối đa = tổng sức chứa khả dụng kho hàng kiện. Tồn kho và tồn an toàn vẫn của web B |
+| 5 | Xuất bán đường biển / bộ | Đường bộ nhập chung với kế hoạch và sản lượng thực tế Đường bộ của web chính | Báo cáo xuất bán đọc: **đường biển = Sản lượng thực tế cảng (xuất)**, **đường bộ = Đường bộ xuất** của web chính, kế hoạch tháng từng hình thức = mục tiêu cảng / kế hoạch đường bộ. Số đường bộ trong file xuất bán khi lưu báo cáo được ghi sang web chính, **chỉ ngày (và kế hoạch tháng) web chính chưa có**; số đã nhập ở web chính được giữ. Nhóm hàng: **Thép thành phẩm** (`NHOM_TTP` ở `lib/ttpChung.js`). Cần SQL 36, 37 (và quyền Sản lượng thực tế để ghi) |
+| 6, 7, 9 | Tuổi tồn, vị trí Cán → Cửa, Dashboard, Nhập Excel | Giữ ở TTP | Không đổi |
+| 8 | Mã Material | Giữ nguyên của web B | Không thêm cột vào Danh mục hàng hóa |
+| 10 | Giao diện | Thiết kế lại đồng bộ phong cách web chính | `public/ttp/giao-dien.css`, `giao-dien.js`: cùng bảng màu xanh Hòa Phát, font Inter, thanh bên navy, thẻ phẳng viền mảnh; **sáng / tối theo web chính**; bỏ ảnh bìa lớn |
 
-| # | Phần trùng | Web B | Web chính | Đề xuất |
-|---|---|---|---|---|
-| 1 | Tàu | Tàu / xe có lệnh (lấy từ file lệnh xuất SAP), Order hàng cho tàu nhập tay tên tàu | Linetime, Phiếu chuyến | **Nguồn = Linetime.** Order hàng chọn chuyến có sẵn của Linetime (lưu mã chuyến), Phân bổ tồn tàu hiện ETA, bến, khối lượng từ Linetime. Lệnh xuất SAP (số PO, mã hàng, khối lượng theo lệnh) là dữ liệu MỚI, không trùng, giữ ở TTP |
-| 2 | Tồn kho | Ảnh chụp tồn theo mã Material + ngày sản xuất + vị trí, nhập từ Excel (thay cả bảng) | Sổ kho gian / lô, tồn theo sổ (tồn đầu kỳ ngày mới nhất + nhập xuất) | **Giữ cả hai, không ghi đè nhau:** ảnh chụp SAP là tồn chi tiết để điều độ; sổ kho là tồn sổ sách. Thêm bảng **đối chiếu theo nhóm hàng** (tổng tồn SAP so với sổ kho) cảnh báo lệch. Muốn một nguồn thì phải chọn: tồn đầu kỳ của sổ lấy từ ảnh chụp SAP (cần bảng đối chiếu mã Material → tên hàng, vị trí → gian / lô) |
-| 3 | Xuất kho thực tế | Đối chiếu file xuất rồi "áp dụng xuất kho" trừ tồn của TTP | Nhập / Xuất kho (sổ kho) | Khi áp dụng ở TTP thì **tự tạo lượt xuất ở sổ kho** để nhập một lần (làm sau khi chốt mục 2) |
-| 4 | Kế hoạch xuất & tồn theo ngày (6 chỉ tiêu: xuất trong ngày, lũy kế, KH tháng, tồn, sức chứa tối đa, tồn an toàn) | Nhập tay hoặc Excel | Kế hoạch xuất hàng, Kế hoạch Cảng, Sản lượng thực tế, Đường bộ, sức chứa khả dụng, Dự báo đầy | **Lấy tự động từ web chính, bỏ ô nhập trùng:** xuất trong ngày = sản lượng thực tế (cảng xuất + đường bộ xuất, nhóm thép dài); KH tháng = mục tiêu xuất (cảng + đường bộ); tồn = tồn kho; sức chứa = sức chứa khả dụng kho hàng kiện. Chỉ **tồn an toàn** là chỉ tiêu mới, đưa vào web chính (Phân loại tồn hoặc Danh mục kho) |
-| 5 | Xuất bán theo hình thức vận chuyển (đường biển / đường bộ) | Nạp Excel giao dịch xuất bán, cộng theo ngày | Sản lượng thực tế cảng (đường biển) và Đường bộ nhập / xuất | **Dùng số của web chính** cho tổng theo ngày. File Excel giao dịch của B chỉ còn là một cách nhập nhanh vào Sản lượng thực tế (đã có Dán nhanh) |
-| 6 | Tuổi tồn, số ngày còn chứa được | Theo ngày sản xuất từng mã (FIFO) | Dự báo đầy theo kế hoạch / trung bình 30 ngày; tuổi tồn đã bỏ khỏi Tổng quan | **Giữ ở TTP** (web chính không có ngày sản xuất); phần "số ngày còn chứa" dùng chung công thức Dự báo đầy để hai nơi không ra hai con số |
-| 7 | Vị trí kho (Cán → Cửa → Vị trí) | Gán vị trí từng nhóm hàng | Khai báo & quy hoạch gian / lô | **Giữ ở TTP** (web chính chưa có Cán / Cửa), chỉ lập bảng ánh xạ Kho(storage) ↔ bãi lớn khi cần so sánh |
-| 8 | Danh mục hàng | Mã Material SAP, quy cách thép, mác thép | Danh mục hàng hóa (tên hàng / loại / nhóm) | Thêm cột **Mã Material** vào Danh mục › Hàng hóa, khai báo MỘT nơi; TTP đọc từ đó |
-| 9 | Dashboard, Nhập Excel | Dashboard riêng, nhập file tồn / lệnh xuất | Tổng quan, Dán nhanh | **Giữ ở TTP** (dữ liệu TTP); sau này có thể thêm một thẻ TTP vào Tổng quan |
-| 10 | Tài khoản | — | Phân quyền | Đã xử lý ở đợt 1 |
+Cách kiểm thử: hàm thuần có kiểm thử tự động (`ttp_ton.test.js`, `ttp_chung.test.js`); phần web B đã chạy thử với máy chủ giả lập (phủ số web chính lên kế hoạch xuất, ghi đường bộ sang web chính, tóm tắt tồn Gian/lô gửi lên). **Chưa thử với Supabase thật.**
 
-Lưu ý khi nối dữ liệu: web B lưu khối lượng bằng **kg**, web chính bằng **tấn**; web B chưa có bảng riêng nên các mục 1, 3, 4, 8 phải đổi sang bảng thật (vẫn trong CSDL chung) hoặc đọc trực tiếp bảng của web chính.
+### Còn lại / lưu ý
+- **Xuất kho thực tế (mục 3)** chờ file SAP có cột Gian/lô.
+- Báo cáo xuất bán: nếu web chính chưa có số của tháng đó thì web B giữ số từ file như cũ; có số của web chính thì số web chính thắng. Số đường bộ của file xuất bán chỉ là một chiều đi (ghi ngày chưa có); sửa số đã nhập thì sửa ở web chính.
+- Tồn SAP vào sổ kho chính dùng NGÀY NHẬP FILE làm ngày tồn đầu kỳ. Lượt sổ kho ghi ngày trước ngày đó bị bỏ qua (đúng quy tắc tồn đầu kỳ). Muốn khai lại tồn gian / lô nào ở sổ kho thì khai tồn đầu kỳ ngày sau ngày nhập SAP.
+- Chưa có màn hình đối chiếu tồn SAP và sổ kho theo gian / lô, và chưa hiện danh sách dòng SAP không khớp: làm thêm khi có file SAP thật có cột Gian/lô.
+- Web B lưu kg, web chính tấn: đã đổi ở lớp nối.
 
 ## Giới hạn hiện tại
 - Dữ liệu TTP là một khối JSON: hai người sửa cùng lúc thì người sau nhận báo "đã sửa trên thiết bị khác" và làm lại (đúng cách web B vốn chạy). Khối này nằm trong cùng CSDL nhưng chưa tách thành bảng nên chưa truy vấn chung với bảng của web chính (xem đợt 2).

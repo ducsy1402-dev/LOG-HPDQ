@@ -131,7 +131,7 @@ function KhoTab({ tab, kho }) {
       {hop("xem-kh", `Xem kế hoạch · ${tab.ten}`, "Kế hoạch so với thực tế theo sổ nhập – xuất.", <XemKeHoach kho={kho} />)}
 
       {loai === "thanh_pham" && hop("dieu-hanh-cth", "Điều hành kho bãi CTH", "Sơ đồ mặt bằng Cảng tổng hợp, phương án sức chứa, danh mục CCDC và kế hoạch kho bãi CTH (CCDC và Kế hoạch CTH lưu riêng, độc lập với kho của web).", <DieuHanhCTH kho={kho} onMoBai={setMoBai} />, "max-w-[min(1500px,calc(100vw-24px))]")}
-      {loai === "thanh_pham" && <DieuHanhTTP mo={mo === "dieu-hanh-ttp"} onDong={dong} />}
+      {loai === "thanh_pham" && <DieuHanhTTP mo={mo === "dieu-hanh-ttp"} onDong={dong} kho={kho} />}
       {moBai && kho.bai?.some((b) => b.ten_bai === moBai) && <ChiTietBai b={kho.bai.find((b) => b.ten_bai === moBai)} kho={kho} onClose={() => setMoBai(null)} />}
 
       {hop("phan-loai", `Phân loại tồn · ${tab.ten}`, undefined, <PhanLoaiTon loai={loai} kho={kho} />)}

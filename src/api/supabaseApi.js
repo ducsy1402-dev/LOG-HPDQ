@@ -83,6 +83,7 @@ export function makeSupabaseApi() {
       const plansP = Promise.resolve([]);
       // Số máng, tàu ưu tiên, vét / be hầm (SQL 19); cẩu tàu (SQL 24); thiết bị gắn của cẩu cảng (SQL 25); chuyển bến, ra neo, trả hàng (SQL 26); bến phụ (SQL 28)
       const coP = Promise.all([dò("19", "voyages", "uu_tien"), dò("24", "voyages", "cau_tau"), dò("25", "voyages", "cau_gan"), dò("26", "voyage_stops", "loai"), dò("28", "voyages", "ben_phu"), dò("12", "kho_giao_dich", "ten_khu"), dò("dan", "voyages", "gear")]);
+      const tonSAPP = this.docTonSAP(); // tồn SAP theo Gian/lô của Điều hành TTP (không có thì null, web chạy như cũ)
       if (phan === "kho") { // chỉ sổ kho (sau khi ghi nhập / xuất / kế hoạch kho)
         const tuNgayKho = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
         const [khoTon, khoLo, giaoDichAll, khoKeHoach] = await Promise.all([
@@ -91,7 +92,7 @@ export function makeSupabaseApi() {
           fetchAll(() => sb.from("kho_giao_dich").select("*").order("id")).catch(() => null), // TOÀN BỘ sổ: tồn tính từ ngày khai tồn đầu kỳ mới nhất nên không được cắt theo số ngày
           thu(sb.from("kho_ke_hoach").select("*").order("thang").order("id").range(0, 9999)),
         ]);
-        return { khoTon, khoLo, giaoDich: giaoDichAll && giaoDichAll.filter((g) => String(g.ngay).slice(0, 10) >= tuNgayKho), giaoDichAll, khoKeHoach };
+        return { khoTon, khoLo, giaoDich: giaoDichAll && giaoDichAll.filter((g) => String(g.ngay).slice(0, 10) >= tuNgayKho), giaoDichAll, khoKeHoach, tonSAP: await tonSAPP };
       }
       if (nhe) {
         const [c, plans, [coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan]] = await Promise.all([phanChuyen(), plansP, coP]);
@@ -120,7 +121,7 @@ export function makeSupabaseApi() {
         coP,
       ]);
       const giaoDich = giaoDichAll && giaoDichAll.filter((g) => String(g.ngay).slice(0, 10) >= tuNgay);
-      return { berths, vessels, agents, khoBai, ...c, plans, khoTon, khoLo, giaoDich, giaoDichAll, dmCot, coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan, mucTieu, khoKeHoach, dmBang };
+      return { berths, vessels, agents, khoBai, ...c, plans, khoTon, khoLo, giaoDich, giaoDichAll, tonSAP: await tonSAPP, dmCot, coSql19, coSql24, coSql25, coSql26, coSql28, coSql12, coCotDan, mucTieu, khoKeHoach, dmBang };
     },
     loadEvents: async (voyageId) => ok(await sb.from("voyage_events").select("*").eq("voyage_id", voyageId).order("thoi_diem")),
     loadEventsMany: async (ids) => theoVoyage(sb, "voyage_events", ids),
@@ -247,6 +248,8 @@ export function makeSupabaseApi() {
         ...kh.filter((r) => r.tan != null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").upsert({ ...r, updated_at: now() }, { onConflict: "thang,nhom_hang,huong" }))),
         ...kh.filter((r) => r.tan == null).map((r) => async () => ok(await sb.from("ke_hoach_duong_bo").delete().eq("thang", r.thang).eq("nhom_hang", r.nhom_hang).eq("huong", r.huong)))]);
     },
+    // Điều hành TTP: tồn SAP đã tóm tắt theo Gian/lô (web B ghi khi nhập file tồn kho có cột Gian/lô); null = chưa có / chưa chạy SQL 44
+    async docTonSAP() { try { const r = await sb.from("ttp_trang_thai").select("t:payload->tonGianLo").eq("id", true).maybeSingle(); return r.error ? null : (r.data?.t || null); } catch { return null; } },
     // Trạng thái đồng bộ tự động từ 365 (SQL 42, script nền scripts/dong-bo-365): dòng của nguồn dữ liệu; null = chưa chạy SQL 42 hoặc chưa có
     async docDongBo365(nguon = "tau_cap_ben") { const r = await sb.from("dong_bo_365").select("*").eq("nguon", nguon).maybeSingle(); return r.error ? null : r.data; },
     // ĐIỀU HÀNH KHO BÃI CTH (SQL 40): ba bảng RIÊNG cth_ccdc, cth_chi_tieu, cth_lich, ĐỘC LẬP với kho / kế hoạch / sản lượng của web chính. null = chưa chạy SQL 40
