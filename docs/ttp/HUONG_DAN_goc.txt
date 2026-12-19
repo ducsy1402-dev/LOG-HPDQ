@@ -1,0 +1,6 @@
+1. Tải ZIP lên Cloudflare Pages, chờ triển khai rồi Ctrl+F5. Không cần SQL mới.
+2. Mở Kế hoạch xuất & tồn, chọn tháng, mở Nạp dữ liệu xuất bán & cài kế hoạch tháng.
+3. Nhập KH tháng đường biển và đường bộ (tấn). Tổng hai mức bằng Kế hoạch cả tháng. Lưu báo cáo tháng. Nếu dữ liệu xuất bán đã có Hình thức VC, không cần nạp lại Excel.
+4. Dashboard hiển thị Đã xuất / KH tháng cho từng hình thức. Ngay trên mỗi thanh có mốc xanh da trời là KH lũy kế đến ngày chốt, cùng đoạn vượt/hụt và nhãn KT, tỷ lệ tiến độ.
+5. Mốc KH = KH hình thức x ngày chốt / số ngày trong tháng, giống tiến độ chung. Hai thanh cũ được giữ nguyên số lượng; không thêm biểu đồ mới.
+6. Có thể để trống cả hai KH khi chưa phân chia; khi đó chỉ hiện cơ cấu và thông báo chưa cài KH.

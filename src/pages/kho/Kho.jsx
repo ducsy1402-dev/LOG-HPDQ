@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Building2 } from "lucide-react";
+import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Building2, Factory } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { KIEU_TONE, KIEU_NGAN, Chi, Thanh, NgayDay, ThongQua, LuuBai, T_NGAY_DAY, T_LUU_BAI, T_THONG_QUA, T_NHAP_XUAT } from "./khoUi";
 import SoDoKhoBai from "./SoDoKhoBai";
 import DieuHanhCTH from "./DieuHanhCTH";
+import DieuHanhTTP from "./DieuHanhTTP";
 import BieuDoTonKien, { BieuDoTonRoi } from "./BieuDoTonKien";
 import { useKho } from "./useKho";
 import GiaoDichForm, { SuaKiemKe } from "./GiaoDichForm";
@@ -120,6 +121,7 @@ function KhoTab({ tab, kho }) {
 
         <NutKho icon={Layers} ngan="Phân loại" title="Phân loại tồn (cần giải phóng / đầu cơ)" onClick={() => setMo("phan-loai")} />
         {loai === "thanh_pham" && <NutKho icon={Building2} ngan="Điều hành kho bãi CTH" title="Điều hành kho bãi CTH: Sơ đồ CTH, Phương án sức chứa, CCDC và Kế hoạch kho bãi CTH" onClick={() => setMo("dieu-hanh-cth")} />}
+        {loai === "thanh_pham" && <NutKho icon={Factory} ngan="Điều hành TTP" title="Điều hành TTP: kiểm tra tồn xuất, order hàng, phân bổ tồn tàu / xe, kế hoạch xuất và tồn (web riêng, đăng nhập riêng)" onClick={() => setMo("dieu-hanh-ttp")} />}
         <span className="ml-auto text-xs text-muted-foreground">{tab.ten}: {kho.dong.length} gian / lô · tồn {so(kho.dong.reduce((s, d) => s + d.ton, 0), 0)} t</span>
       </div>
 
@@ -129,6 +131,7 @@ function KhoTab({ tab, kho }) {
       {hop("xem-kh", `Xem kế hoạch · ${tab.ten}`, "Kế hoạch so với thực tế theo sổ nhập – xuất.", <XemKeHoach kho={kho} />)}
 
       {loai === "thanh_pham" && hop("dieu-hanh-cth", "Điều hành kho bãi CTH", "Sơ đồ mặt bằng Cảng tổng hợp, phương án sức chứa, danh mục CCDC và kế hoạch kho bãi CTH (CCDC và Kế hoạch CTH lưu riêng, độc lập với kho của web).", <DieuHanhCTH kho={kho} onMoBai={setMoBai} />, "max-w-[min(1500px,calc(100vw-24px))]")}
+      {loai === "thanh_pham" && <DieuHanhTTP mo={mo === "dieu-hanh-ttp"} onDong={dong} />}
       {moBai && kho.bai?.some((b) => b.ten_bai === moBai) && <ChiTietBai b={kho.bai.find((b) => b.ten_bai === moBai)} kho={kho} onClose={() => setMoBai(null)} />}
 
       {hop("phan-loai", `Phân loại tồn · ${tab.ten}`, undefined, <PhanLoaiTon loai={loai} kho={kho} />)}

@@ -26,6 +26,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Supabase, CDN: đi mạng bình thường
+  if (url.pathname.startsWith("/ttp/")) return; // Điều hành TTP (web B nhúng trong khung): đi mạng thẳng, không để trang của nó ghi đè bản trang chủ đã lưu
 
   if (req.mode === "navigate") {
     e.respondWith(
