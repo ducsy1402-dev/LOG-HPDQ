@@ -78,3 +78,13 @@ dialog::backdrop{background:rgba(2,10,30,.55)}
 .ep-hero::before,.ep-hero::after,.allocation-vessel::before,.cargo-heading::before,.cargo-heading::after,.dispatch-hero::before,.dispatch-hero::after{display:none!important}
 .ep-hero :is(h1,h2,h3,b,strong,label),.allocation-vessel :is(h1,h2,h3,b,strong,label),.cargo-heading :is(h1,h2,h3,b,strong,label),.dispatch-hero :is(h1,h2,h3,b,strong,label),aside.cargo-stock-check :is(h1,h2,h3,b,strong,label){color:#fff!important}
 .ep-hero p,.allocation-vessel p,.cargo-heading p,.dispatch-hero p,aside.cargo-stock-check p{color:rgba(255,255,255,.78)!important}
+
+/* Điều hành TTP chạy trong khung của web chính (20/12/2026): không có trang đăng nhập riêng.
+   Màn chờ chỉ là dòng "Đang tải…"; chỉ khi lỗi mới hiện thông báo và nút "Thử kết nối lại". */
+#authscreen{background:#fff!important;padding:40px 18px;justify-content:center!important;gap:0!important;color:#102f3d}
+#authscreen:after{display:none!important}
+#authscreen .authcard{max-width:460px;text-align:center;background:none;box-shadow:none;border:0;padding:0}
+#authscreen #loginform{display:none}
+#authscreen:has(#autherror:not(:empty)) #loginform{display:block;margin-top:14px}
+#authscreen:has(#autherror:not(:empty)) #authloading{display:none}
+#authscreen #autherror{color:#b42318;font-weight:600}

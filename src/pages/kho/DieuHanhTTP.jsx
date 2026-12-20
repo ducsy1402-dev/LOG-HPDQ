@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Factory, Scale } from "lucide-react";
 import { useApp } from "@/store";
 import { DEMO } from "@/config";
 import { docChungTTP, luuDuongBoTTP } from "@/lib/ttpChung";
+import { cn } from "@/lib/utils";
+import DoiChieuSAP from "./DoiChieuSAP";
 
 // Điều hành TTP (anh Sỹ 19/12/2026): web B (Kiểm tra tồn xuất / Logistics Control Center, thép dài) của đồng nghiệp, chạy trong khung riêng
 // (public/ttp/, mã gốc, thuật toán KHÔNG đổi) nhưng DÙNG CHUNG với web chính: đăng nhập, phân quyền (mục chỉnh sửa "ttp") và CSDL
@@ -12,6 +14,7 @@ export const DUONG_DAN_TTP = "/ttp/index.html";
 export default function DieuHanhTTP({ mo, onDong, kho }) {
   const { api, user, quyen } = useApp();
   const [daMo, setDaMo] = useState(false);
+  const [xemSAP, setXemSAP] = useState(false); // màn Đối chiếu tồn SAP nằm trong Điều hành TTP (20/12/2026); khung web B vẫn giữ nguyên, chỉ ẩn
   useEffect(() => { if (mo) setDaMo(true); }, [mo]);
   // Gán ngay lúc vẽ (không đợi effect) để khung con đọc được ngay khi tải; gán lại mỗi lần vẽ nên quyền mới có hiệu lực ở lần web B hỏi tiếp theo
   if (typeof window !== "undefined") {
@@ -40,10 +43,20 @@ export default function DieuHanhTTP({ mo, onDong, kho }) {
           <div className="truncate text-base font-semibold leading-snug">Điều hành TTP</div>
           <div className="truncate text-xs text-muted-foreground">Kiểm tra tồn xuất, order hàng, phân bổ tồn tàu / xe, kế hoạch xuất &amp; tồn · dùng chung đăng nhập, phân quyền và cơ sở dữ liệu của web{quyen.ttp ? "" : " · chỉ xem (cần mục chỉnh sửa Điều hành TTP để nhập)"}</div>
         </div>
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border bg-muted/40 p-0.5" role="tablist" aria-label="Màn hình">
+          {[[false, Factory, "Điều hành"], [true, Scale, "Đối chiếu tồn SAP"]].map(([v, Icon, ten]) => (
+            <button key={ten} type="button" role="tab" aria-selected={xemSAP === v} onClick={() => setXemSAP(v)}
+              title={v ? "Đối chiếu tồn SAP (file tồn kho của Điều hành TTP) với sổ kho theo gian / lô" : "Kiểm tra tồn xuất, order hàng, phân bổ, kế hoạch xuất và tồn"}
+              className={cn("inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors", xemSAP === v ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-accent hover:text-foreground")}>
+              <Icon className="h-4 w-4" /><span className="hidden sm:inline">{ten}</span>
+            </button>
+          ))}
+        </div>
       </div>
+      {xemSAP && <div className="min-h-0 flex-1 overflow-auto p-3 sm:p-4"><DoiChieuSAP kho={kho} /></div>}
       {DEMO
-        ? <div className="grid flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">Bản demo (?demo) không có cơ sở dữ liệu nên chưa mở được Điều hành TTP. Hãy mở web thật.</div>
-        : <iframe title="Điều hành TTP" src={DUONG_DAN_TTP} className="min-h-0 w-full flex-1 border-0 bg-white" allow="clipboard-read; clipboard-write" />}
+        ? <div className={cn("grid flex-1 place-items-center p-6 text-center text-sm text-muted-foreground", xemSAP && "hidden")}>Bản demo (?demo) không có cơ sở dữ liệu nên chưa mở được Điều hành TTP. Hãy mở web thật.</div>
+        : <iframe title="Điều hành TTP" src={DUONG_DAN_TTP} className={cn("min-h-0 w-full flex-1 border-0 bg-white", xemSAP && "hidden")} allow="clipboard-read; clipboard-write" />}
     </div>
   );
 }
