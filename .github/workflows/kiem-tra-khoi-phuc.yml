@@ -1,0 +1,54 @@
+# THỬ KHÔI PHỤC hằng tháng: tải bản sao lưu mới nhất từ Google Drive, giải mã, khôi phục vào PostgreSQL TRỐNG (chỉ trong máy chạy thử, hủy sau khi xong),
+# đối chiếu từng bảng với bảng kê lúc sao lưu và chạy lại ma trận quyền. Sao lưu chưa từng thử khôi phục thì chưa chắc dùng được.
+# KHÔNG chạm Supabase thật. Chạy tay hoặc 03:00 ngày 1 hằng tháng (chỉ khi SAO_LUU_BAT = true).
+name: Thử khôi phục sao lưu
+on:
+  schedule:
+    - cron: "0 20 1 * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  khoi-phuc:
+    if: github.event_name != 'schedule' || vars.SAO_LUU_BAT == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SAO_LUU_MAT_KHAU: ${{ secrets.SAO_LUU_MAT_KHAU }}
+      RCLONE_CONFIG_GDRIVE_TYPE: drive
+      RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+      RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_RCLONE_TOKEN }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài công cụ
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sSf -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 rclone gnupg
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Tải bản sao lưu mới nhất từ Google Drive
+        id: tai
+        run: echo "file=$(bash jobs/sao-luu/lay_ban_moi_nhat.sh ./lay)" >> "$GITHUB_OUTPUT"
+      - name: Khôi phục vào CSDL trống và đối chiếu
+        run: |
+          createdb lg_khoiphuc
+          bash jobs/sao-luu/khoi_phuc.sh "${{ steps.tai.outputs.file }}" "dbname=lg_khoiphuc host=localhost port=5432 user=postgres password=postgres" --tao-stub
+      - name: Chạy lại ma trận quyền trên bản khôi phục
+        run: bash db/tests/10_ma_tran_quyen.sh lg_khoiphuc

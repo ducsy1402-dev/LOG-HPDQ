@@ -1,0 +1,58 @@
+# Kiểm tra tự động mỗi lần đẩy mã lên GitHub (nhánh bất kỳ) và mỗi pull request. Đỏ = không được đưa lên web thật.
+# Hai phần: (1) WEB: lint + kiểm thử công thức + build; (2) CSDL: dựng toàn bộ sql/ trên PostgreSQL THUẦN, thử quyền RLS, phiên bản migration, sao lưu → khôi phục.
+# Chỉ ĐỌC mã; không chạm Supabase thật, không cần khóa bí mật nào.
+name: Kiểm tra mã (CI)
+on:
+  push:
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  web:
+    name: Web (lint, kiểm thử, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # Công cụ lint cài tạm (không đổi package.json / package-lock.json để khỏi ảnh hưởng bản build của Cloudflare)
+      - name: Cài công cụ lint
+        run: npm install --no-save --no-package-lock eslint@9.39.5 eslint-plugin-react@7.37.5 globals@17.15.0
+      - name: Lint
+        run: npm run lint
+      - name: Kiểm thử công thức
+        run: npm test
+      - name: Build
+        run: npm run build
+  csdl:
+    name: CSDL trên PostgreSQL thuần
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài công cụ PostgreSQL 16 (khớp máy chủ thử)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16 gnupg
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: Dựng từ sql/, thử quyền, phiên bản migration, sao lưu và khôi phục
+        run: bash db/tests/chay_het.sh

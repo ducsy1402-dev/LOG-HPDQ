@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "lint": "eslint .",
+    "test:db": "bash db/tests/chay_het.sh",
     "danh-muc": "node scripts/danh-muc.mjs"
   },
   "dependencies": {

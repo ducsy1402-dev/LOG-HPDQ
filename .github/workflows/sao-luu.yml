@@ -1,0 +1,53 @@
+# SAO LƯU CSDL TỰ ĐỘNG lên Google Drive (anh Sỹ duyệt 20/12/2026). Hướng dẫn cài đặt từng bước: docs/VAN_HANH.md
+# CHỈ ĐỌC CSDL (phiên chỉ đọc), mã hóa AES-256 trước khi rời máy chủ, CHỈ THÊM file lên Drive (không xóa, không ghi đè).
+# Chạy theo lịch (mỗi ngày 02:15 giờ Việt Nam) CHỈ KHI đã bật: GitHub › Settings › Secrets and variables › Actions › Variables › SAO_LUU_BAT = true.
+# Chạy tay: tab Actions › "Sao lưu CSDL lên Google Drive" › Run workflow.
+name: Sao lưu CSDL lên Google Drive
+on:
+  schedule:
+    - cron: "15 19 * * *"   # 19:15 UTC = 02:15 giờ Việt Nam
+  workflow_dispatch:
+concurrency:
+  group: sao-luu
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  sao-luu:
+    if: github.event_name != 'schedule' || vars.SAO_LUU_BAT == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SAO_LUU_DB_URL: ${{ secrets.SAO_LUU_DB_URL }}
+      SAO_LUU_MAT_KHAU: ${{ secrets.SAO_LUU_MAT_KHAU }}
+      # Kết nối Google Drive cho rclone (không cần file cấu hình): quyền drive.file = chỉ thấy file do chính nó tạo
+      RCLONE_CONFIG_GDRIVE_TYPE: drive
+      RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+      RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_RCLONE_TOKEN }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiểm tra đã cấu hình đủ khóa
+        run: |
+          for v in SAO_LUU_DB_URL SAO_LUU_MAT_KHAU RCLONE_CONFIG_GDRIVE_TOKEN; do
+            [ -n "${!v}" ] || { echo "::error::Thiếu cấu hình $v (xem docs/VAN_HANH.md)"; exit 1; }
+          done
+      - name: Cài công cụ (PostgreSQL client 17 khớp Supabase, rclone)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sSf -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 rclone gnupg
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Sao lưu (chỉ đọc) và mã hóa
+        run: bash jobs/sao-luu/sao_luu.sh ./sao-luu-ra
+      - name: Đưa lên Google Drive (chỉ thêm) và kiểm tra lại
+        run: bash jobs/sao-luu/len_drive.sh ./sao-luu-ra
+      # Bản dự phòng thứ hai (đã mã hóa) giữ 14 ngày ngay trên GitHub, phòng khi Drive trục trặc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sao-luu-ma-hoa
+          path: sao-luu-ra/
+          retention-days: 14
