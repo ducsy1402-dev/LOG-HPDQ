@@ -11,7 +11,7 @@ permissions:
 jobs:
   khoi-phuc:
     if: github.event_name != 'schedule' || vars.SAO_LUU_BAT == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
       postgres:
@@ -35,14 +35,8 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
-      - name: Cài công cụ
-        run: |
-          sudo install -d /usr/share/postgresql-common/pgdg
-          sudo curl -sSf -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
-          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17 rclone gnupg
-          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Cài công cụ PostgreSQL 17 + rclone
+        run: bash jobs/cai_pg_client.sh 17 rclone
       - name: Tải bản sao lưu mới nhất từ Google Drive
         id: tai
         run: echo "file=$(bash jobs/sao-luu/lay_ban_moi_nhat.sh ./lay)" >> "$GITHUB_OUTPUT"

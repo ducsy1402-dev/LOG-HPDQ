@@ -13,7 +13,7 @@ permissions:
 jobs:
   web:
     name: Web (lint, kiểm thử, build)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +32,7 @@ jobs:
         run: npm run build
   csdl:
     name: CSDL trên PostgreSQL thuần
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -49,10 +49,7 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
-      - name: Cài công cụ PostgreSQL 16 (khớp máy chủ thử)
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-16 gnupg
-          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: Cài công cụ PostgreSQL 16
+        run: bash jobs/cai_pg_client.sh 16
       - name: Dựng từ sql/, thử quyền, phiên bản migration, sao lưu và khôi phục
         run: bash db/tests/chay_het.sh

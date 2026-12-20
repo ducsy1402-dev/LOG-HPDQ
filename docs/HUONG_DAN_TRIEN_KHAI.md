@@ -1,6 +1,8 @@
 # Triển khai LOG-HPDQ (Supabase + Cloudflare Pages mới)
 
-## 1. Supabase (project `tggigcprrbpbbospqfto`)
+> **Cập nhật 20/12/2026:** project Supabase hiện tại là `vyrttgpqefaajoiaetyz` (dựng lại 12/11/2026; project cũ `tggigcprrbpbbospqfto` đã bị xóa và không còn). Danh sách file SQL đầy đủ (01 … 45) ở `CLAUDE.md` / `docs/LICH_SU/`; dựng CSDL mới nên dùng `db/migrate.sh` (xem `docs/VAN_HANH.md`). Sao lưu tự động: `docs/VAN_HANH.md`.
+
+## 1. Supabase (project `vyrttgpqefaajoiaetyz`)
 1. **Authentication › Providers › Email**: tắt "Allow new users to sign up" (web không cho tự đăng ký).
 2. **Authentication › Users › Add user**: tạo tài khoản đầu tiên (email + mật khẩu, tích "Auto Confirm User").
 3. **SQL Editor** chạy lần lượt (mỗi file một lần, dán toàn bộ rồi Run): `sql/01_cau_truc.sql`, `02_nap_danh_muc.sql`, `03_bo_tri_ben.sql`, rồi `06_san_luong_thuc_te.sql` (sau khi đã chạy 04).
