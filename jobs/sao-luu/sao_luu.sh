@@ -8,6 +8,12 @@ AQ="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-./sao-luu-ra}"; mkdir -p "$OUT"; TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 TS="$(TZ=Asia/Ho_Chi_Minh date +%Y%m%d-%H%M%S)"; TEN="logistics-$TS"
 ARGS=(); [ -n "${SAO_LUU_DB_URL:-}" ] && ARGS=(--dbname="$SAO_LUU_DB_URL")
+# Kiểm tra dạng chuỗi kết nối Supabase (không in mật khẩu): Session pooler cần tên người dùng "postgres.<mã project>", cổng 5432
+if [ -n "${SAO_LUU_DB_URL:-}" ] && [[ "$SAO_LUU_DB_URL" == *pooler.supabase.com* ]]; then
+  NGUOI="${SAO_LUU_DB_URL#*://}"; NGUOI="${NGUOI%%:*}"
+  [[ "$NGUOI" == postgres.* ]] || { echo "LỖI CẤU HÌNH: chuỗi kết nối Session pooler phải có tên người dùng dạng postgres.<mã project> (hiện là '$NGUOI'). Lấy lại chuỗi ở Supabase › Connect › Direct › Session pooler." >&2; exit 1; }
+  [[ "$SAO_LUU_DB_URL" == *:5432/* ]] || { echo "LỖI CẤU HÌNH: Session pooler dùng cổng 5432 (cổng 6543 là loại khác)." >&2; exit 1; }
+fi
 export PGOPTIONS="-c default_transaction_read_only=on -c timezone=UTC"
 
 echo "1/5 sao lưu schema public (cấu trúc + dữ liệu + hàm + RLS)"
