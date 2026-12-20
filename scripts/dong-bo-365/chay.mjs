@@ -76,8 +76,8 @@ export async function chayDongBo(deps) {
 
 // ---- Phần có việc mạng thật (chỉ chạy khi gọi trực tiếp, không chạy trong kiểm thử) ----
 async function chinh() {
-  const { supabase } = await import("../../src/lib/supabase");
-  const { makeSupabaseApi } = await import("../../src/api/supabaseApi");
+  const { supabase } = await import("../../src/adapters/supabase/client");
+  const { makeSupabaseApi } = await import("../../src/adapters/supabase");
   const sb = supabase(), api = makeSupabaseApi();
   const email = (s) => (String(s).includes("@") ? s : `${s}@hpdq.test`); // như màn đăng nhập của web: tên không đuôi thì thêm @hpdq.test
   const deps = {

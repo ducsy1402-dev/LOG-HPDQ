@@ -1,0 +1,4329 @@
+{
+ "getSession": {
+  "truyVan": [],
+  "loi": null,
+  "ketQua": {
+   "access_token": "TOKEN"
+  }
+ },
+ "layToken": {
+  "truyVan": [],
+  "loi": null,
+  "ketQua": "TOKEN"
+ },
+ "onAuth": {
+  "truyVan": [],
+  "loi": null,
+  "ketQua": {
+   "unsubscribe": "[hàm]"
+  }
+ },
+ "signIn": {
+  "truyVan": [
+   [
+    [
+     "auth.signInWithPassword",
+     [
+      {
+       "email": "a@b.c",
+       "password": "***"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "access_token": "TOKEN"
+  }
+ },
+ "signOut": {
+  "truyVan": [
+   [
+    [
+     "auth.signOut",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "error": null
+  }
+ },
+ "doiMatKhau": {
+  "truyVan": [
+   [
+    [
+     "auth.signInWithPassword",
+     [
+      {
+       "email": "a@b.c",
+       "password": "***"
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "auth.updateUser",
+     [
+      {
+       "password": "***"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "dauVanTay": {
+  "truyVan": [
+   [
+    [
+     "rpc",
+     [
+      "dau_van_tay_du_lieu",
+      {
+       "p_nhom": "cang"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": ""
+ },
+ "getRole": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "user_roles"
+     ]
+    ],
+    [
+     "select",
+     [
+      "vai_tro,ho_ten"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "user_id",
+      "uid-1"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "rpc",
+     [
+      "vai_tro_phan_he",
+      {
+       "p_phan_he": "cang"
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "rpc",
+     [
+      "vai_tro_phan_he",
+      {
+       "p_phan_he": "kho"
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_nhom"
+     ]
+    ],
+    [
+     "select",
+     [
+      "nhom"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "user_id",
+      "uid-1"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_xem"
+     ]
+    ],
+    [
+     "select",
+     [
+      "muc"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "user_id",
+      "uid-1"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "admin": false,
+   "thietBi": null,
+   "nhom": [],
+   "xem": [],
+   "cang": [],
+   "kho": []
+  }
+ },
+ "loadAll": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "berths"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thu_tu"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "agents"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ten"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "uu_tien"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "cau_tau"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "cau_gan"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyage_stops"
+     ]
+    ],
+    [
+     "select",
+     [
+      "loai"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ben_phu"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ten_khu"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "gear"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "ttp_trang_thai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "t:payload->tonGianLo,x:payload->xuatGianLo"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      true
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "vessels"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ten"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_bai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "or",
+     [
+      "atd.is.null,atd.gte.2026-12-01T00:00:00.000Z,etd.gte.2026-12-01T00:00:00.000Z,eta.gte.2026-12-01T00:00:00.000Z"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_ton"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_lo"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc_cot"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thu_tu"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_san_luong"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thang"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_ke_hoach"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thang"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc_bang"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "bang"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thu_tu"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "berths": [],
+   "vessels": [],
+   "agents": [],
+   "khoBai": [],
+   "voyages": [],
+   "stops": [],
+   "tien": [],
+   "traHang": [],
+   "plans": [],
+   "khoTon": [],
+   "khoLo": [],
+   "giaoDich": [],
+   "giaoDichAll": [],
+   "tonSAP": null,
+   "dmCot": [],
+   "coSql19": true,
+   "coSql24": true,
+   "coSql25": true,
+   "coSql26": true,
+   "coSql28": true,
+   "coSql12": true,
+   "coCotDan": true,
+   "mucTieu": [],
+   "khoKeHoach": [],
+   "dmBang": []
+  }
+ },
+ "loadAll#nhe": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ttp_trang_thai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "t:payload->tonGianLo,x:payload->xuatGianLo"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      true
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "or",
+     [
+      "atd.is.null,atd.gte.2026-12-01T00:00:00.000Z,etd.gte.2026-12-01T00:00:00.000Z,eta.gte.2026-12-01T00:00:00.000Z"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "voyages": [],
+   "stops": [],
+   "tien": [],
+   "traHang": [],
+   "plans": [],
+   "coSql19": true,
+   "coSql24": true,
+   "coSql25": true,
+   "coSql26": true,
+   "coSql28": true,
+   "coSql12": true,
+   "coCotDan": true
+  }
+ },
+ "loadAll#kho": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ttp_trang_thai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "t:payload->tonGianLo,x:payload->xuatGianLo"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      true
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_ton"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_lo"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_ke_hoach"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thang"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "khoTon": [],
+   "khoLo": [],
+   "giaoDich": [],
+   "giaoDichAll": [],
+   "khoKeHoach": [],
+   "tonSAP": null
+  }
+ },
+ "loadEvents": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_events"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "voyage_id",
+      7
+     ]
+    ],
+    [
+     "order",
+     [
+      "thoi_diem"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "loadEventsMany": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_events"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "in",
+     [
+      "voyage_id",
+      [
+       1,
+       2,
+       3
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "loadAudit": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "audit_log"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "in",
+     [
+      "bang",
+      [
+       "voyages",
+       "voyage_stops"
+      ]
+     ]
+    ],
+    [
+     "eq",
+     [
+      "khoa",
+      "7"
+     ]
+    ],
+    [
+     "order",
+     [
+      "luc",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      100
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "insertVoyages": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "ma_chuyen": "A / 2026 / 0001",
+        "ten_tau": "A",
+        "huong": "nhap"
+       }
+      ]
+     ]
+    ],
+    [
+     "select",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "ma_chuyen": "B / 2026 / 0001",
+        "ten_tau": "B",
+        "huong": "xuat",
+        "kieu_tp": "x"
+       }
+      ]
+     ]
+    ],
+    [
+     "select",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": [
+   null,
+   null
+  ]
+ },
+ "docMaChuyen": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ma_chuyen"
+     ]
+    ],
+    [
+     "ilike",
+     [
+      "ma_chuyen",
+      "TÀU A / 2026 / %"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "updateVoyage": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "ten_tau": "Z",
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      7
+     ]
+    ],
+    [
+     "select",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveMucTieu": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "muc_tieu_san_luong"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "thang",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      "Phôi"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_san_luong"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "thang": "2026-12",
+        "huong": "nhap",
+        "loai_hang": "HRC",
+        "tan": 10,
+        "ghi_chu": "x",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "thang,huong,loai_hang"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docSanLuongThang": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "san_luong_cang"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ],
+    [
+     "lt",
+     [
+      "ngay",
+      "2027-01-01"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_san_luong"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "thang",
+      "2026-12"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "san_luong_cang"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ten_hang"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "mucTieu": [],
+   "thucTe": [],
+   "coTenHang": true
+  }
+ },
+ "docSanLuongThang#vt": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "san_luong_van_tai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ],
+    [
+     "lt",
+     [
+      "ngay",
+      "2027-01-01"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_van_tai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "thang",
+      "2026-12"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "san_luong_van_tai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ten_hang"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "mucTieu": [],
+   "thucTe": [],
+   "coTenHang": true
+  }
+ },
+ "saveMucTieuNhom": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "muc_tieu_san_luong"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "thang",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      "Hàng B"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_san_luong"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "thang": "2026-12",
+        "huong": "nhap",
+        "loai_hang": "Hàng A",
+        "tan": 100,
+        "ghi_chu": "g",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "thang,huong,loai_hang"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveMucTieuNhom#vt": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "muc_tieu_van_tai"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "thang",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_xe",
+      "Hàng B"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "don_vi",
+      "nha_thau"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      ""
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nghiep_vu",
+      ""
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_van_tai"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "thang": "2026-12",
+        "huong": "nhap",
+        "loai_xe": "Hàng A",
+        "don_vi": "hoa_phat",
+        "loai_hang": "HRC",
+        "nghiep_vu": "Nhập tàu",
+        "tan": 100,
+        "ghi_chu": "g",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "thang,huong,loai_xe,don_vi,loai_hang,nghiep_vu"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docMucTieuKy": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "muc_tieu_ky"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nhom",
+      "cang"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-Q4"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "docMucTieuKy#vt": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "muc_tieu_ky"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nhom",
+      "van_tai"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveMucTieuKy": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "muc_tieu_ky"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "nhom",
+      "cang"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "Hàng B"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "don_vi",
+      "nha_thau"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      ""
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nghiep_vu",
+      ""
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_ky"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "nhom": "cang",
+        "ky": "2026-12",
+        "huong": "nhap",
+        "loai": "Hàng A",
+        "don_vi": "hoa_phat",
+        "loai_hang": "HRC",
+        "nghiep_vu": "Nhập tàu",
+        "tan": 100,
+        "ghi_chu": "g",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "nhom,ky,huong,loai,don_vi,loai_hang,nghiep_vu"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveMucTieuKy#vt": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "muc_tieu_ky"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "nhom",
+      "van_tai"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "Hàng B"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "don_vi",
+      "nha_thau"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      ""
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nghiep_vu",
+      ""
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "muc_tieu_ky"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "nhom": "van_tai",
+        "ky": "2026-12",
+        "huong": "nhap",
+        "loai": "Hàng A",
+        "don_vi": "hoa_phat",
+        "loai_hang": "HRC",
+        "nghiep_vu": "Nhập tàu",
+        "tan": 100,
+        "ghi_chu": "g",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "nhom,ky,huong,loai,don_vi,loai_hang,nghiep_vu"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveThucTe": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "san_luong_cang"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ngay",
+      "2026-12-02"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ca",
+      "CA 1"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      "HRC"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "san_luong_cang"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ngay": "2026-12-01",
+        "ca": "CA 1",
+        "huong": "nhap",
+        "loai_hang": "HRC",
+        "tan": 5,
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "ngay,ca,huong,loai_hang"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveThucTe#vt": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "san_luong_van_tai"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ngay",
+      "2026-12-02"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ca",
+      "CA 1"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "pvc"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_xe",
+      "Xe ben"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "don_vi",
+      "nha_thau"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      ""
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ten_hang",
+      ""
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "san_luong_van_tai"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ngay": "2026-12-01",
+        "ca": "CA 1",
+        "huong": "pvc",
+        "loai_xe": "Xe ben",
+        "don_vi": "hoa_phat",
+        "loai_hang": "HRC",
+        "ten_hang": "X",
+        "tan": 5,
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "ngay,ca,huong,loai_xe,don_vi,loai_hang,ten_hang"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docKeHoachTH": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kh_tong_hop"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kh_phan_xe"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kh_phan_kho"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "th": [],
+   "xe": [],
+   "kho": []
+  }
+ },
+ "luuKhDong": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kh_tong_hop"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "san_xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "hang",
+      "Phôi"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kh_tong_hop"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "loai": "san_xuat",
+        "ky": "2026-12",
+        "hang": "HRC",
+        "bo": 1,
+        "bien": 2,
+        "tong": 3,
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "loai,ky,hang"
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kh_phan_xe"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "san_xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "hang",
+      "Phôi"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kh_phan_kho"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "san_xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "hang",
+      "Phôi"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "luuKhPhanXe": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kh_phan_xe"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "san_xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "hang",
+      "HRC"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "hinh_thuc",
+      "bo"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kh_phan_xe"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "loai": "san_xuat",
+        "ky": "2026-12",
+        "hang": "HRC",
+        "hinh_thuc": "bo",
+        "loai_xe": "ben",
+        "don_vi": "hoa_phat",
+        "tan": 3,
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "luuKhPhanKho": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kh_phan_kho"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "san_xuat"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ky",
+      "2026-12"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "hang",
+      "HRC"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kh_phan_kho"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "loai": "san_xuat",
+        "ky": "2026-12",
+        "hang": "HRC",
+        "ten_bai": "Kho F",
+        "ten_khu": "F01",
+        "tan": 3,
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docKhaiThacTau": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "khai_thac_tau"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "in",
+     [
+      "thang",
+      [
+       "2026-11",
+       "2026-12"
+      ]
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveKhaiThacTau": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "khai_thac_tau"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "thang",
+      "2026-12"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "khai_thac_tau"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "id",
+      [
+       9
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "khai_thac_tau"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "thang": "2026-12",
+        "ten_tau": "A",
+        "noi_dung": "Nhập",
+        "nhom_hang": "HRC",
+        "ben_ma": "B01",
+        "khoi_luong_kg": 1000,
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "khai_thac_tau"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "khoi_luong_kg": 5,
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docDuongBo": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "xuat_duong_bo"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-11-01"
+     ]
+    ],
+    [
+     "lt",
+     [
+      "ngay",
+      "2027-01-01"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "ke_hoach_duong_bo"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "in",
+     [
+      "thang",
+      [
+       "2026-11",
+       "2026-12",
+       "2026-Q4",
+       "2026"
+      ]
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "xuat_duong_bo"
+     ]
+    ],
+    [
+     "select",
+     [
+      "huong"
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "ngay": [],
+   "kh": [],
+   "coHuong": true
+  }
+ },
+ "saveDuongBo": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "xuat_duong_bo"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ngay": "2026-12-01",
+        "nhom_hang": "HRC",
+        "huong": "xuat",
+        "tan": 5,
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "ngay,nhom_hang,huong"
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "xuat_duong_bo"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ngay",
+      "2026-12-02"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nhom_hang",
+      "HRC"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "xuat"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "ke_hoach_duong_bo"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "thang": "2026-12",
+       "nhom_hang": "HRC",
+       "huong": "xuat",
+       "tan": 9,
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      },
+      {
+       "onConflict": "thang,nhom_hang,huong"
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "ke_hoach_duong_bo"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "thang",
+      "2026-11"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nhom_hang",
+      "HRC"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "huong",
+      "nhap"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docTonSAP": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ttp_trang_thai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "t:payload->tonGianLo,x:payload->xuatGianLo"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      true
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docDongBo365": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "dong_bo_365"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "nguon",
+      "tau_cap_ben"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "docCth": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "cth_ccdc"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thu_tu"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "cth_chi_tieu"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "nam"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "cth_lich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "ccdc": [],
+   "chiTieu": [],
+   "lich": []
+  }
+ },
+ "saveCth": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "cth_lich"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "gte",
+     [
+      "id",
+      0
+     ]
+    ],
+    [
+     "eq",
+     [
+      "tham_chieu",
+      true
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "cth_lich"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "id",
+      [
+       8
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "cth_lich"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "ten": "b",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "cth_lich"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "ten": "a",
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "docKeHoachNgay": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ke_hoach_san_luong_ngay"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ],
+    [
+     "lte",
+     [
+      "ngay",
+      "2026-12-31"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveKeHoachNgay": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ke_hoach_san_luong_ngay"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "voyage_id",
+      1
+     ]
+    ],
+    [
+     "in",
+     [
+      "ngay",
+      [
+       "2026-12-02"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "ke_hoach_san_luong_ngay"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "voyage_id": 1,
+        "ngay": "2026-12-01",
+        "khoi_luong": 5,
+        "ghi_chu": "ben:1|2",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "voyage_id,ngay"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveKeHoachKho": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_ke_hoach"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "id",
+      [
+       5
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_ke_hoach"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "ten_bai": "Kho F",
+        "hang": "T",
+        "ky": "2026-12",
+        "loai_ky": "thang",
+        "huong": "nhap",
+        "so_luong": 1
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_ke_hoach"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "so_luong": 2,
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      4
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveDmBang": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc_bang"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "data": {
+        "a": 1
+       },
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc_bang"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "bang": "pa_suc_chua",
+        "data": {
+         "b": 2
+        },
+        "thu_tu": 100000
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteDmBang": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc_bang"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "id",
+      [
+       1,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "loadTonPhanLoai": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_ton_phan_loai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      9999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "addTonPhanLoai": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_ton_phan_loai"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "ngay": "2026-12-01",
+        "hang": "T",
+        "phan_loai": "dau_co",
+        "so_luong": 1
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteTonPhanLoai": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_ton_phan_loai"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "addGiaoDich": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "id": 1,
+        "ten_bai": "Kho F",
+        "ten_khu": "F01",
+        "hang": "Thép",
+        "so_luong": 5,
+        "ngay": "2026-12-01",
+        "loai": "nhap"
+       },
+       {
+        "id": 2,
+        "ten_bai": "Kho F",
+        "ten_khu": "F01",
+        "hang": "Thép",
+        "so_luong": 5,
+        "ngay": "2026-12-01",
+        "loai": "nhap"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "updateGiaoDich": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "so_luong": 9
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      4
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteGiaoDich": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      4
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveLo": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_lo"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "so_lo": "L1",
+        "hang": "T",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "so_lo",
+       "ignoreDuplicates": false
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "loadGiaoDichBai": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "in",
+     [
+      "ten_bai",
+      [
+       "Kho F",
+       "Kho G"
+      ]
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "in",
+     [
+      "den_bai",
+      [
+       "Kho F",
+       "Kho G"
+      ]
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "loadGiaoDichKhoang": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_giao_dich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-11-01"
+     ]
+    ],
+    [
+     "lte",
+     [
+      "ngay",
+      "2026-12-20"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteVoyage": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      7
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteAllVoyages": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyages"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "gte",
+     [
+      "id",
+      0
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "addEvent": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_events"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "voyage_id": 1,
+       "loai": "x"
+      }
+     ]
+    ],
+    [
+     "select",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteEvent": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_events"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      2
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "addTraHang": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_tra_hang"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "voyage_id": 1,
+       "khoi_luong": 3
+      }
+     ]
+    ],
+    [
+     "select",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteTraHang": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_tra_hang"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      2
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "addStop": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_stops"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "voyage_id": 1,
+       "loai": "stop"
+      }
+     ]
+    ],
+    [
+     "select",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "updateStop": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_stops"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "den": "x"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      2
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteStop": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "voyage_stops"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      2
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "upsertRows": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "berths"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ma": "B01",
+        "ten": "x",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ],
+      {
+       "onConflict": "ma"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "upsertRows#id": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "kho_bai"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "ten_bai": "b",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "kho_bai"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "ten_bai": "a",
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      1
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteRow": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "berths"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ma",
+      "B01"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteRows": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "berths"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "ma",
+      [
+       "B01",
+       "B02"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveCot": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc_cot"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ma"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "bang",
+      "vehicles"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc_cot"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ma": "c1",
+        "ten": "Cột 1",
+        "bang": "vehicles",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "listPhanQuyen": {
+  "truyVan": [
+   [
+    [
+     "rpc",
+     [
+      "ds_nguoi_dung",
+      null
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_xem"
+     ]
+    ],
+    [
+     "select",
+     [
+      "user_id,muc"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_nhom"
+     ]
+    ],
+    [
+     "select",
+     [
+      "user_id,nhom"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "users": [],
+   "xem": [],
+   "sua": [],
+   "chuaSql": false
+  }
+ },
+ "setQuyenTaiKhoan": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "user_xem"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "user_id",
+      "uid-1"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_nhom"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "user_id",
+      "uid-1"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_xem"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "user_id": "uid-1",
+        "muc": "tat_ca"
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_nhom"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "user_id": "uid-1",
+        "nhom": "linetime"
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_roles"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "user_id": "uid-1",
+       "vai_tro": "xem"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "setQuanTri": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "user_roles"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "user_id": "uid-1",
+       "vai_tro": "quan_tri"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "goiHamTaiKhoan": {
+  "truyVan": [
+   [
+    [
+     "functions.invoke",
+     [
+      "tao-tai-khoan",
+      {
+       "body": {
+        "hanh_dong": "xoa",
+        "user_id": "u"
+       }
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "ok": true
+  }
+ },
+ "taoTaiKhoan": {
+  "truyVan": [
+   [
+    [
+     "functions.invoke",
+     [
+      "tao-tai-khoan",
+      {
+       "body": {
+        "ten": "abc",
+        "mat_khau": "***"
+       }
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "ok": true
+  }
+ },
+ "suaTaiKhoan": {
+  "truyVan": [
+   [
+    [
+     "functions.invoke",
+     [
+      "tao-tai-khoan",
+      {
+       "body": {
+        "hanh_dong": "doi_ten",
+        "user_id": "uid-1",
+        "ten": "moi"
+       }
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_roles"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "user_id": "uid-1",
+       "ho_ten": "A",
+       "vai_tro": "xem"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "xoaTaiKhoan": {
+  "truyVan": [
+   [
+    [
+     "functions.invoke",
+     [
+      "tao-tai-khoan",
+      {
+       "body": {
+        "hanh_dong": "xoa",
+        "user_id": "uid-1"
+       }
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "ok": true
+  }
+ }
+}

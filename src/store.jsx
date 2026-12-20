@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DEMO } from "./config";
 import { BAC, tinhQuyen, emailTuTenDangNhap } from "./lib/quyen";
 import { makeDemoApi } from "./api/demoLoader";
-import { makeSupabaseApi } from "./api/supabaseApi";
+import { makeSupabaseApi } from "./adapters/supabase";
 import { canhBaoMo, NGUONG_MAC_DINH } from "./lib/checks";
 import { thangKhoang, congThang, thangCua } from "./lib/format";
 import { datThuTuBen } from "./lib/tenBen";
