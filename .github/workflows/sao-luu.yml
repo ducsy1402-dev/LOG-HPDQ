@@ -4,10 +4,6 @@
 # Chạy tay: tab Actions › "Sao lưu CSDL lên Google Drive" › Run workflow.
 name: Sao lưu CSDL lên Google Drive
 on:
-  # TẠM để chạy thử trước khi workflow có trên main (gỡ sau khi thử xong): chỉ nhánh thử + chỉ khi file này đổi
-  push:
-    branches: [claude/cool-curie-sugpza]
-    paths: [".github/workflows/sao-luu.yml"]
   schedule:
     - cron: "15 19 * * *"   # 19:15 UTC = 02:15 giờ Việt Nam
   workflow_dispatch:
@@ -49,4 +45,3 @@ jobs:
           name: sao-luu-ma-hoa
           path: sao-luu-ra/
           retention-days: 14
-# lần 4

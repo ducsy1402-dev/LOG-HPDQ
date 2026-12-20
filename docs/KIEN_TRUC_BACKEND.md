@@ -9,7 +9,7 @@ Số liệu đếm từ MÃ trong kho (`src/`, `sql/`, `scripts/`, `supabase/`, 
 |---|---|
 | GĐ0: CI (lint, kiểm thử, build, CSDL trên PostgreSQL thuần) | **Xong, đã chạy xanh trên GitHub** |
 | GĐ0: ESLint + luật cấm gọi Supabase ngoài adapter | **Xong** (0 lỗi; 45 cảnh báo biến thừa để dọn dần) |
-| GĐ0: sao lưu tự động lên Google Drive (chỉ đọc, mã hóa, không xóa) + thử khôi phục hằng tháng | **Mã xong, thử trọn vòng trên PostgreSQL cục bộ**; **chờ anh cấu hình 3 khóa** (`docs/VAN_HANH.md`) rồi chạy thử lần đầu |
+| GĐ0: sao lưu tự động lên Google Drive (chỉ đọc, mã hóa, không xóa) + thử khôi phục hằng tháng | **Đã thử với Supabase và Google Drive THẬT (20/12/2026)**: sao lưu 67 bảng (3 MB) lên Drive, khôi phục vào PostgreSQL 17 trống, bảng kê 68 dòng giống hệt, ma trận quyền đạt. **Lịch tự động mỗi ngày chỉ chạy khi workflow có trên `main`** và biến `SAO_LUU_BAT = true` |
 | GĐ0: tách `CLAUDE.md` (227 KB → 5 KB, không mất chữ) | **Xong** (`docs/QUY_TAC.md`, `docs/LICH_SU/`) |
 | GĐ0: bảng phiên bản migration `sql/45` + `db/migrate.sh` | **Xong**; **anh chạy `sql/45` một lần trên Supabase** |
 | GĐ2 (sớm): chạy toàn bộ `sql/` trên PostgreSQL thuần + ma trận quyền RLS | **Xong, đạt** (43 file SQL, 66 bảng, 185 chính sách; chạy lại lần 2 vẫn đạt) |

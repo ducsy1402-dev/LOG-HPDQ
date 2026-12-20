@@ -3,10 +3,6 @@
 # KHÔNG chạm Supabase thật. Chạy tay hoặc 03:00 ngày 1 hằng tháng (chỉ khi SAO_LUU_BAT = true).
 name: Thử khôi phục sao lưu
 on:
-  # TẠM để chạy thử trước khi workflow có trên main (gỡ sau khi thử xong): chỉ nhánh thử + chỉ khi file này đổi
-  push:
-    branches: [claude/cool-curie-sugpza]
-    paths: [".github/workflows/kiem-tra-khoi-phuc.yml"]
   schedule:
     - cron: "0 20 1 * *"
   workflow_dispatch:
@@ -50,4 +46,3 @@ jobs:
           bash jobs/sao-luu/khoi_phuc.sh "${{ steps.tai.outputs.file }}" "dbname=lg_khoiphuc host=localhost port=5432 user=postgres password=postgres" --tao-stub
       - name: Chạy lại ma trận quyền trên bản khôi phục
         run: bash db/tests/10_ma_tran_quyen.sh lg_khoiphuc
-# thử lại

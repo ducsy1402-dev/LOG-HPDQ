@@ -45,7 +45,7 @@ GitHub › kho `LOG-HPDQ` › **Settings › Secrets and variables › Actions �
 | `GDRIVE_CLIENT_ID` | Client ID ở bước 3a |
 | `GDRIVE_CLIENT_SECRET` | Client secret ở bước 3a |
 
-**Bước 5: chạy thử rồi bật lịch**
+**Bước 5: chạy thử rồi bật lịch** (workflow phải có trên nhánh `main` thì mới hiện nút *Run workflow* và mới chạy theo lịch; bản đầu đã được Claude chạy thử trên nhánh thử, kết quả đạt ngày 20/12/2026)
 1. GitHub › tab **Actions** › **Sao lưu CSDL lên Google Drive** › **Run workflow**. Chờ vài phút, dấu tích xanh là đạt; vào Google Drive thấy thư mục `LOG-HPDQ-sao-luu` có 3 file.
 2. Bật chạy mỗi ngày: **Settings › Secrets and variables › Actions › Variables › New repository variable**: tên `SAO_LUU_BAT`, giá trị `true`.
 3. Chạy tiếp **Actions › Thử khôi phục sao lưu › Run workflow** để chứng minh sao lưu dùng được (xem mục 2). Làm một lần ngay, sau đó tự chạy hằng tháng.
