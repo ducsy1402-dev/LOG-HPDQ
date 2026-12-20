@@ -20,25 +20,37 @@ Gói gồm: toàn bộ schema `public` (bảng, dữ liệu, hàm, quyền RLS) 
 1. Nghĩ một cụm mật khẩu dài (ít nhất 16 ký tự). **Cất ở nơi ngoài GitHub** (ghi sổ / trình quản lý mật khẩu). Mất cụm này thì các file sao lưu **không giải mã được**.
 
 **Bước 3: cho GitHub quyền đưa file lên Google Drive của anh** (quyền hẹp `drive.file`: chỉ thấy file do chính nó tạo, không đọc được Drive khác)
-1. Trên một máy tính Windows/Mac: tải **rclone** từ https://rclone.org/downloads/ (giải nén, không cần cài).
-2. Mở Terminal / Command Prompt tại thư mục rclone, chạy: `rclone authorize "drive" --drive-scope drive.file`
-3. Trình duyệt mở ra: đăng nhập tài khoản Google muốn lưu sao lưu, bấm cho phép.
-4. Quay lại cửa sổ lệnh: nó in một đoạn bắt đầu bằng `{"access_token":…` kết thúc `}`. **Sao chép nguyên đoạn đó** (cả dấu ngoặc nhọn).
+
+*3a. Tạo ứng dụng Google riêng* (rclone dùng chung một ứng dụng mặc định, hay bị Google báo `403 rate_limit_exceeded`; ứng dụng riêng thì không bị):
+1. Mở https://console.cloud.google.com, đăng nhập đúng tài khoản Google muốn lưu sao lưu. Bấm chọn dự án ở đầu trang › **Dự án mới (New project)** › đặt tên `LOG-HPDQ sao luu` › Tạo.
+2. Menu bên trái **API và dịch vụ (APIs & Services) › Thư viện (Library)** › tìm **Google Drive API** › **Bật (Enable)**.
+3. **API và dịch vụ › Màn hình yêu cầu đồng ý OAuth (OAuth consent screen)** (hoặc "Google Auth Platform"): bấm Bắt đầu; tên ứng dụng `LOG-HPDQ sao luu`; email hỗ trợ = email của anh; Đối tượng (Audience) chọn **Bên ngoài (External)**; email liên hệ = email của anh; đồng ý điều khoản; Tạo.
+4. **Quan trọng:** vào mục **Đối tượng (Audience)** › bấm **Xuất bản ứng dụng (Publish app)** › xác nhận để trạng thái thành **Đang sản xuất (In production)**. Nếu để "Đang thử nghiệm (Testing)" thì token chỉ sống **7 ngày** rồi sao lưu ngừng chạy. Quyền `drive.file` không nhạy cảm nên không cần Google duyệt; khi đăng nhập sẽ thấy cảnh báo "ứng dụng chưa được xác minh", bấm *Nâng cao › Tiếp tục*.
+5. **Thông tin xác thực (Credentials) › Tạo thông tin xác thực (Create credentials) › Mã ứng dụng khách OAuth (OAuth client ID)** › loại ứng dụng **Ứng dụng máy tính (Desktop app)** › Tạo. Sao chép **Client ID** và **Client secret** (dùng ở 3b và bước 4).
+
+*3b. Lấy token:*
+1. Trên máy tính Windows/Mac: tải **rclone** từ https://rclone.org/downloads/ (giải nén, không cần cài).
+2. Mở thư mục rclone, bấm vào thanh địa chỉ, gõ `cmd` rồi Enter. Trong cửa sổ đen chạy (thay `CLIENT_ID` và `CLIENT_SECRET` bằng hai giá trị ở 3a):
+   `rclone authorize "drive" --drive-client-id=CLIENT_ID --drive-client-secret=CLIENT_SECRET --drive-scope=drive.file`
+3. Trình duyệt mở ra: đăng nhập tài khoản Google, bấm cho phép.
+4. Quay lại cửa sổ lệnh: nó in một đoạn bắt đầu bằng `{"access_token":…` kết thúc `}` (nằm giữa hai dòng `Paste the following…` và `<---End paste`). **Sao chép nguyên đoạn đó.**
 
 **Bước 4: đưa 3 giá trị vào GitHub**
-GitHub › kho `LOG-HPDQ` › **Settings › Secrets and variables › Actions › Secrets › New repository secret**, tạo 3 mục (đúng tên):
+GitHub › kho `LOG-HPDQ` › **Settings › Secrets and variables › Actions › Secrets › New repository secret**, tạo 5 mục (đúng tên):
 | Tên | Giá trị |
 |---|---|
 | `SAO_LUU_DB_URL` | chuỗi kết nối ở bước 1 |
 | `SAO_LUU_MAT_KHAU` | cụm mật khẩu ở bước 2 |
-| `GDRIVE_RCLONE_TOKEN` | đoạn `{"access_token":…}` ở bước 3 |
+| `GDRIVE_RCLONE_TOKEN` | đoạn `{"access_token":…}` ở bước 3b |
+| `GDRIVE_CLIENT_ID` | Client ID ở bước 3a |
+| `GDRIVE_CLIENT_SECRET` | Client secret ở bước 3a |
 
 **Bước 5: chạy thử rồi bật lịch**
 1. GitHub › tab **Actions** › **Sao lưu CSDL lên Google Drive** › **Run workflow**. Chờ vài phút, dấu tích xanh là đạt; vào Google Drive thấy thư mục `LOG-HPDQ-sao-luu` có 3 file.
 2. Bật chạy mỗi ngày: **Settings › Secrets and variables › Actions › Variables › New repository variable**: tên `SAO_LUU_BAT`, giá trị `true`.
 3. Chạy tiếp **Actions › Thử khôi phục sao lưu › Run workflow** để chứng minh sao lưu dùng được (xem mục 2). Làm một lần ngay, sau đó tự chạy hằng tháng.
 
-> Lưu ý: token Google (bước 3) có thể hết hạn nếu không dùng lâu hoặc anh đổi mật khẩu Google; khi đó workflow báo đỏ, chỉ cần làm lại bước 3 và cập nhật secret `GDRIVE_RCLONE_TOKEN`. GitHub tự gửi email khi workflow lỗi.
+> Lưu ý: token Google (bước 3b) có thể hết hạn nếu không dùng lâu hoặc anh đổi mật khẩu Google; khi đó workflow báo đỏ, chỉ cần làm lại bước 3b và cập nhật secret `GDRIVE_RCLONE_TOKEN`. GitHub tự gửi email khi workflow lỗi.
 
 ## 2. Khôi phục
 
