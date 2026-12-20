@@ -1,11 +1,11 @@
 // HỢP ĐỒNG của lớp dữ liệu (Giai đoạn 1 kiến trúc Backend độc lập nhà cung cấp, 20/12/2026).
 // Giao diện web chỉ được biết các hàm dưới đây, KHÔNG biết Supabase hay nhà cung cấp nào. Mỗi nhà cung cấp là một ADAPTER cài đặt đủ các hàm này:
-//   src/adapters/supabase (hiện tại) · src/api/demoApi.js (?demo) · (sau này) adapters/http hoặc adapter PostgreSQL khác.
+//   src/adapters/supabase (hiện tại) · src/adapters/demo/chinh.js (?demo) · (sau này) adapters/http hoặc adapter PostgreSQL khác.
 // Thêm / đổi hàm: sửa ở đây TRƯỚC, rồi cài ở mọi adapter; test src/ports/hop_dong.test.js kiểm tra khớp.
 export const HOP_DONG = {
   // Phiên đăng nhập, vai trò, đổi mật khẩu
   phien: [
-    "getSession", "layToken", "onAuth", "signIn", "signOut",
+    "getSession", "layToken", "cauNoiTTP", "onAuth", "signIn", "signOut",
     "doiMatKhau", "dauVanTay", "getRole",
   ],
   // Tải dữ liệu ban đầu

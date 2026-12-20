@@ -11,7 +11,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import "./index.css";
 import App from "./App";
 import { DEMO } from "./config";
-import { napDemo } from "./api/demoLoader";
+import { napDemo } from "./adapters/demo/nap";
 
 // Bản demo cần nạp mã dữ liệu mẫu trước khi vẽ; web thật vẽ ngay
 (DEMO ? napDemo() : Promise.resolve()).then(() => createRoot(document.getElementById("root")).render(<StrictMode><App /></StrictMode>));

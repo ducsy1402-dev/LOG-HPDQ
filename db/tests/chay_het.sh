@@ -10,7 +10,7 @@ for f in $(ls sql/*.sql | sort -V); do b=$(basename "$f"); case "$b" in 01_*|02_
 done; echo "đạt"
 echo "=== 3. Ma trận quyền (RLS) ==="; db/tests/10_ma_tran_quyen.sh | grep -E "SAI|Tổng"
 echo "=== 4. Phiên bản migration: dựng CSDL mới chỉ bằng db/migrate.sh ==="
-dropdb --if-exists lg_moi && createdb lg_moi; psql -X -q -d lg_moi -f db/tests/00_stub_supabase.sql; psql -X -q -d lg_moi -c "insert into auth.users(email) values ('dieudocanghpdq@gmail.com')"
+dropdb --if-exists lg_moi && createdb lg_moi; psql -X -q -d lg_moi -f db/providers/postgres_thuan.sql; psql -X -q -d lg_moi -c "insert into auth.users(email) values ('dieudocanghpdq@gmail.com')"
 PGDATABASE=lg_moi db/migrate.sh --ap-dung | tail -1; PGDATABASE=lg_moi db/migrate.sh | tail -1
 db/tests/10_ma_tran_quyen.sh lg_moi | grep -E "SAI|Tổng"
 echo "=== 5. Sao lưu → khôi phục → đối chiếu ==="; db/tests/20_sao_luu_khoi_phuc.sh

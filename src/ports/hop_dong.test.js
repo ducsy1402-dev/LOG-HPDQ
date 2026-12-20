@@ -13,7 +13,7 @@ describe("Hợp đồng lớp dữ liệu (ports)", () => {
     expect(thuaHam(api)).toEqual([]);
   });
   it("adapter demo (?demo) cài đủ hợp đồng", async () => {
-    const { makeDemoApi } = await import("../api/demoApi.js");
+    const { makeDemoApi } = await import("../adapters/demo/chinh.js");
     const api = makeDemoApi();
     expect(thieuHam(api)).toEqual([]);
   });
@@ -30,7 +30,7 @@ describe("Hợp đồng lớp dữ liệu Thiết bị cơ giới", () => {
   });
   it("adapter demo cài đủ hợp đồng", async () => {
     vi.stubGlobal("location", { search: "?demo", hash: "", href: "http://localhost/?demo" }); // demo đọc ?demo từ địa chỉ trang
-    const { demoApi } = await import("../thietbi/api/demoApi.js");
+    const { demoApi } = await import("../adapters/demo/thietBi.js");
     expect(thieuHamTB(await demoApi())).toEqual([]);
   });
 });

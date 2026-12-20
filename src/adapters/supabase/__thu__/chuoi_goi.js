@@ -36,7 +36,7 @@ const NHOM_SL = (huongVT) => [
 ];
 // Mỗi mục: [tên hàm, [tham số…]]. Có thể nhiều ca cho một hàm (tên_hàm#2). Hàm mới thêm vào adapter PHẢI có ca mẫu ở đây (test kiểm).
 export const MAU_GOI = {
-  "getSession": [], "layToken": [], "onAuth": [() => {}], "signIn": ["a@b.c", "mk"], "signOut": [],
+  "getSession": [], "layToken": [], "cauNoiTTP": [], "onAuth": [() => {}], "signIn": ["a@b.c", "mk"], "signOut": [],
   "doiMatKhau": ["a@b.c", "cu", "moimoimoi"], "dauVanTay": [], "getRole": ["uid-1"],
   "loadAll": [{ tu: "2026-12-01T00:00:00.000Z", xemTien: false }],
   "loadAll#nhe": [{ tu: "2026-12-01T00:00:00.000Z", xemTien: true, nhe: true }],

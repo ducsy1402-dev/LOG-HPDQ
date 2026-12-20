@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DEMO } from "./config";
-import { makeThietBiApi } from "../adapters/supabase/thietBi";
+import { DEMO } from "../config";
+import { taoApiThietBi } from "../adapters/chon";
 import { derive, DEFAULT_T } from "./lib/compute";
 import { addDays, today } from "./lib/utils";
 import { giuThamChieu } from "../lib/giuThamChieu";
@@ -53,7 +53,7 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     (async () => {
-      const a = DEMO ? await (await import("./api/demoApi")).demoApi() : makeThietBiApi();
+      const a = await taoApiThietBi();
       setApi(a);
     })().catch(fail);
   }, [fail]);

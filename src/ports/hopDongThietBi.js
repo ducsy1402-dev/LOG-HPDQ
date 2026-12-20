@@ -1,5 +1,5 @@
 // HỢP ĐỒNG lớp dữ liệu của phần THIẾT BỊ CƠ GIỚI (Giai đoạn 1 kiến trúc Backend độc lập nhà cung cấp, 20/12/2026).
-// Giao diện Thiết bị cơ giới chỉ biết các hàm này (qua useThietBi().api); adapter Supabase: src/adapters/supabase/thietBi.js; demo: src/thietbi/api/demoApi.js.
+// Giao diện Thiết bị cơ giới chỉ biết các hàm này (qua useThietBi().api); adapter Supabase: src/adapters/supabase/thietBi.js; demo: src/adapters/demo/thietBi.js.
 export const HOP_DONG_THIET_BI = [
   "getSession", "onAuth", "signIn", "signOut", "getRole",
   "loadAll", "savePlanParams", "insertPlanJob", "updatePlanJob",

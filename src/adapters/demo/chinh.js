@@ -1,13 +1,13 @@
 // Backend giả lập cho ?demo: cùng giao diện với supabaseApi, dữ liệu nằm trong bộ nhớ (mất khi tải lại trang).
 // Kiểm tra quyền giống RLS để thử vai trò: ?demo=xem | nhap | quan_ly (mặc định quản trị).
-import { chiaDeuTheoGio, dauMocKH } from "../lib/keHoachNgay";
-import { klCanLam } from "../lib/linetime";
-import { tonKhoTheoSo } from "../lib/tonDau";
-import { demoData } from "../data/demoData";
-import { DEMO_ROLE, DEMO_NHOM } from "../config";
-import { NHOM, khoaDong, tuDb } from "../lib/sanLuongTT";
-import { congThang } from "../lib/format";
-import cthSeed from "../data/cthSeed.json";
+import { chiaDeuTheoGio, dauMocKH } from "../../lib/keHoachNgay";
+import { klCanLam } from "../../lib/linetime";
+import { tonKhoTheoSo } from "../../lib/tonDau";
+import { demoData } from "../../data/demoData";
+import { DEMO_ROLE, DEMO_NHOM } from "../../config";
+import { NHOM, khoaDong, tuDb } from "../../lib/sanLuongTT";
+import { congThang } from "../../lib/format";
+import cthSeed from "../../data/cthSeed.json";
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -62,6 +62,7 @@ export function makeDemoApi() {
   return {
     demo: true,
     async getSession() { return { user: { id: "demo", email: "demo@local" } }; },
+    cauNoiTTP() { return { url: "", key: "", layToken: async () => null }; }, // demo: không có CSDL thật nên không có cầu nối
     async layToken() { return null; },
     onAuth() { return { unsubscribe() {} }; },
     async signIn() { return this.getSession(); },

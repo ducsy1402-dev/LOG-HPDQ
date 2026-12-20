@@ -1,10 +1,10 @@
 // Backend giả lập chạy trong trình duyệt (mở trang với ?demo).
 // Dữ liệu xe/thông số/hàng hóa là dữ liệu thật; sự kiện và quân số được sinh ngẫu nhiên.
 // Mọi thay đổi chỉ nằm trong bộ nhớ, tải lại trang là mất.
-import { today, addDays, diffDays } from "../lib/utils";
+import { today, addDays, diffDays } from "../../thietbi/lib/utils";
 import { DEMO_NHOM } from "../../config";
-import { buildDemands, mapLoaiPt, dungLoai, dungTaiTrong, rulesOf } from "../lib/plan";
-import { chienDichMau } from "../lib/chienDichMau";
+import { buildDemands, mapLoaiPt, dungLoai, dungTaiTrong, rulesOf } from "../../thietbi/lib/plan";
+import { chienDichMau } from "../../thietbi/lib/chienDichMau";
 
 // Dữ liệu mẫu Book12 của demo đã duyệt (mốc gốc 13/10/2026, được dời theo ngày hiện tại)
 const GOC = "2026-10-13";
@@ -37,7 +37,7 @@ const PHAN_BO = {
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 export async function demoApi() {
-  const seed = (await import("../data/seed.json")).default;
+  const seed = (await import("../../thietbi/data/seed.json")).default;
   // ?demo=quan_ly (vai trò của phần Cảng) dùng như Nhập liệu ở phần Thiết bị cơ giới
   const q = new URLSearchParams(location.search).get("demo");
   const role = q === "quan_ly" ? "nhap" : ["xem", "nhap", "quan_tri"].includes(q) ? q : "quan_tri";

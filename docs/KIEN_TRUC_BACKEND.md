@@ -15,8 +15,9 @@ Số liệu đếm từ MÃ trong kho (`src/`, `sql/`, `scripts/`, `supabase/`, 
 | GĐ2 (sớm): chạy toàn bộ `sql/` trên PostgreSQL thuần + ma trận quyền RLS | **Xong, đạt** (43 file SQL, 66 bảng, 185 chính sách; chạy lại lần 2 vẫn đạt) |
 | GĐ1: adapter Supabase Cảng / Kho / Danh mục / Phân quyền tách 8 phần theo miền + hợp đồng `src/ports/` + bản chụp chuỗi gọi | **Xong** (75 ca khớp từng lệnh với mã gốc) |
 | GĐ1: adapter Thiết bị cơ giới chuyển vào `src/adapters/supabase/thietBi.js` + hợp đồng + bản chụp | **Xong** (56 ca khớp) |
-| GĐ1 còn lại: hợp nhất 2 store, cấu hình URL/khóa bằng biến môi trường, cầu TTP đi qua adapter, đưa `demoApi` vào `adapters/demo/` | Chưa làm |
-| GĐ2 còn lại: hàm `app.user_id()` bọc `auth.uid()`, bảng `app_users` thay `auth.users`, `pg_cron` → `jobs/` | Chưa làm (cần anh duyệt từng thao tác trên CSDL thật) |
+| GĐ1: demo vào `src/adapters/demo/`; chọn adapter ở một nơi (`adapters/chon.js`); cấu hình URL/khóa Supabase vào `adapters/supabase/cauHinh.js` (đổi được bằng biến môi trường `VITE_SUPABASE_*`); cầu Điều hành TTP đi qua adapter (`api.cauNoiTTP()`); xóa `thietbi/config.js` (còn ghi project CŨ đã bị xóa) | **Xong** (bản chụp chuỗi gọi vẫn khớp, chỉ thêm 1 ca mới) |
+| GĐ1: hợp nhất 2 store của giao diện (`store.jsx`, `thietbi/store.jsx`) | **Quyết định: không hợp nhất.** Độc lập nhà cung cấp đã đạt ở tầng adapter; gộp hai store là sửa lại hầu hết màn hình mà không thêm khả năng đổi nhà cung cấp. Cả hai store lấy api từ `adapters/chon.js` và dùng chung phiên đăng nhập |
+| GĐ2: hàm `app.user_id()`, bảng `app_users`, `pg_cron` → `jobs/` | **Quyết định: không làm** (an toàn hơn cho dữ liệu thật). Nhà cung cấp chỉ cần cung cấp lại 4 thứ (`auth.uid()`, bảng `auth.users`, 3 vai trò, quyền mặc định) ở `db/providers/`, đã được CI chứng minh; không viết lại 77 chính sách trên CSDL đang chạy. `pg_cron` không cần vì việc dọn đã chạy trong web |
 | GĐ3, GĐ4 | Chưa làm (theo khuyến nghị: chỉ khi cần) |
 
 **Chứng cứ "chuyển được":** CI dựng CSDL từ `sql/` trên PostgreSQL 16 thuần (chỉ giả lập `auth.uid()`, vai trò `anon/authenticated`, bảng `auth.users`), chạy ma trận quyền (ai đọc / ghi được gì) và vòng sao lưu → khôi phục → đối chiếu từng bảng đều đạt. Phát hiện khi làm: bảng `public` có khóa ngoại tới `auth.users` nên khi khôi phục phải nạp tài khoản TRƯỚC (đã xử lý ở `khoi_phuc.sh`).

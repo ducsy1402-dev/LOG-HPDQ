@@ -1,11 +1,14 @@
 // Phiên đăng nhập, vai trò, đổi mật khẩu. Một phần của adapter Supabase (Giai đoạn 1 kiến trúc Backend độc lập nhà cung cấp, 20/12/2026): NƠI DUY NHẤT được gọi Supabase.
 // Hợp đồng (tên hàm) khai báo ở src/ports/hopDong.js; bản chụp chuỗi gọi ở __golden__ bảo đảm hành vi không đổi.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./cauHinh";
 import { ok, thu } from "./tienIch";
 
 export function taoPhien({ sb }) {
   return {
     demo: false,
     async getSession() { return (await sb.auth.getSession()).data.session; },
+    // Cầu nối cho web B (Điều hành TTP, khung riêng): địa chỉ + khóa công khai + hàm lấy mã đăng nhập hiện tại. Giao diện KHÔNG đọc cấu hình Supabase trực tiếp.
+    cauNoiTTP() { return { url: SUPABASE_URL, key: SUPABASE_ANON_KEY, layToken: () => this.layToken() }; },
     // Điều hành TTP (web B nhúng trong khung): lấy mã truy cập hiện tại (tự làm mới khi hết hạn) để web B dùng CHUNG phiên đăng nhập, không đăng nhập lần nữa
     async layToken() { return (await sb.auth.getSession()).data.session?.access_token || null; },
     onAuth(cb) { return sb.auth.onAuthStateChange((_e, s) => cb(s)).data.subscription; },

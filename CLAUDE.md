@@ -14,7 +14,7 @@ Chủ dự án: Lê Đức Sỹ, không phải lập trình viên. **Trả lời
 2. **Chỉ đẩy lên `main` (web thật) khi anh nói "đẩy lên web".** Trước khi đẩy: kiểm tra fast-forward, CI xanh; sau khi đẩy báo anh Ctrl+F5 và cần thử gì.
 3. **Thay đổi CSDL = file SQL mới** đánh số tiếp trong `sql/` (chạy được nhiều lần, chỉ thêm / nới, không xóa dữ liệu); báo anh chạy trong Supabase **trước** khi đẩy code. Ghi vào bảng phiên bản: `db/migrate.sh`, `sql/45`.
 4. Commit kết thúc bằng `Co-Authored-By: Claude <model> <noreply@anthropic.com>` đúng model đang làm.
-5. **Không đưa secret / service_role vào mã**. `src/config.js` chỉ dùng khóa công khai `sb_publishable_…`.
+5. **Không đưa secret / service_role vào mã**. Kết nối Supabase ở `src/adapters/supabase/cauHinh.js` chỉ dùng khóa công khai `sb_publishable_…` (đổi project bằng biến môi trường `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` khi build, không cần sửa mã).
 6. Ghi lỗi / yêu cầu anh báo vào `docs/TASKS.md`. Ghi quyết định mới vào `docs/LICH_SU/<mảng>.md` (nhật ký) và, nếu là quy tắc lâu dài, vào `docs/QUY_TAC.md`.
 7. **Kiến trúc** (đã duyệt 20/12/2026): không gọi Supabase trực tiếp ngoài lớp adapter; công thức nghiệp vụ là hàm thuần trong `src/lib` kèm kiểm thử; MỘT nơi tính cho mỗi con số (xem QUY_TAC). Lộ trình ở `docs/KIEN_TRUC_BACKEND.md`.
 
@@ -32,5 +32,5 @@ Tổng quan · **Khai thác Cảng** (Linetime tàu cập bến, phiếu chuyế
 
 ## Nơi đặt logic
 - Phần Cảng / Kho: `src/lib/` (`linetime.js`, `laytime.js`, `capBen.js`, `kho.js`, `tonDau.js`, `danTau*.js`, `dongBoTau.js`, `ttpTon.js`, `doiChieuSAP.js`…). Thiết bị cơ giới: `src/thietbi/lib/` (`compute.js`, `plan.js`, `chienDich.js`). Quyền: `src/lib/quyen.js` + SQL 27.
-- Gọi dữ liệu: **chỉ** qua adapter `src/adapters/supabase/` (chia theo miền: `cang`, `kho`, `sanLuong`, `danhMuc`, `phanQuyen`, `phien`, `taiDuLieu`, `dongBo`, `thietBi`); hợp đồng ở `src/ports/`; demo `src/api/demoApi.js`, `src/thietbi/api/demoApi.js`. Thêm / đổi hàm: sửa `src/ports/hopDong*.js`, cài ở adapter, thêm ca mẫu ở `src/adapters/supabase/__thu__/chuoi_goi.js` và chụp lại bản vàng (`CAP_NHAT_GOLDEN=1 npx vitest run src/adapters`). ESLint cấm import supabase-js ngoài adapter và cấm giao diện import adapter.
+- Gọi dữ liệu: **chỉ** qua adapter `src/adapters/supabase/` (chia theo miền: `cang`, `kho`, `sanLuong`, `danhMuc`, `phanQuyen`, `phien`, `taiDuLieu`, `dongBo`, `thietBi`); hợp đồng ở `src/ports/`; demo `src/adapters/demo/` (`chinh.js`, `thietBi.js`); chọn adapter ở MỘT nơi: `src/adapters/chon.js`; hợp đồng CSDL với nhà cung cấp: `db/providers/README.md`. Thêm / đổi hàm: sửa `src/ports/hopDong*.js`, cài ở adapter, thêm ca mẫu ở `src/adapters/supabase/__thu__/chuoi_goi.js` và chụp lại bản vàng (`CAP_NHAT_GOLDEN=1 npx vitest run src/adapters`). ESLint cấm import supabase-js ngoài adapter và cấm giao diện import adapter.
 - CSDL: `sql/` (01…45, chạy lần lượt), `db/` (kiểm thử, `migrate.sh`), `jobs/sao-luu/` (sao lưu / khôi phục), `supabase/functions/` (Edge Function `tao-tai-khoan`).

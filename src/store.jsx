@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DEMO } from "./config";
 import { BAC, tinhQuyen, emailTuTenDangNhap } from "./lib/quyen";
-import { makeDemoApi } from "./api/demoLoader";
-import { makeSupabaseApi } from "./adapters/supabase";
+import { taoApiChinh } from "./adapters/chon";
 import { canhBaoMo, NGUONG_MAC_DINH } from "./lib/checks";
 import { thangKhoang, congThang, thangCua } from "./lib/format";
 import { datThuTuBen } from "./lib/tenBen";
@@ -24,7 +23,7 @@ export function AppProvider({ children }) {
   const luot = useRef(new Set());
   const ganChuyen = useRef(() => {}); // cập nhật chuyến trong bộ nhớ ngay khi ghi xong (gán bên dưới, sau khi có setRaw)
   const api = useMemo(() => {
-    const goc = DEMO ? makeDemoApi() : makeSupabaseApi();
+    const goc = taoApiChinh();
     const TUC_THI = new Set(["insertVoyages", "updateVoyage", "deleteVoyage"]);
     return new Proxy(goc, { get: (t, k) => { const f = t[k]; return typeof f === "function" ? (...a) => { luot.current.add(String(k)); const kq = f.apply(t, a); if (TUC_THI.has(k)) Promise.resolve(kq).then((v) => ganChuyen.current(String(k), a, v)).catch(() => {}); return kq; } : f; } });
   }, []);

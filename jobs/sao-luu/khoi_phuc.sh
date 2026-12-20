@@ -16,7 +16,7 @@ CO=$(q -c "select count(*) from pg_tables where schemaname='public'")
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 echo "1/5 giải mã"; printf '%s' "$SAO_LUU_MAT_KHAU" | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 -d -o "$TMP/goi.tar" "$FILE"
 tar -C "$TMP" -xf "$TMP/goi.tar"
-[ "$STUB" = "--tao-stub" ] && { echo "2/5 dựng phần giả lập Supabase"; q -v ON_ERROR_STOP=1 -f "$GOC/db/tests/00_stub_supabase.sql" >/dev/null; } || echo "2/5 (bỏ qua giả lập)"
+[ "$STUB" = "--tao-stub" ] && { echo "2/5 dựng phần giả lập Supabase"; q -v ON_ERROR_STOP=1 -f "$GOC/db/providers/postgres_thuan.sql" >/dev/null; } || echo "2/5 (bỏ qua giả lập)"
 echo "3/5 nạp tài khoản TRƯỚC (bảng public có khóa ngoại tới auth.users)"
 if [ -s "$TMP/auth_users.csv" ] && [ -n "$(q -c "select 1 from pg_tables where schemaname='auth' and tablename='users'")" ]; then
   psql -X -q --dbname="$DICH" -c "\copy auth.users (id,email,encrypted_password,email_confirmed_at,raw_user_meta_data,raw_app_meta_data,created_at,updated_at) from '$TMP/auth_users.csv' csv header" \

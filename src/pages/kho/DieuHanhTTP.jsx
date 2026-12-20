@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useApp } from "@/store";
-import { DEMO, SUPABASE_URL, SUPABASE_ANON_KEY } from "@/config";
+import { DEMO } from "@/config";
 import { docChungTTP, luuDuongBoTTP } from "@/lib/ttpChung";
 
 // Điều hành TTP (anh Sỹ 19/12/2026): web B (Kiểm tra tồn xuất / Logistics Control Center, thép dài) của đồng nghiệp, chạy trong khung riêng
@@ -15,9 +15,10 @@ export default function DieuHanhTTP({ mo, onDong, kho }) {
   useEffect(() => { if (mo) setDaMo(true); }, [mo]);
   // Gán ngay lúc vẽ (không đợi effect) để khung con đọc được ngay khi tải; gán lại mỗi lần vẽ nên quyền mới có hiệu lực ở lần web B hỏi tiếp theo
   if (typeof window !== "undefined") {
+    const cau = api.cauNoiTTP(); // địa chỉ + khóa công khai + hàm lấy mã đăng nhập: do adapter cung cấp, giao diện không biết nhà cung cấp
     window.__lgTTP = {
-      url: SUPABASE_URL, key: SUPABASE_ANON_KEY,
-      layToken: () => api.layToken(),
+      url: cau.url, key: cau.key,
+      layToken: () => cau.layToken(),
       nguoiDung: () => ({ id: user?.id, email: user?.email, sua: !!quyen.ttp }),
       // Số liệu dùng chung với web chính (nhóm hàng TTP: NHOM_TTP): xem lib/ttpChung.js
       docChung: (thang) => docChungTTP(api, thang, kho),

@@ -8,7 +8,7 @@ DB="${1:-lg_thu}"
 case "${PGHOST:-}" in *supabase.co*|*supabase.com*|*pooler*) echo "TỪ CHỐI: máy chủ trông như Supabase thật (${PGHOST})." >&2; exit 2;; esac
 PSQL="psql -X -q -v ON_ERROR_STOP=1 -d $DB"
 dropdb --if-exists "$DB" && createdb "$DB"
-$PSQL -f db/tests/00_stub_supabase.sql
+$PSQL -f db/providers/postgres_thuan.sql
 # Tài khoản mẫu để 04_cap_quyen.sql chạy được (đúng email trong file đó)
 $PSQL -c "insert into auth.users(email) values ('dieudocanghpdq@gmail.com') on conflict do nothing"
 loi=0
