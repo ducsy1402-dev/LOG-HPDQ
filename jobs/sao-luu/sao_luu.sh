@@ -14,6 +14,13 @@ if [ -n "${SAO_LUU_DB_URL:-}" ] && [[ "$SAO_LUU_DB_URL" == *pooler.supabase.com*
   [[ "$NGUOI" == postgres.* ]] || { echo "LỖI CẤU HÌNH: chuỗi kết nối Session pooler phải có tên người dùng dạng postgres.<mã project> (hiện là '$NGUOI'). Lấy lại chuỗi ở Supabase › Connect › Direct › Session pooler." >&2; exit 1; }
   [[ "$SAO_LUU_DB_URL" == *:5432/* ]] || { echo "LỖI CẤU HÌNH: Session pooler dùng cổng 5432 (cổng 6543 là loại khác)." >&2; exit 1; }
 fi
+# Chẩn đoán chuỗi kết nối (KHÔNG in mật khẩu): giúp thấy chuỗi trên GitHub đang sai ở đâu
+if [ -n "${SAO_LUU_DB_URL:-}" ]; then
+  _R="${SAO_LUU_DB_URL#*://}"; _U="${_R%%:*}"; _R2="${_R#*:}"; _P="${_R2%@*}"; _H="${_R2##*@}"
+  _OK=co; [[ "$_P" =~ ^[A-Za-z0-9]+$ ]] || _OK=KHONG
+  echo "Chẩn đoán kết nối: người dùng=$_U | mật khẩu: ${#_P} ký tự, chỉ chữ và số=$_OK | máy chủ/cổng/csdl=${_H}" | sed -E 's/[[:space:]]+$//'
+  [ "$_OK" = co ] || echo "GỢI Ý: mật khẩu có ký tự đặc biệt / khoảng trắng / dấu ngoặc: đặt lại chỉ gồm chữ và số." >&2
+fi
 export PGOPTIONS="-c default_transaction_read_only=on -c timezone=UTC"
 
 echo "1/5 sao lưu schema public (cấu trúc + dữ liệu + hàm + RLS)"
