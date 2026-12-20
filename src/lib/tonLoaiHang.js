@@ -3,11 +3,13 @@
 //   • tonTheoLoaiHang: tồn hiện tại, sức chứa và % lấp đầy theo loại hàng. Sức chứa của gian / lô cố định hàng tính trọn cho hàng đó; gian / lô chứa nhiều hàng chia theo tỉ lệ tồn;
 //     gian / lô đang trống mà đã khai hàng thì tính cho hàng khai báo. Gian / lô chưa có hàng nào thì không thuộc loại hàng nào.
 //   • duBaoDay: "nếu không xuất bán thì bao lâu đầy" = (sức chứa − tồn) ÷ nhập mỗi ngày. Nhập mỗi ngày lấy kế hoạch nhập đang có hiệu lực hôm nay (Kế hoạch xuất/nhập kho), không có thì bình quân 30 ngày gần nhất theo sổ.
+//     Thứ tự nguồn nhập mỗi ngày (20/12/2026): kế hoạch nhập kho hiệu lực hôm nay → bình quân thực tế 30 ngày → hàng CHƯA CÓ nhập thực tế thì Kế hoạch sản xuất chia đều theo ngày của kỳ (nhapSanXuat).
 //     Thêm cột "theo xu hướng" = (sức chứa − tồn) ÷ (nhập − xuất bình quân 30 ngày) để đối chiếu khi vẫn xuất bán như hiện nay.
 import { khuCuaKeHoach, ngayStr } from "./kho";
 import { khoaDiem } from "./bieuDoSanLuong";
 import { plain } from "./format";
-import { ngayCuaKeHoach, rutGonKeHoach, ngayHieuLuc } from "./keHoachKy";
+import { ngayCuaKeHoach, rutGonKeHoach, ngayHieuLuc, ngayCuaKy } from "./keHoachKy";
+import { loaiKyCua } from "./keHoachTH";
 
 const DAY = 864e5, r2 = (x) => Math.round((+x || 0) * 100) / 100;
 const KHONG_NHOM = "(chưa có nhóm)";
@@ -27,9 +29,32 @@ export function tonTheoLoaiHang({ kho, loai, nhomOf }) {
   return [...m.values()].filter((x) => x.ton > 1e-6 || x.sucChua > 0).map((x) => ({ ...x, ton: r2(x.ton), sucChua: r2(x.sucChua), lapDay: x.sucChua > 0 ? x.ton / x.sucChua : null })).sort((a, b) => b.ton - a.ton);
 }
 
+// NHẬP THEO KẾ HOẠCH SẢN XUẤT (anh Sỹ 20/12/2026): khi một hàng KHÔNG có nhập thực tế (và không có kế hoạch nhập kho đang hiệu lực) thì lấy số của Kế hoạch sản xuất
+// (Kế hoạch tổng hợp › Kế hoạch dài hạn › Kế hoạch sản xuất, bảng kh_tong_hop loại san_xuat) CHIA ĐỀU theo ngày của kỳ: tổng của kỳ ÷ số ngày của CẢ kỳ.
+// rows = [{ loai?, ky: "2026-12" | "2026-Q4" | "2026", hang, tong }]. Mỗi ngày lấy kỳ NGẮN NHẤT phủ ngày đó mà hàng có số > 0 (tháng, rồi quý, rồi năm; cùng nguyên tắc rutGonKeHoach của kế hoạch kho).
+// Trả hàm (khóa hàng k, ngày yyyy-mm-dd) => { moiNgay, ky, loai, tong, soNgay } | null. Hàng ghép theo khóa loại hàng của nhomOf (cùng cách với kế hoạch kho).
+const THU_TU_KY = { thang: 0, quy: 1, nam: 2 };
+export function nhapSanXuat(rows, nhomOf) {
+  const gop = new Map();
+  for (const r of rows || []) {
+    if ((r.loai && r.loai !== "san_xuat") || !r.hang || !r.ky) continue;
+    const t = +r.tong; if (!(t > 0)) continue;
+    const k = nhanCua(nhomOf, r.hang).k, id = `${k}|${r.ky}`, o = gop.get(id) || { k, ky: String(r.ky), loai: loaiKyCua(r.ky), tong: 0 };
+    o.tong += t; gop.set(id, o);
+  }
+  const theoK = new Map();
+  for (const o of gop.values()) {
+    const nd = ngayCuaKy(o.loai, o.ky), e = { ...o, soNgay: nd.length, dau: nd[0], cuoi: nd[nd.length - 1], moiNgay: o.tong / nd.length };
+    if (!theoK.has(o.k)) theoK.set(o.k, []);
+    theoK.get(o.k).push(e);
+  }
+  for (const ds of theoK.values()) ds.sort((a, b) => THU_TU_KY[a.loai] - THU_TU_KY[b.loai]);
+  return (k, ngay) => (theoK.get(k) || []).find((e) => ngay >= e.dau && ngay <= e.cuoi) || null;
+}
+
 // Trạng thái: da_day | gap (đầy trong ≤ 7 ngày) | chu_y (≤ 30 ngày) | on | khong_nhap (không có nhập, không đầy) | thieu_suc_chua
-export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], now = Date.now(), soNgayBQ = 30 }) {
-  const homNay = ngayStr(now), tu = ngayStr(now - soNgayBQ * DAY);
+export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], keHoachSX = [], now = Date.now(), soNgayBQ = 30 }) {
+  const homNay = ngayStr(now), tu = ngayStr(now - soNgayBQ * DAY), sx = nhapSanXuat(keHoachSX, nhomOf);
   const loaiKey = new Map(kho.dong.map((d) => [d.key, d.loai])), loaiOf = (b, h, khu) => loaiKey.get(kho.gan(b, h, khu));
   const nhap = new Map(), xuat = new Map();
   for (const g of giaoDich) {
@@ -48,13 +73,14 @@ export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], now =
     khNhap.set(k, (khNhap.get(k) || 0) + (+r.khoi_luong || 0) / (nd.length || 1));
   }
   return tonTheoLoaiHang({ kho, loai, nhomOf }).map((x) => {
-    const bq = nhap.get(x.k) || 0, kh = khNhap.get(x.k) || 0, nhapNgay = kh > 0 ? kh : bq, xuatNgay = xuat.get(x.k) || 0;
+    // Thứ tự nguồn nhập mỗi ngày: (1) kế hoạch nhập kho đang hiệu lực hôm nay → (2) bình quân thực tế 30 ngày → (3) Kế hoạch sản xuất chia đều (chỉ khi chưa có nhập thực tế)
+    const bq = nhap.get(x.k) || 0, kh = khNhap.get(x.k) || 0, s = kh > 0 || bq > 0 ? null : sx(x.k, homNay), nhapNgay = kh > 0 ? kh : bq > 0 ? bq : s ? s.moiNgay : 0, xuatNgay = xuat.get(x.k) || 0;
     const conTrong = x.sucChua > 0 ? Math.max(0, x.sucChua - x.ton) : null;
     const soNgay = (rong) => (conTrong == null ? null : conTrong <= 1e-6 ? 0 : rong > 1e-9 ? conTrong / rong : null);
     const ngayDay = soNgay(nhapNgay), ngayXH = soNgay(nhapNgay - xuatNgay);
     const ngayDuKien = (s) => (s == null ? null : ngayStr(now + Math.ceil(s) * DAY));
     const trangThai = conTrong == null ? "thieu_suc_chua" : conTrong <= 1e-6 ? "da_day" : ngayDay == null ? "khong_nhap" : ngayDay <= 7 ? "gap" : ngayDay <= 30 ? "chu_y" : "on";
-    return { ...x, conTrong, nhapNgay: r2(nhapNgay), nguonNhap: kh > 0 ? "ke_hoach" : "binh_quan", xuatNgay: r2(xuatNgay), ngayDay, ngayDuKien: ngayDuKien(ngayDay), ngayDayXuHuong: ngayXH, ngayDuKienXuHuong: ngayDuKien(ngayXH), trangThai };
+    return { ...x, conTrong, nhapNgay: r2(nhapNgay), nguonNhap: kh > 0 ? "ke_hoach" : bq > 0 ? "binh_quan" : s ? "san_xuat" : "binh_quan", kySX: s ? { ky: s.ky, loai: s.loai, tong: s.tong, soNgay: s.soNgay } : null, xuatNgay: r2(xuatNgay), ngayDay, ngayDuKien: ngayDuKien(ngayDay), ngayDayXuHuong: ngayXH, ngayDuKienXuHuong: ngayDuKien(ngayXH), trangThai };
   });
 }
 
@@ -63,12 +89,12 @@ export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], now =
 //   không có thì theo TRUNG BÌNH thực tế 30 ngày gần nhất theo sổ (giaoDich phải phủ 30 ngày này). che = "kh" / "bq" ép dùng một nguồn cho mọi hàng.
 // c = kết quả chuoiTonLoaiHang (diem, ds: [{ k, ton: [tồn thực tế từng điểm] }]). Trả { theo: Map(k -> [tồn dự báo từng điểm | null]), nguon: Map(k -> "kh" | "bq"), tongNhap, tongXuat, coSo }:
 // điểm cuối cùng đã có số thực tế ngay trước đoạn dự báo được nhắc lại để đường nét đứt nối liền với đường thực tế; coSo = có nhập / xuất nào để dự báo không.
-export function duBaoTonDiem(kyInfo, { c, kho, loai, nhomOf, keHoach = [], giaoDich = [], che = "auto", now = Date.now(), soNgayBQ = 30 }) {
+export function duBaoTonDiem(kyInfo, { c, kho, loai, nhomOf, keHoach = [], keHoachSX = [], giaoDich = [], che = "auto", now = Date.now(), soNgayBQ = 30 }) {
   const { ngays, buoc } = kyInfo, homNay = kyInfo.homNay || ngayStr(now), cuoiKy = ngays[ngays.length - 1];
   const out = { theo: new Map(), nguon: new Map(), tongNhap: 0, tongXuat: 0, coSo: false };
   if (!c || !ngays.length || cuoiKy <= homNay) return out;
   const them = (s, n) => ngayStr(new Date(s + "T00:00:00").getTime() + n * DAY);
-  const ngayToi = them(homNay, 1);
+  const ngayToi = them(homNay, 1), sx = nhapSanXuat(keHoachSX, nhomOf);
   const cong = (m, k, n, v) => { if (!m.has(k)) m.set(k, new Map()); m.get(k).set(n, (m.get(k).get(n) || 0) + v); };
   // Kế hoạch: k -> Map(ngày -> tấn)
   const khNhap = new Map(), khXuat = new Map(), dongOk = kho.dong.filter((d) => !d.saiBai);
@@ -89,10 +115,11 @@ export function duBaoTonDiem(kyInfo, { c, kho, loai, nhomOf, keHoach = [], giaoD
   const cuoiDiem = new Map(); // khóa điểm -> ngày cuối của điểm trong kỳ
   for (const n of ngays) cuoiDiem.set(khoaDiem(buoc, n), n);
   for (const g of c.ds) {
-    const dung = che === "kh" || (che === "auto" && coKH(g.k)) ? "kh" : "bq";
+    // Nguồn nhập của hàng: kế hoạch nhập / xuất kho còn hiệu lực → "kh"; chưa có thì bình quân thực tế → "bq"; hàng KHÔNG có nhập thực tế thì Kế hoạch sản xuất chia đều theo ngày → "sx" (xuất vẫn theo bình quân thực tế)
+    const dung = che === "kh" || (che === "auto" && coKH(g.k)) ? "kh" : che === "auto" && !(bqNhap.get(g.k) > 0) && (sx(g.k, ngayToi) || sx(g.k, cuoiKy)) ? "sx" : "bq";
     let t = g.hienTai; const tonNgay = new Map();
     for (let n = ngayToi; n <= cuoiKy; n = them(n, 1)) {
-      const a = dung === "kh" ? khNhap.get(g.k)?.get(n) || 0 : bqNhap.get(g.k) || 0, b = dung === "kh" ? khXuat.get(g.k)?.get(n) || 0 : bqXuat.get(g.k) || 0;
+      const a = dung === "kh" ? khNhap.get(g.k)?.get(n) || 0 : dung === "sx" ? sx(g.k, n)?.moiNgay || 0 : bqNhap.get(g.k) || 0, b = dung === "kh" ? khXuat.get(g.k)?.get(n) || 0 : bqXuat.get(g.k) || 0;
       t = Math.max(0, t + a - b); tonNgay.set(n, t);
       out.tongNhap += a; out.tongXuat += b; if (a || b) out.coSo = true;
     }

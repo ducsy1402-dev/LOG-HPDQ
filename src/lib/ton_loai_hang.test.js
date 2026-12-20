@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tonTheoLoaiHang, duBaoDay, duBaoTonDiem } from "./tonLoaiHang";
+import { tonTheoLoaiHang, duBaoDay, duBaoTonDiem, nhapSanXuat } from "./tonLoaiHang";
 
 // Kho hàng kiện: loại hàng = nhóm hàng (21/11/2026)
 const NOW = new Date("2026-11-21T10:00:00").getTime();
@@ -75,9 +75,57 @@ describe("dự báo tồn các điểm còn lại của kỳ (Diễn biến tồ
     const cu = [{ khu_key: "k1", huong: "nhap", khoi_luong: 200, hang: "HRC 1", loai_ky: "ngay", ky: "2026-11-20" }]; // kế hoạch đã qua hết -> coi như không có
     expect(duBaoTonDiem(kyInfo, { c, kho, loai: "thanh_pham", nhomOf: nomOfHRC, keHoach: cu, giaoDich: gd, now: NOW }).nguon.get("hrc")).toBe("bq");
   });
+  it("hàng không có nhập thực tế: nhập mỗi ngày = Kế hoạch sản xuất chia đều theo ngày của kỳ (nguồn \"sx\"); có nhập thực tế thì không dùng", () => {
+    const sx = [{ loai: "san_xuat", ky: "2026-11", hang: "HRC 1", tong: 300 }]; // tháng 11 có 30 ngày: 10 t / ngày
+    const r = duBaoTonDiem(kyInfo, { c, kho, loai: "thanh_pham", nhomOf: nomOfHRC, keHoachSX: sx, now: NOW });
+    expect(r.nguon.get("hrc")).toBe("sx"); expect(r.theo.get("hrc")).toEqual([null, 500, 510, 520, 530]); expect(r.tongNhap).toBe(30);
+    const gd = [{ ngay: "2026-11-10", loai: "nhap", ten_bai: "Bk1", hang: "HRC 1", so_luong: 600 }]; // nhập thực 20 / ngày → bình quân, bỏ qua kế hoạch sản xuất
+    const r2 = duBaoTonDiem(kyInfo, { c, kho, loai: "thanh_pham", nhomOf: nomOfHRC, keHoachSX: sx, giaoDich: gd, now: NOW });
+    expect(r2.nguon.get("hrc")).toBe("bq"); expect(r2.theo.get("hrc")).toEqual([null, 500, 520, 540, 560]);
+  });
   it("không xuống dưới 0 và kỳ đã qua thì không dự báo", () => {
     const keHoach = [{ khu_key: "k1", huong: "xuat", khoi_luong: 900, hang: "HRC 1", loai_ky: "ngay", ky: "2026-11-23" }];
     expect(duBaoTonDiem(kyInfo, { c, kho, loai: "thanh_pham", nhomOf: nomOfHRC, keHoach, che: "kh", now: NOW }).theo.get("hrc")).toEqual([null, 500, 0, 0, 0]);
     expect(duBaoTonDiem({ ...kyInfo, homNay: "2026-11-25" }, { c, kho, loai: "thanh_pham", nhomOf: nomOfHRC, keHoach, che: "kh", now: NOW }).theo.size).toBe(0);
+  });
+});
+
+// Nhập theo KẾ HOẠCH SẢN XUẤT khi chưa có nhập thực tế (anh Sỹ 20/12/2026): tổng của kỳ ÷ số ngày của kỳ
+describe("nhập theo Kế hoạch sản xuất chia đều", () => {
+  const NOW_T12 = new Date("2026-12-20T10:00:00").getTime();
+  const sxHrc = (ky, tong, hang = "HRC 1") => ({ loai: "san_xuat", ky, hang, tong });
+  const hrc = (o) => duBaoDay({ kho, loai: "thanh_pham", nhomOf, now: NOW_T12, ...o }).find((x) => x.ten === "HRC");
+
+  it("nhapSanXuat: lấy kỳ NGẮN NHẤT phủ ngày (tháng, rồi quý, rồi năm); tháng chưa lập hoặc bằng 0 thì xuống quý", () => {
+    const f = nhapSanXuat([sxHrc("2026-12", 3100), sxHrc("2026-Q4", 9200), sxHrc("2026", 36500), sxHrc("2026-11", 0)], nhomOf);
+    expect(f("hrc", "2026-12-20")).toMatchObject({ ky: "2026-12", soNgay: 31, moiNgay: 100 });          // 3.100 ÷ 31
+    expect(f("hrc", "2026-11-20")).toMatchObject({ ky: "2026-Q4", soNgay: 92, moiNgay: 100 });          // tháng 11 = 0 → quý 9.200 ÷ 92
+    expect(f("hrc", "2027-01-05")).toBeNull();                                                          // năm 2027 chưa lập
+    expect(nhapSanXuat([sxHrc("2026", 36500)], nhomOf)("hrc", "2026-03-01")).toMatchObject({ ky: "2026", soNgay: 365, moiNgay: 100 });
+  });
+  it("bỏ qua kế hoạch xuất bán / nhập mua và dòng không có số; cộng các hàng cùng nhóm", () => {
+    const f = nhapSanXuat([{ loai: "xuat_ban", ky: "2026-12", hang: "HRC 1", tong: 9999 }, sxHrc("2026-12", 0), sxHrc("2026-12", 620, "HRC 1"), sxHrc("2026-12", 310, "HRC 2")], nhomOf);
+    expect(f("hrc", "2026-12-20").moiNgay).toBe(30);   // (620 + 310) ÷ 31, cùng nhóm HRC
+  });
+  it("hàng KHÔNG có nhập thực tế: nhập mỗi ngày = kế hoạch sản xuất ÷ số ngày của kỳ; đầy sau = còn trống ÷ số đó", () => {
+    const r = hrc({ keHoachSX: [sxHrc("2026-12", 3100)] });   // 100 t/ngày
+    expect(r.nguonNhap).toBe("san_xuat"); expect(r.nhapNgay).toBe(100);
+    expect(r.kySX).toMatchObject({ ky: "2026-12", tong: 3100, soNgay: 31 });
+    expect(r.conTrong).toBe(650); expect(r.ngayDay).toBe(6.5);   // 650 ÷ 100
+    expect(r.trangThai).toBe("gap");                              // đầy trong ≤ 7 ngày
+  });
+  it("có nhập thực tế (bình quân 30 ngày) thì KHÔNG dùng kế hoạch sản xuất", () => {
+    const gd = [{ ngay: "2026-12-10", loai: "nhap", ten_bai: "Bk1", hang: "HRC 1", so_luong: 300 }];
+    const r = hrc({ giaoDich: gd, keHoachSX: [sxHrc("2026-12", 3100)] });
+    expect(r.nguonNhap).toBe("binh_quan"); expect(r.nhapNgay).toBe(10); expect(r.kySX).toBeNull();
+  });
+  it("kế hoạch nhập kho đang hiệu lực vẫn được ưu tiên hơn kế hoạch sản xuất", () => {
+    const kh = [{ ten_bai: "Bk1", ten_khu: null, hang: "HRC 1", huong: "nhap", loai_ky: "thang", ky: "2026-12", khoi_luong: 620 }];
+    const r = hrc({ keHoach: kh, keHoachSX: [sxHrc("2026-12", 3100)] });
+    expect(r.nguonNhap).toBe("ke_hoach");
+  });
+  it("không có kế hoạch sản xuất thì giữ cách tính cũ (không nhập → không có ngày đầy)", () => {
+    const r = hrc({ keHoachSX: [] });
+    expect(r.nguonNhap).toBe("binh_quan"); expect(r.nhapNgay).toBe(0); expect(r.ngayDay).toBeNull(); expect(r.trangThai).toBe("khong_nhap");
   });
 });

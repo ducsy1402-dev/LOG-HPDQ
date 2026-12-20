@@ -7,6 +7,8 @@ import EChart, { tooltipGon } from "@/components/EChart";
 import { so, pct, r2, ngayNam } from "@/lib/format";
 import { chuoiTonLoaiHang } from "@/lib/bieuDoKho";
 import { duBaoDay, tonTheoLoaiHang, duBaoTonDiem } from "@/lib/tonLoaiHang";
+import { useKeHoachSanXuat } from "./useKeHoachSanXuat";
+import { nhanKy } from "@/lib/keHoachKy";
 import { khoaDiem } from "@/lib/bieuDoSanLuong";
 import { cn } from "@/lib/utils";
 import { mucDay } from "./khoUi";
@@ -119,7 +121,8 @@ export function DienBienTonBD({ kho, loai, nhomOf = TEN_HANG, theo = "hang", cao
   const lat = (key) => { const m = new Set(dangChon); if (m.has(key)) m.delete(key); else m.add(key); if (!m.size) return; setChon(m.size === tatCaKey.length ? [] : [...m]); };
   // Dự báo tồn (anh Sỹ 22/11/2026): luôn vẽ thêm đường NÉT ĐỨT cùng màu từ hôm nay tới hết kỳ; mỗi hàng tự chọn nguồn: có kế hoạch Xuất/Nhập tồn thì theo kế hoạch, không có thì theo trung bình thực tế 30 ngày
   const keHoach = D.khoKeHoach || KHONG_KH;
-  const db = useMemo(() => (c ? duBaoTonDiem(kyInfo, { c: { ...c, ds: hien }, kho, loai, nhomOf, keHoach, giaoDich: D.giaoDich || [], now: D.now }) : null), [c, hien.map((x) => x.k).join("|"), kyInfo, kho, loai, nhomOf, keHoach, D.giaoDich, D.now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keHoachSX = useKeHoachSanXuat(); // hàng chưa có nhập thực tế thì nhập mỗi ngày = Kế hoạch sản xuất chia đều theo ngày của kỳ
+  const db = useMemo(() => (c ? duBaoTonDiem(kyInfo, { c: { ...c, ds: hien }, kho, loai, nhomOf, keHoach, keHoachSX, giaoDich: D.giaoDich || [], now: D.now }) : null), [c, hien.map((x) => x.k).join("|"), kyInfo, kho, loai, nhomOf, keHoach, keHoachSX, D.giaoDich, D.now]); // eslint-disable-line react-hooks/exhaustive-deps
   const iHN = c ? c.diem.findIndex((o) => khoaDiem(kyInfo.buoc, o.dau) === khoaDiem(kyInfo.buoc, kyInfo.homNay)) : -1;
   const boLoc = c && c.ds.length > 1 ? (
     <Popover>
@@ -164,7 +167,11 @@ export function DienBienTonBD({ kho, loai, nhomOf = TEN_HANG, theo = "hang", cao
               ],
             }} />
             <p className="mt-1 text-xs text-muted-foreground">{kyInfo.nhan} · tồn hiện tại <b className="text-foreground">{so(hien.reduce((s, x) => s + x.hienTai, 0), 0)} t</b>{hien.length < c.ds.length ? ` (${hien.length}/${c.ds.length} hàng đã chọn)` : ""}. Mỗi đường một {theo === "nhom" ? "nhóm hàng" : "hàng"}; tính ngược từ tồn hiện tại theo sổ nhập – xuất (điểm chưa tới để trống).
-              {db && (db.theo.size ? <> <b className="text-foreground">Nét đứt = dự báo</b> tới hết kỳ: tồn hôm nay + nhập − xuất mỗi ngày, theo {(() => { const kh = [...db.nguon.values()].filter((x) => x === "kh").length, bq = db.nguon.size - kh; return kh && bq ? `kế hoạch Xuất/Nhập tồn (${kh} hàng) hoặc trung bình thực tế 30 ngày gần nhất (${bq} hàng chưa có kế hoạch)` : kh ? "kế hoạch Xuất/Nhập tồn" : "trung bình thực tế 30 ngày gần nhất (chưa có kế hoạch)"; })()}{db.coSo ? `; dự kiến nhập ${so(db.tongNhap, 0)} t, xuất ${so(db.tongXuat, 0)} t.` : "; chưa có nhập / xuất nên tồn giữ nguyên."}</> : " Kỳ đã qua hết nên không có phần dự báo.")}</p>
+              {db && (db.theo.size ? <> <b className="text-foreground">Nét đứt = dự báo</b> tới hết kỳ: tồn hôm nay + nhập − xuất mỗi ngày, theo {(() => {
+                const dem = (m) => [...db.nguon.values()].filter((x) => x === m).length, kh = dem("kh"), sx = dem("sx"), bq = db.nguon.size - kh - sx;
+                const ds = [kh && `kế hoạch Xuất/Nhập tồn (${kh} hàng)`, bq && `trung bình thực tế 30 ngày gần nhất (${bq} hàng)`, sx && `Kế hoạch sản xuất chia đều theo ngày (${sx} hàng chưa có nhập thực tế)`].filter(Boolean);
+                return ds.length ? ds.join("; ") : "trung bình thực tế 30 ngày gần nhất (chưa có kế hoạch)";
+              })()}{db.coSo ? `; dự kiến nhập ${so(db.tongNhap, 0)} t, xuất ${so(db.tongXuat, 0)} t.` : "; chưa có nhập / xuất nên tồn giữ nguyên."}</> : " Kỳ đã qua hết nên không có phần dự báo.")}</p>
           </>) : <p className="py-8 text-center text-sm text-muted-foreground">Chưa có tồn kho.</p>) : <p className="py-8 text-center text-sm text-muted-foreground">Đang tải…</p>}
     </>
   );
@@ -173,7 +180,8 @@ export function DienBienTonBD({ kho, loai, nhomOf = TEN_HANG, theo = "hang", cao
 // 4. Bảng Dự báo tồn: nếu không xuất bán thì bao lâu đầy
 function DuBaoTon({ kho, loai, nhomOf, theo }) {
   const { D } = useApp();
-  const ds = useMemo(() => duBaoDay({ kho, loai, nhomOf, giaoDich: D.giaoDich || [], keHoach: D.khoKeHoach || [], now: D.now }), [kho, loai, nhomOf, D.giaoDich, D.khoKeHoach, D.now]);
+  const keHoachSX = useKeHoachSanXuat();
+  const ds = useMemo(() => duBaoDay({ kho, loai, nhomOf, giaoDich: D.giaoDich || [], keHoach: D.khoKeHoach || [], keHoachSX, now: D.now }), [kho, loai, nhomOf, D.giaoDich, D.khoKeHoach, keHoachSX, D.now]);
   const thuTu = { da_day: 0, gap: 1, chu_y: 2, on: 3, khong_nhap: 4, thieu_suc_chua: 5 };
   const xep = [...ds].sort((a, b) => thuTu[a.trangThai] - thuTu[b.trangThai] || (a.ngayDay ?? 1e9) - (b.ngayDay ?? 1e9) || b.ton - a.ton);
   return (
@@ -183,7 +191,7 @@ function DuBaoTon({ kho, loai, nhomOf, theo }) {
         {xep.length ? (
           <div className="scroll-x max-h-[330px]">
             <table className="tbl text-xs">
-              <thead><tr><th>{theo === "nhom" ? "Nhóm hàng" : "Hàng"}</th><th className="num">Tồn (t)</th><th className="num">Sức chứa (t)</th><th className="num">Còn trống (t)</th><th className="num" title="Nhập mỗi ngày: kế hoạch nhập đang có hiệu lực hôm nay, không có thì bình quân 30 ngày gần nhất theo sổ">Nhập / ngày (t)</th><th className="num">Đầy sau (ngày)</th><th>Dự kiến đầy</th><th>Tình trạng</th><th className="num" title="Nếu vẫn xuất bán như bình quân 30 ngày gần nhất">Theo xu hướng</th></tr></thead>
+              <thead><tr><th>{theo === "nhom" ? "Nhóm hàng" : "Hàng"}</th><th className="num">Tồn (t)</th><th className="num">Sức chứa (t)</th><th className="num">Còn trống (t)</th><th className="num" title="Nhập mỗi ngày: kế hoạch nhập kho đang có hiệu lực hôm nay; không có thì bình quân 30 ngày gần nhất theo sổ; hàng chưa có nhập thực tế thì Kế hoạch sản xuất chia đều theo ngày của kỳ">Nhập / ngày (t)</th><th className="num">Đầy sau (ngày)</th><th>Dự kiến đầy</th><th>Tình trạng</th><th className="num" title="Nếu vẫn xuất bán như bình quân 30 ngày gần nhất">Theo xu hướng</th></tr></thead>
               <tbody>
                 {xep.map((x) => (
                   <tr key={x.k}>
@@ -191,7 +199,7 @@ function DuBaoTon({ kho, loai, nhomOf, theo }) {
                     <td className="num">{so(x.ton, 0)}</td>
                     <td className="num">{x.sucChua > 0 ? so(x.sucChua, 0) : "—"}</td>
                     <td className="num">{x.conTrong == null ? "—" : so(x.conTrong, 0)}{x.lapDay != null && <div className="text-[0.6875rem] font-normal text-muted-foreground">{pct(x.lapDay, 0)} đầy</div>}</td>
-                    <td className="num">{x.nhapNgay > 0 ? so(x.nhapNgay, 0) : "0"}<div className="text-[0.6875rem] font-normal text-muted-foreground">{x.nguonNhap === "ke_hoach" ? "theo kế hoạch" : "bình quân 30 ngày"}</div></td>
+                    <td className="num">{x.nhapNgay > 0 ? so(x.nhapNgay, 0) : "0"}<div className="text-[0.6875rem] font-normal text-muted-foreground" title={x.kySX ? `Kế hoạch sản xuất ${nhanKy(x.kySX.loai, x.kySX.ky)}: ${so(x.kySX.tong, 0)} t ÷ ${x.kySX.soNgay} ngày` : undefined}>{x.nguonNhap === "ke_hoach" ? "theo kế hoạch" : x.nguonNhap === "san_xuat" ? `KH sản xuất · ${nhanKy(x.kySX.loai, x.kySX.ky)} ÷ ${x.kySX.soNgay} ngày` : "bình quân 30 ngày"}</div></td>
                     <td className={cn("num font-semibold", (x.trangThai === "da_day" || x.trangThai === "gap") && "text-bad", x.trangThai === "chu_y" && "text-warn")}>{soNgay(x.ngayDay)}</td>
                     <td className="whitespace-nowrap tabular-nums">{x.trangThai === "da_day" ? "Đã đầy" : tenNgay(x.ngayDuKien)}</td>
                     <td><Badge tone={TT_DAY[x.trangThai][1]}>{TT_DAY[x.trangThai][0]}</Badge></td>
@@ -200,7 +208,7 @@ function DuBaoTon({ kho, loai, nhomOf, theo }) {
               </tbody>
             </table>
           </div>) : <p className="py-8 text-center text-sm text-muted-foreground">Chưa có số liệu để dự báo.</p>}
-        <p className="text-[0.6875rem] text-muted-foreground">Đầy sau = (sức chứa − tồn) ÷ nhập mỗi ngày, <b>không trừ xuất</b> (coi như dừng xuất bán). Cột "Theo xu hướng" vẫn trừ lượng xuất bình quân 30 ngày. Sức chứa là tổng các gian / lô chứa loại hàng đó (gian / lô nhiều hàng chia theo tỉ lệ tồn).</p>
+        <p className="text-[0.6875rem] text-muted-foreground">Đầy sau = (sức chứa − tồn) ÷ nhập mỗi ngày, <b>không trừ xuất</b> (coi như dừng xuất bán). Nhập mỗi ngày lấy theo thứ tự: kế hoạch nhập kho đang hiệu lực → bình quân thực tế 30 ngày → <b>hàng chưa có nhập thực tế thì lấy Kế hoạch sản xuất chia đều theo ngày của kỳ</b> (tháng, không có thì quý, không có thì năm). Cột "Theo xu hướng" vẫn trừ lượng xuất bình quân 30 ngày. Sức chứa là tổng các gian / lô chứa loại hàng đó (gian / lô nhiều hàng chia theo tỉ lệ tồn).</p>
       </CardContent>
     </Card>
   );

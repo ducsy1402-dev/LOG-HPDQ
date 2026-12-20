@@ -172,6 +172,7 @@ export function demoData() {
   const khoKeHoach = [];
   for (const lech of [-1, 0, 1]) for (const k of kho.khoBai) {
     const cap = k.suc_chua_tay || (k.dien_tich || 0) * (k.chieu_cao || 0) * 1.5; if (!(cap > 0)) continue;
+    if (/^(HBI|Quặng cỡ titan)$/.test(k.hang || "")) continue; // hai hàng này không có kế hoạch nhập kho và không nhập thực tế: Dự báo tồn lấy Kế hoạch sản xuất chia đều (demo)
     const nh = nhomCua(k.hang, DM.hanghoa) || null;
     for (const [huong, he] of [["nhap", 0.3], ["xuat", 0.26]]) khoKeHoach.push({ id: khoKeHoach.length + 1, thang: thang(lech), ten_bai: k.ten_bai, khu_key: `k${k.id}`, ten_khu: k.ten_khu || k.hang || "Khu tự do", hang: k.hang || null, nhom: nh, huong, khoi_luong: Math.round((cap * he) / 100) * 100, ghi_chu: null });
   }

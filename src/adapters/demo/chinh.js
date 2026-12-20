@@ -35,7 +35,7 @@ export function makeDemoApi() {
     const t = (loai, hang, bo, bien, tong) => ({ loai, ky, hang, bo, bien, tong: tong ?? bo + bien });
     const x = (loai, hang, hinh_thuc, loai_xe, don_vi, tan) => ({ loai, ky, hang, hinh_thuc, loai_xe, don_vi, tan });
     db.khTH = { nextId: 100,
-      th: [t("xuat_ban", "Thép cuộn HRC", 10000, 20000), t("xuat_ban", "Thép thanh", 3000, 5000), t("xuat_ban", "Phôi vuông", 0, 7000), t("san_xuat", "Thép cuộn HRC", 0, 0, 35000), t("san_xuat", "Thép thanh", 0, 0, 9000), t("nhap_mua", "Phế", 4000, 12000)],
+      th: [t("xuat_ban", "Thép cuộn HRC", 10000, 20000), t("xuat_ban", "Thép thanh", 3000, 5000), t("xuat_ban", "Phôi vuông", 0, 7000), t("san_xuat", "Thép cuộn HRC", 0, 0, 35000), t("san_xuat", "Thép thanh", 0, 0, 9000), t("san_xuat", "HBI", 0, 0, 6200), { loai: "san_xuat", ky: `${d.getFullYear()}-Q${Math.floor(d.getMonth() / 3) + 1}`, hang: "Quặng cỡ titan", bo: 0, bien: 0, tong: 27600 }, { loai: "san_xuat", ky: `${d.getFullYear()}-Q${Math.floor(d.getMonth() / 3) + 1}`, hang: "Phôi vuông", bo: 0, bien: 0, tong: 18400 }, t("nhap_mua", "Phế", 4000, 12000)],
       xe: [x("xuat_ban", "Thép cuộn HRC", "bo", "Xe đầu kéo", "hoa_phat", 6000), x("xuat_ban", "Thép cuộn HRC", "bo", "Xe đầu kéo", "nha_thau", 4000), x("xuat_ban", "Thép cuộn HRC", "bien", "Xe đầu kéo", "hoa_phat", 12000), x("xuat_ban", "Thép cuộn HRC", "bien", "Xe đầu kéo", "nha_thau", 8000),
         x("xuat_ban", "Thép thanh", "bo", "Xe đầu kéo", "hoa_phat", 3000), x("xuat_ban", "Thép thanh", "bien", "", "hoa_phat", 5000), x("xuat_ban", "Phôi vuông", "bien", "Xe đầu kéo", "nha_thau", 7000), x("nhap_mua", "Phế", "bien", "Xe ben", "nha_thau", 12000)],
       kho: [] }; }

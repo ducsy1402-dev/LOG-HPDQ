@@ -11,6 +11,7 @@ import { Delta } from "./TheChiSo";
 import { CAO } from "./BieuDoSanLuongTQ";
 import { useApp } from "@/store";
 import { duBaoDay } from "@/lib/tonLoaiHang";
+import { useKeHoachSanXuat } from "@/pages/kho/useKeHoachSanXuat";
 
 // Bảng điều hành đầu trang Tổng quan (anh Sỹ 07/12/2026, theo ảnh mẫu dashboard "CEO"): từ trên xuống
 //   · 9 thẻ chỉ số (2 hàng: 5 + 4): ô biểu tượng màu, số lớn, so kỳ trước
@@ -83,11 +84,12 @@ const theoHang = (h) => h;
 const ngayVN = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "");
 function TonLoaiHang({ kho }) {
   const { D } = useApp();
+  const keHoachSX = useKeHoachSanXuat();
   const ds = useMemo(() => {
-    const mot = (loai) => duBaoDay({ kho, loai, nhomOf: theoHang, giaoDich: D.giaoDich || [], keHoach: D.khoKeHoach || [], now: D.now });
+    const mot = (loai) => duBaoDay({ kho, loai, nhomOf: theoHang, giaoDich: D.giaoDich || [], keHoach: D.khoKeHoach || [], keHoachSX, now: D.now });
     return [...mot("thanh_pham"), ...mot("nguyen_lieu")].filter((x) => x.ton > 1e-6 || x.sucChua > 0)
       .sort((a, b) => (b.lapDay ?? -1) - (a.lapDay ?? -1) || b.ton - a.ton); // hàng ĐẦY hơn xếp trên (anh Sỹ 07/12/2026); chưa có sức chứa thì xuống cuối, theo tồn
-  }, [kho, D.giaoDich, D.khoKeHoach, D.now]);
+  }, [kho, D.giaoDich, D.khoKeHoach, keHoachSX, D.now]);
   if (!ds.length) return <ChuaCo>Chưa có tồn kho.</ChuaCo>;
   const nhan = (x) => {
     if (x.trangThai === "da_day") return ["Đã đầy", "text-bad"];
@@ -101,7 +103,7 @@ function TonLoaiHang({ kho }) {
       {ds.map((x) => {
         const [chu, lop] = nhan(x), tyLe = x.lapDay != null ? Math.min(1, x.lapDay) : 0;
         return (
-          <li key={x.k} className="grid gap-1" title={x.sucChua > 0 ? `Sức chứa ${so(x.sucChua, 0)} t · còn trống ${so(x.conTrong, 0)} t · nhập ${so(x.nhapNgay, 0)} t/ngày (${x.nguonNhap === "ke_hoach" ? "kế hoạch" : "bình quân 30 ngày"})` : undefined}>
+          <li key={x.k} className="grid gap-1" title={x.sucChua > 0 ? `Sức chứa ${so(x.sucChua, 0)} t · còn trống ${so(x.conTrong, 0)} t · nhập ${so(x.nhapNgay, 0)} t/ngày (${x.nguonNhap === "ke_hoach" ? "kế hoạch nhập kho" : x.nguonNhap === "san_xuat" ? "kế hoạch sản xuất chia đều" : "bình quân 30 ngày"})` : undefined}>
             <div className="flex items-baseline gap-2 text-[0.8125rem]">
               <span className="min-w-0 flex-1 truncate font-medium">{x.ten}</span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{so(x.ton, 0)} t{x.lapDay != null ? ` · ${pct(x.lapDay, 0)}` : ""}</span>
