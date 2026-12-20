@@ -5,7 +5,8 @@
 //   • duBaoDay: "nếu không xuất bán thì bao lâu đầy" = (sức chứa − tồn) ÷ nhập mỗi ngày. Nhập mỗi ngày lấy kế hoạch nhập đang có hiệu lực hôm nay (Kế hoạch xuất/nhập kho), không có thì bình quân 30 ngày gần nhất theo sổ.
 //     Thứ tự nguồn nhập mỗi ngày (20/12/2026): kế hoạch nhập kho hiệu lực hôm nay → bình quân thực tế 30 ngày → hàng CHƯA CÓ nhập thực tế thì Kế hoạch sản xuất chia đều theo ngày của kỳ (nhapSanXuat).
 //     Thêm cột "theo xu hướng" = (sức chứa − tồn) ÷ (nhập − xuất bình quân 30 ngày) để đối chiếu khi vẫn xuất bán như hiện nay.
-import { khuCuaKeHoach, ngayStr } from "./kho";
+import { khuCuaKeHoach, ngayStr, nhomCua } from "./kho";
+import { taoTraHang } from "./tenHang";
 import { khoaDiem } from "./bieuDoSanLuong";
 import { plain } from "./format";
 import { ngayCuaKeHoach, rutGonKeHoach, ngayHieuLuc, ngayCuaKy } from "./keHoachKy";
@@ -32,42 +33,68 @@ export function tonTheoLoaiHang({ kho, loai, nhomOf }) {
 // NHẬP THEO KẾ HOẠCH SẢN XUẤT (anh Sỹ 20/12/2026): khi một hàng KHÔNG có nhập thực tế (và không có kế hoạch nhập kho đang hiệu lực) thì lấy số của Kế hoạch sản xuất
 // (Kế hoạch tổng hợp › Kế hoạch dài hạn › Kế hoạch sản xuất, bảng kh_tong_hop loại san_xuat) CHIA ĐỀU theo ngày của kỳ: tổng của kỳ ÷ số ngày của CẢ kỳ.
 // rows = [{ loai?, ky: "2026-12" | "2026-Q4" | "2026", hang, tong }]. Mỗi ngày lấy kỳ NGẮN NHẤT phủ ngày đó mà hàng có số > 0 (tháng, rồi quý, rồi năm; cùng nguyên tắc rutGonKeHoach của kế hoạch kho).
-// Trả hàm (khóa hàng k, ngày yyyy-mm-dd) => { moiNgay, ky, loai, tong, soNgay } | null. Hàng ghép theo khóa loại hàng của nhomOf (cùng cách với kế hoạch kho).
+// Chữ ở cột "Hàng" của Kế hoạch sản xuất có thể là TÊN HÀNG, LOẠI HÀNG hoặc NHÓM HÀNG của Danh mục › Hàng hóa (VD "HRC" là nhóm, "Thép cuộn HRC" là tên hàng thuộc nhóm đó):
+// web tự hiểu, khớp theo thứ tự tên hàng → loại hàng → nhóm hàng (anh Sỹ 20/12/2026). Số của một LOẠI / NHÓM được chia cho các hàng thuộc loại / nhóm đó đang có trong bảng theo TỈ LỆ TỒN
+// (chỉ một hàng thì nhận trọn; tồn đều bằng 0 thì chia đều). Số ghi riêng cho TÊN HÀNG thì ưu tiên hơn số ghi cho loại / nhóm.
+// ds = các dòng của bảng [{ k, ten, ton }] (k = khóa theo nhomOf); hangHoa = Danh mục › Hàng hóa. Không có ds thì chỉ khớp theo tên hàng.
+// Trả hàm (khóa dòng k, ngày yyyy-mm-dd) => { moiNgay, ky, loai, tong, soNgay, tenKH, muc (0 tên hàng, 1 loại, 2 nhóm), phan (phần được chia) } | null.
 const THU_TU_KY = { thang: 0, quy: 1, nam: 2 };
-export function nhapSanXuat(rows, nhomOf) {
-  const gop = new Map();
+export function nhapSanXuat(rows, nhomOf, { hangHoa = [], ds = [] } = {}) {
+  const tra = taoTraHang(hangHoa), gop = new Map();
   for (const r of rows || []) {
     if ((r.loai && r.loai !== "san_xuat") || !r.hang || !r.ky) continue;
     const t = +r.tong; if (!(t > 0)) continue;
-    const k = nhanCua(nhomOf, r.hang).k, id = `${k}|${r.ky}`, o = gop.get(id) || { k, ky: String(r.ky), loai: loaiKyCua(r.ky), tong: 0 };
+    const id = `${plain(r.hang)}|${r.ky}`, o = gop.get(id) || { hang: String(r.hang).trim(), ky: String(r.ky), loai: loaiKyCua(r.ky), tong: 0 };
     o.tong += t; gop.set(id, o);
   }
-  const theoK = new Map();
-  for (const o of gop.values()) {
-    const nd = ngayCuaKy(o.loai, o.ky), e = { ...o, soNgay: nd.length, dau: nd[0], cuoi: nd[nd.length - 1], moiNgay: o.tong / nd.length };
-    if (!theoK.has(o.k)) theoK.set(o.k, []);
-    theoK.get(o.k).push(e);
+  const E = [...gop.values()].map((o) => { const nd = ngayCuaKy(o.loai, o.ky); return { ...o, soNgay: nd.length, dau: nd[0], cuoi: nd[nd.length - 1], moiNgay: o.tong / nd.length }; });
+  const dong = ds.length ? ds : [...new Map(E.map((e) => { const k = nhanCua(nhomOf, e.hang).k; return [k, { k, ten: e.hang, ton: 1 }]; })).values()];
+  const nhomCuaHang = (h) => tra(h).nhom || nhomCua(h, hangHoa) || "";
+  // Mức khớp của một mục kế hoạch với một dòng bảng: 0 = đúng tên hàng, 1 = loại hàng, 2 = nhóm hàng, -1 = không khớp
+  const muc = (e, d) => (nhanCua(nhomOf, e.hang).k === d.k || plain(d.ten) === plain(e.hang) ? 0
+    : plain(tra(d.ten).loai) === plain(e.hang) ? 1
+      : plain(nhomCuaHang(d.ten)) === plain(e.hang) ? 2 : -1);
+  const theoK = new Map(), rieng = new Map();   // rieng: "dòng|kỳ" đã có mục kế hoạch cụ thể hơn (đúng tên hàng trước, rồi loại hàng) → mục nhóm / loại rộng hơn không chia cho dòng đó
+  for (const e of [...E].map((x) => ({ x, ms: dong.map((d) => [d, muc(x, d)]).filter(([, m]) => m >= 0) })).filter((y) => y.ms.length).sort((a, b) => Math.min(...a.ms.map(([, m]) => m)) - Math.min(...b.ms.map(([, m]) => m)))) {
+    const tot = Math.min(...e.ms.map(([, m]) => m));
+    const khop = e.ms.filter(([d, m]) => m === tot && !(rieng.get(d.k + "|" + e.x.ky) < tot)).map(([d]) => d); if (!khop.length) continue;
+    const tong = khop.reduce((x, d) => x + Math.max(0, +d.ton || 0), 0);
+    for (const d of khop) {
+      const phan = khop.length === 1 ? 1 : tong > 0 ? Math.max(0, +d.ton || 0) / tong : 1 / khop.length;
+      if (!theoK.has(d.k)) theoK.set(d.k, []);
+      theoK.get(d.k).push({ ...e.x, muc: tot, phan });
+    }
+    for (const d of khop) { const id = d.k + "|" + e.x.ky; if (!rieng.has(id)) rieng.set(id, tot); }
   }
-  for (const ds of theoK.values()) ds.sort((a, b) => THU_TU_KY[a.loai] - THU_TU_KY[b.loai]);
-  return (k, ngay) => (theoK.get(k) || []).find((e) => ngay >= e.dau && ngay <= e.cuoi) || null;
+  for (const ds2 of theoK.values()) ds2.sort((a, b) => a.muc - b.muc || THU_TU_KY[a.loai] - THU_TU_KY[b.loai]);
+  return (k, ngay) => {
+    const phu = (theoK.get(k) || []).filter((x) => ngay >= x.dau && ngay <= x.cuoi); if (!phu.length) return null;
+    const e = phu[0], cung = phu.filter((x) => x.muc === e.muc && x.loai === e.loai); // cùng mức khớp + cùng loại kỳ (VD HRC 1 và HRC 2 cùng nhóm): cộng lại
+    return { moiNgay: cung.reduce((x, y) => x + y.moiNgay * y.phan, 0), ky: e.ky, loai: e.loai, tong: cung.reduce((x, y) => x + y.tong, 0), soNgay: e.soNgay, tenKH: cung.map((y) => y.hang).join(" + "), muc: e.muc, phan: e.phan };
+  };
 }
 
-// Hàng của Kế hoạch sản xuất (đang phủ hôm nay, tổng > 0) mà KHÔNG khớp tên với hàng nào trong kho (cả hàng kiện và hàng rời) nên chưa được dùng làm nhập mỗi ngày.
-// Trả [{ hang, ky, tong }] để giao diện báo người dùng đổi tên cho trùng tên hàng trong kho.
+// Hàng của Kế hoạch sản xuất (đang phủ hôm nay, tổng > 0) mà KHÔNG khớp (tên hàng, loại hàng hay nhóm hàng) với hàng nào trong kho (cả hàng kiện và hàng rời) nên chưa được dùng làm nhập mỗi ngày.
+// Trả [{ hang, ky, tong }] để giao diện báo người dùng sửa tên cho đúng Danh mục › Hàng hóa.
 export function hangKeHoachChuaKhop(keHoachSX, kho, nhomOf, homNay) {
-  const co = new Set((kho?.cap || []).map((c) => nhanCua(nhomOf, c.hang).k)), thay = new Map();
+  const hangHoa = kho?.hangHoa || [], tra = taoTraHang(hangHoa);
+  const tenKho = new Set();
+  for (const d of kho?.dongAll || kho?.dong || []) { if (d.hang) tenKho.add(String(d.hang).trim()); for (const c of d.chua || []) if (c.hang) tenKho.add(String(c.hang).trim()); }
+  for (const c of kho?.cap || []) if (c.hang) tenKho.add(String(c.hang).trim());
+  const dsKho = [...tenKho].map((ten) => ({ k: nhanCua(nhomOf, ten).k, ten, ton: 1 })), thay = new Map();
   for (const r of keHoachSX || []) {
     if ((r.loai && r.loai !== "san_xuat") || !r.hang || !(+r.tong > 0) || !r.ky) continue;
-    const nd = ngayCuaKy(loaiKyCua(r.ky), r.ky);
-    if (!nd.includes(homNay) || co.has(nhanCua(nhomOf, r.hang).k)) continue;
-    if (!thay.has(plain(r.hang))) thay.set(plain(r.hang), { hang: r.hang, ky: r.ky, tong: +r.tong });
+    if (!ngayCuaKy(loaiKyCua(r.ky), r.ky).includes(homNay)) continue;
+    const f = nhapSanXuat([{ ...r, loai: "san_xuat" }], nhomOf, { hangHoa, ds: dsKho });
+    if (dsKho.some((d) => f(d.k, homNay)) || thay.has(plain(r.hang))) continue;
+    thay.set(plain(r.hang), { hang: r.hang, ky: r.ky, tong: +r.tong });
   }
   return [...thay.values()];
 }
 
 // Trạng thái: da_day | gap (đầy trong ≤ 7 ngày) | chu_y (≤ 30 ngày) | on | khong_nhap (không có nhập, không đầy) | thieu_suc_chua
 export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], keHoachSX = [], now = Date.now(), soNgayBQ = 30 }) {
-  const homNay = ngayStr(now), tu = ngayStr(now - soNgayBQ * DAY), sx = nhapSanXuat(keHoachSX, nhomOf);
+  const homNay = ngayStr(now), tu = ngayStr(now - soNgayBQ * DAY);
   const loaiKey = new Map(kho.dong.map((d) => [d.key, d.loai])), loaiOf = (b, h, khu) => loaiKey.get(kho.gan(b, h, khu));
   const nhap = new Map(), xuat = new Map();
   for (const g of giaoDich) {
@@ -85,7 +112,8 @@ export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], keHoa
     const k = nhanCua(nhomOf, hang).k;
     khNhap.set(k, (khNhap.get(k) || 0) + (+r.khoi_luong || 0) / (nd.length || 1));
   }
-  return tonTheoLoaiHang({ kho, loai, nhomOf }).map((x) => {
+  const dong0 = tonTheoLoaiHang({ kho, loai, nhomOf }), sx = nhapSanXuat(keHoachSX, nhomOf, { hangHoa: kho.hangHoa || [], ds: dong0.map((x) => ({ k: x.k, ten: x.ten, ton: x.ton })) });
+  return dong0.map((x) => {
     // Thứ tự nguồn nhập mỗi ngày: (1) kế hoạch nhập kho đang hiệu lực hôm nay → (2) bình quân thực tế 30 ngày → (3) Kế hoạch sản xuất chia đều (chỉ khi chưa có nhập thực tế)
     const bq = nhap.get(x.k) || 0, kh = khNhap.get(x.k) || 0, s = kh > 0 || bq > 0 ? null : sx(x.k, homNay), nhapNgay = kh > 0 ? kh : bq > 0 ? bq : s ? s.moiNgay : 0, xuatNgay = xuat.get(x.k) || 0;
     const conTrong = x.sucChua > 0 ? Math.max(0, x.sucChua - x.ton) : null;
@@ -93,7 +121,7 @@ export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], keHoa
     const ngayDay = soNgay(nhapNgay), ngayXH = soNgay(nhapNgay - xuatNgay);
     const ngayDuKien = (s) => (s == null ? null : ngayStr(now + Math.ceil(s) * DAY));
     const trangThai = conTrong == null ? "thieu_suc_chua" : conTrong <= 1e-6 ? "da_day" : ngayDay == null ? "khong_nhap" : ngayDay <= 7 ? "gap" : ngayDay <= 30 ? "chu_y" : "on";
-    return { ...x, conTrong, nhapNgay: r2(nhapNgay), nguonNhap: kh > 0 ? "ke_hoach" : bq > 0 ? "binh_quan" : s ? "san_xuat" : "binh_quan", kySX: s ? { ky: s.ky, loai: s.loai, tong: s.tong, soNgay: s.soNgay } : null, xuatNgay: r2(xuatNgay), ngayDay, ngayDuKien: ngayDuKien(ngayDay), ngayDayXuHuong: ngayXH, ngayDuKienXuHuong: ngayDuKien(ngayXH), trangThai };
+    return { ...x, conTrong, nhapNgay: r2(nhapNgay), nguonNhap: kh > 0 ? "ke_hoach" : bq > 0 ? "binh_quan" : s ? "san_xuat" : "binh_quan", kySX: s ? { ky: s.ky, loai: s.loai, tong: s.tong, soNgay: s.soNgay, tenKH: s.tenKH, muc: s.muc, phan: s.phan } : null, xuatNgay: r2(xuatNgay), ngayDay, ngayDuKien: ngayDuKien(ngayDay), ngayDayXuHuong: ngayXH, ngayDuKienXuHuong: ngayDuKien(ngayXH), trangThai };
   });
 }
 
@@ -107,7 +135,7 @@ export function duBaoTonDiem(kyInfo, { c, kho, loai, nhomOf, keHoach = [], keHoa
   const out = { theo: new Map(), nguon: new Map(), tongNhap: 0, tongXuat: 0, coSo: false };
   if (!c || !ngays.length || cuoiKy <= homNay) return out;
   const them = (s, n) => ngayStr(new Date(s + "T00:00:00").getTime() + n * DAY);
-  const ngayToi = them(homNay, 1), sx = nhapSanXuat(keHoachSX, nhomOf);
+  const ngayToi = them(homNay, 1), sx = nhapSanXuat(keHoachSX, nhomOf, { hangHoa: kho.hangHoa || [], ds: tonTheoLoaiHang({ kho, loai, nhomOf }).map((x) => ({ k: x.k, ten: x.ten, ton: x.ton })) });
   const cong = (m, k, n, v) => { if (!m.has(k)) m.set(k, new Map()); m.get(k).set(n, (m.get(k).get(n) || 0) + v); };
   // Kế hoạch: k -> Map(ngày -> tấn)
   const khNhap = new Map(), khXuat = new Map(), dongOk = kho.dong.filter((d) => !d.saiBai);

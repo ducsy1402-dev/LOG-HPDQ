@@ -135,3 +135,52 @@ describe("nhập theo Kế hoạch sản xuất chia đều", () => {
     expect(r[0]).toMatchObject({ ky: "2026-12", tong: 500 });
   });
 });
+
+describe("Kế hoạch sản xuất ghi theo NHÓM / LOẠI hàng (tự hiểu qua Danh mục hàng hóa)", () => {
+  const NOW_T12 = new Date("2026-12-20T10:00:00").getTime();
+  const sx = (hang, tong, ky = "2026-12") => ({ loai: "san_xuat", ky, hang, tong });
+  const nhomRong = (h) => h;   // chế độ xem theo từng tên hàng; tên hàng KHÔNG chứa chữ nhóm → chỉ Danh mục hàng hóa mới nối được
+  const hangHoa = [
+    { loai_hang: "THÉP CUỘN HRC", loai: "Thép cuộn", nhom: "HRC" },
+    { loai_hang: "HRC DÀY", loai: "Thép cuộn", nhom: "HRC" },
+    { loai_hang: "THÉP THANH", loai: "Thép thanh", nhom: "Thanh" },
+  ];
+  const mk = (chua) => ({
+    dong: [{ key: "k1", loai: "thanh_pham", saiBai: false, sucChua: 1000, kieu: "tu_do", hang: "", chua, ten_bai: "B1" }],
+    cap: chua.map((c) => ({ key: "k1", loai: "thanh_pham", hang: c.hang, ton: c.ton })), gan: () => "1", hangHoa,
+  });
+  const ngay = (k, f) => f(k, "2026-12-20");
+
+  it("kế hoạch ghi nhóm 'HRC' → áp cho hàng 'THÉP CUỘN HRC' thuộc nhóm đó", () => {
+    const kh = mk([{ hang: "THÉP CUỘN HRC", ton: 275 }]);
+    const r = duBaoDay({ kho: kh, loai: "thanh_pham", nhomOf: nhomRong, now: NOW_T12, keHoachSX: [sx("HRC", 3100)] }).find((x) => x.ten === "THÉP CUỘN HRC");
+    expect(r.nguonNhap).toBe("san_xuat"); expect(r.nhapNgay).toBe(100);
+    expect(r.kySX).toMatchObject({ tenKH: "HRC", muc: 2, tong: 3100 });
+  });
+  it("kế hoạch ghi LOẠI 'Thép cuộn' cũng áp được", () => {
+    const kh = mk([{ hang: "THÉP CUỘN HRC", ton: 275 }]);
+    const f = nhapSanXuat([sx("Thép cuộn", 620)], nhomRong, { hangHoa, ds: [{ k: "k", ten: "THÉP CUỘN HRC", ton: 275 }] });
+    expect(ngay("k", f)).toMatchObject({ moiNgay: 20, muc: 1 });
+    expect(hangKeHoachChuaKhop([sx("Thép cuộn", 620)], kh, nhomRong, "2026-12-20")).toEqual([]);
+  });
+  it("nhóm có nhiều hàng: chia kế hoạch theo tỉ lệ tồn", () => {
+    const ds = [{ k: "a", ten: "THÉP CUỘN HRC", ton: 300 }, { k: "b", ten: "HRC DÀY", ton: 100 }];
+    const f = nhapSanXuat([sx("HRC", 3100)], nhomRong, { hangHoa, ds });   // 100 t/ngày chia 3 : 1
+    expect(ngay("a", f).moiNgay).toBe(75); expect(ngay("b", f).moiNgay).toBe(25);
+  });
+  it("kế hoạch ghi ĐÚNG TÊN hàng thì ưu tiên hơn kế hoạch ghi nhóm", () => {
+    const ds = [{ k: "a", ten: "THÉP CUỘN HRC", ton: 300 }, { k: "b", ten: "HRC DÀY", ton: 100 }];
+    const f = nhapSanXuat([sx("HRC", 3100), sx("HRC DÀY", 620)], nhomRong, { hangHoa, ds });
+    expect(ngay("b", f)).toMatchObject({ moiNgay: 20, muc: 0 });
+    expect(ngay("a", f)).toMatchObject({ moiNgay: 100, muc: 2 });   // hàng còn lại nhận trọn kế hoạch nhóm
+  });
+  it("hàng không thuộc nhóm / loại nào của kế hoạch thì không nhận", () => {
+    const ds = [{ k: "t", ten: "THÉP THANH", ton: 50 }];
+    expect(ngay("t", nhapSanXuat([sx("HRC", 3100)], nhomRong, { hangHoa, ds }))).toBeNull();
+  });
+  it("cảnh báo 'chưa khớp' chỉ còn khi tên không là tên / loại / nhóm của hàng nào trong kho", () => {
+    const kh = mk([{ hang: "THÉP CUỘN HRC", ton: 275 }]);
+    const r = hangKeHoachChuaKhop([sx("HRC", 3100), sx("Gạch men", 500)], kh, nhomRong, "2026-12-20");
+    expect(r.map((x) => x.hang)).toEqual(["Gạch men"]);
+  });
+});
