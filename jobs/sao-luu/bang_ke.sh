@@ -9,8 +9,8 @@ q() { psql -X -q -At "${ARGS[@]}" "$@"; }
 echo "# bang|so_dong|ma_bam_noi_dung"
 for t in $(q -c "select tablename from pg_tables where schemaname='public' order by 1"); do
   # Mã băm = md5 của mọi dòng (dạng chữ) đã sắp xếp theo COLLATE "C" (thứ tự byte cố định): không phụ thuộc thứ tự lưu và không phụ thuộc quy tắc xếp chữ của từng máy chủ
-  q -F'|' -c "select '$t', count(*), coalesce(md5(string_agg(x::text, E'\n' order by x::text collate "C")), 'rong') from public.\"$t\" x"
+  q -F'|' -c "select '$t', count(*), coalesce(md5(string_agg(x::text, E'\n' order by x::text collate \"C\")), 'rong') from public.\"$t\" x"
 done
 if [ -n "$(q -c "select 1 from pg_tables where schemaname='auth' and tablename='users'")" ]; then
-  q -F'|' -c "select 'auth.users(id)', count(*), coalesce(md5(string_agg(id::text, ',' order by id::text collate "C")), 'rong') from auth.users"
+  q -F'|' -c "select 'auth.users(id)', count(*), coalesce(md5(string_agg(id::text, ',' order by id::text collate \"C\")), 'rong') from auth.users"
 fi
