@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tonTheoLoaiHang, duBaoDay, duBaoTonDiem, nhapSanXuat } from "./tonLoaiHang";
+import { tonTheoLoaiHang, duBaoDay, duBaoTonDiem, nhapSanXuat, hangKeHoachChuaKhop } from "./tonLoaiHang";
 
 // Kho hàng kiện: loại hàng = nhóm hàng (21/11/2026)
 const NOW = new Date("2026-11-21T10:00:00").getTime();
@@ -127,5 +127,11 @@ describe("nhập theo Kế hoạch sản xuất chia đều", () => {
   it("không có kế hoạch sản xuất thì giữ cách tính cũ (không nhập → không có ngày đầy)", () => {
     const r = hrc({ keHoachSX: [] });
     expect(r.nguonNhap).toBe("binh_quan"); expect(r.nhapNgay).toBe(0); expect(r.ngayDay).toBeNull(); expect(r.trangThai).toBe("khong_nhap");
+  });
+  it("báo hàng của Kế hoạch sản xuất không khớp tên hàng nào trong kho (đang phủ hôm nay, có số)", () => {
+    const rows = [sxHrc("2026-12", 3100, "HRC 1"), sxHrc("2026-12", 500, "Cuộn cán nóng"), sxHrc("2026-11", 900, "Cuộn cán nóng"), sxHrc("2026-12", 0, "Hàng không số")];
+    const r = hangKeHoachChuaKhop(rows, kho, nhomOf, "2026-12-20");
+    expect(r.map((x) => x.hang)).toEqual(["Cuộn cán nóng"]);                  // HRC 1 khớp nhóm HRC; kỳ 11 đã qua; số 0 bỏ qua
+    expect(r[0]).toMatchObject({ ky: "2026-12", tong: 500 });
   });
 });

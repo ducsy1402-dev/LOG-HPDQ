@@ -52,6 +52,19 @@ export function nhapSanXuat(rows, nhomOf) {
   return (k, ngay) => (theoK.get(k) || []).find((e) => ngay >= e.dau && ngay <= e.cuoi) || null;
 }
 
+// Hàng của Kế hoạch sản xuất (đang phủ hôm nay, tổng > 0) mà KHÔNG khớp tên với hàng nào trong kho (cả hàng kiện và hàng rời) nên chưa được dùng làm nhập mỗi ngày.
+// Trả [{ hang, ky, tong }] để giao diện báo người dùng đổi tên cho trùng tên hàng trong kho.
+export function hangKeHoachChuaKhop(keHoachSX, kho, nhomOf, homNay) {
+  const co = new Set((kho?.cap || []).map((c) => nhanCua(nhomOf, c.hang).k)), thay = new Map();
+  for (const r of keHoachSX || []) {
+    if ((r.loai && r.loai !== "san_xuat") || !r.hang || !(+r.tong > 0) || !r.ky) continue;
+    const nd = ngayCuaKy(loaiKyCua(r.ky), r.ky);
+    if (!nd.includes(homNay) || co.has(nhanCua(nhomOf, r.hang).k)) continue;
+    if (!thay.has(plain(r.hang))) thay.set(plain(r.hang), { hang: r.hang, ky: r.ky, tong: +r.tong });
+  }
+  return [...thay.values()];
+}
+
 // Trạng thái: da_day | gap (đầy trong ≤ 7 ngày) | chu_y (≤ 30 ngày) | on | khong_nhap (không có nhập, không đầy) | thieu_suc_chua
 export function duBaoDay({ kho, loai, nhomOf, giaoDich = [], keHoach = [], keHoachSX = [], now = Date.now(), soNgayBQ = 30 }) {
   const homNay = ngayStr(now), tu = ngayStr(now - soNgayBQ * DAY), sx = nhapSanXuat(keHoachSX, nhomOf);

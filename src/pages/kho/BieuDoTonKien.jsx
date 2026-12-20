@@ -6,9 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import EChart, { tooltipGon } from "@/components/EChart";
 import { so, pct, r2, ngayNam } from "@/lib/format";
 import { chuoiTonLoaiHang } from "@/lib/bieuDoKho";
-import { duBaoDay, tonTheoLoaiHang, duBaoTonDiem } from "@/lib/tonLoaiHang";
+import { duBaoDay, tonTheoLoaiHang, duBaoTonDiem, hangKeHoachChuaKhop } from "@/lib/tonLoaiHang";
+import { ngayStr } from "@/lib/kho";
 import { useKeHoachSanXuat } from "./useKeHoachSanXuat";
 import { nhanKy } from "@/lib/keHoachKy";
+import { loaiKyCua } from "@/lib/keHoachTH";
 import { khoaDiem } from "@/lib/bieuDoSanLuong";
 import { cn } from "@/lib/utils";
 import { mucDay } from "./khoUi";
@@ -182,6 +184,7 @@ function DuBaoTon({ kho, loai, nhomOf, theo }) {
   const { D } = useApp();
   const keHoachSX = useKeHoachSanXuat();
   const ds = useMemo(() => duBaoDay({ kho, loai, nhomOf, giaoDich: D.giaoDich || [], keHoach: D.khoKeHoach || [], keHoachSX, now: D.now }), [kho, loai, nhomOf, D.giaoDich, D.khoKeHoach, keHoachSX, D.now]);
+  const chuaKhop = useMemo(() => hangKeHoachChuaKhop(keHoachSX, kho, nhomOf, ngayStr(D.now)), [keHoachSX, kho, nhomOf, D.now]);
   const thuTu = { da_day: 0, gap: 1, chu_y: 2, on: 3, khong_nhap: 4, thieu_suc_chua: 5 };
   const xep = [...ds].sort((a, b) => thuTu[a.trangThai] - thuTu[b.trangThai] || (a.ngayDay ?? 1e9) - (b.ngayDay ?? 1e9) || b.ton - a.ton);
   return (
@@ -208,6 +211,7 @@ function DuBaoTon({ kho, loai, nhomOf, theo }) {
               </tbody>
             </table>
           </div>) : <p className="py-8 text-center text-sm text-muted-foreground">Chưa có số liệu để dự báo.</p>}
+        {chuaKhop.length > 0 && <p className="rounded-md border border-warn/40 bg-warn/10 px-2 py-1 text-[0.6875rem] text-warn">Kế hoạch sản xuất có hàng chưa khớp tên với hàng nào trong kho nên chưa được tính vào dự báo: <b>{chuaKhop.map((x) => `${x.hang} (${nhanKy(loaiKyCua(x.ky), x.ky)})`).join("; ")}</b>. Đổi tên hàng trong Kế hoạch sản xuất cho trùng tên hàng đang chứa trong kho.</p>}
         <p className="text-[0.6875rem] text-muted-foreground">Đầy sau = (sức chứa − tồn) ÷ nhập mỗi ngày, <b>không trừ xuất</b> (coi như dừng xuất bán). Nhập mỗi ngày lấy theo thứ tự: kế hoạch nhập kho đang hiệu lực → bình quân thực tế 30 ngày → <b>hàng chưa có nhập thực tế thì lấy Kế hoạch sản xuất chia đều theo ngày của kỳ</b> (tháng, không có thì quý, không có thì năm). Cột "Theo xu hướng" vẫn trừ lượng xuất bình quân 30 ngày. Sức chứa là tổng các gian / lô chứa loại hàng đó (gian / lô nhiều hàng chia theo tỉ lệ tồn).</p>
       </CardContent>
     </Card>
