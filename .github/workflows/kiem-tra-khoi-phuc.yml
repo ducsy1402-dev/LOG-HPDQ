@@ -3,6 +3,10 @@
 # KHÔNG chạm Supabase thật. Chạy tay hoặc 03:00 ngày 1 hằng tháng (chỉ khi SAO_LUU_BAT = true).
 name: Thử khôi phục sao lưu
 on:
+  # TẠM để chạy thử trước khi workflow có trên main (gỡ sau khi thử xong): chỉ nhánh thử + chỉ khi file này đổi
+  push:
+    branches: [claude/cool-curie-sugpza]
+    paths: [".github/workflows/kiem-tra-khoi-phuc.yml"]
   schedule:
     - cron: "0 20 1 * *"
   workflow_dispatch:
