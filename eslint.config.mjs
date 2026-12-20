@@ -7,9 +7,9 @@ import globals from "globals";
 // Mã có các dòng "eslint-disable react-hooks/exhaustive-deps": khai báo luật rỗng để không báo "không tìm thấy luật" (chưa cài plugin react-hooks).
 const reactHooksRong = { rules: { "exhaustive-deps": { meta: { schema: [] }, create: () => ({}) }, "rules-of-hooks": { meta: { schema: [] }, create: () => ({}) } } };
 
-// Nơi DUY NHẤT được import supabase-js (luật "error": vi phạm là CI đỏ). Phần Thiết bị cơ giới còn một file ngoài adapters/, sẽ chuyển ở bước sau của Giai đoạn 1.
+// Nơi DUY NHẤT được import supabase-js (luật "error": vi phạm là CI đỏ).
 // Giao diện (pages, components, khung, tab Thiết bị, lib) cũng bị CẤM import thẳng adapters/: chỉ store + khởi tạo mới được nối adapter.
-const NOI_DUOC_DUNG_SUPABASE = ["src/adapters/supabase/**", "src/thietbi/api/supabaseApi.js", "scripts/dong-bo-365/**"]; // thietbi/api sẽ chuyển vào adapters/supabase ở bước sau của Giai đoạn 1
+const NOI_DUOC_DUNG_SUPABASE = ["src/adapters/supabase/**", "scripts/dong-bo-365/**"];
 
 export default [
   { linterOptions: { reportUnusedDisableDirectives: "off" } },

@@ -80,12 +80,39 @@ export const MAU_GOI = {
   "suaTaiKhoan": ["uid-1", { ho_ten: "A", ten: "moi", vaiTro: "xem" }], "xoaTaiKhoan": ["uid-1"],
 };
 
+// Ca mẫu cho adapter Thiết bị cơ giới (src/adapters/supabase/thietBi.js)
+export const MAU_THIET_BI = {
+  "getSession": [], "onAuth": [() => {}], "signIn": ["a@b.c", "mk"], "signOut": [], "getRole": ["uid-1"],
+  "loadAll": [{ cutoff: "2026-12-01", from: "2026-12-01" }], "loadPlan": [],
+  "savePlanParams": ["dai_han", { a: 1 }], "insertPlanJob": [{ ten: "việc" }], "updatePlanJob": [3, { ten: "x" }], "deletePlanJob": [3],
+  "reorderPlanJobs": [[{ id: 1, thu_tu: 2 }, { id: 2, thu_tu: 1 }]],
+  "importDemands": ["file.xlsx", [{ a: 1 }], { winA: "2026-12-01", winB: "2026-12-02" }],
+  "insertDemand": [{ ma_nhu_cau: "N1" }], "updateDemand": [3, { x: 1 }], "deleteDemand": [{ id: 3, ma_nhu_cau: "N1", tg_bat_dau: "2026-12-01T00:00:00Z" }],
+  "insertAssignments": [[{ ma_nhu_cau: "N1", ma_xe: "X1" }]],
+  "dauVanTay": [], "viecNenLog": [], "donNhuCauCu": ["2026-12-10T00:00:00.000Z"],
+  "upsertCoDinh": [{ khoa: "k", ca_so: 1 }], "deleteCoDinh": [3], "updateAssignment": [3, { ma_xe: "X2" }], "deleteAssignment": [3],
+  "saveTbGanSl": [{ id: 3, ten: "a" }], "saveTbGanSl#moi": [{ ten: "b" }], "deleteTbGanSl": [3],
+  "upsertHangHoa": [[{ loai_hang: "HRC", nhom: "HRC" }]], "deleteHangHoa": ["HRC"], "deleteHangHoas": [["A", "B"]],
+  "saveThietBiGan": [["gầu", "búa"], ["x"], ["y"]], "saveMetaSuKien": [{ loaiSuKien: ["a"] }],
+  "saveNhaThau": [["NT1"]], "saveToTruong": [[{ to: "T1" }]], "saveMapPt": [[{ a: 1 }]],
+  "insertEvent": [{ ma_xe: "X1" }], "updateEvent": [3, { x: 1 }], "deleteEvent": [3],
+  "upsertVehicles": [[{ ma: "X1" }]], "deleteVehicle": ["X1"], "deleteVehicles": [["X1", "X2"]],
+  "renameTo": ["T cũ", "T mới"],
+  "upsertStaff": [[{ ma: "S1" }]], "deleteStaff": ["S1"], "deleteStaffs": [["S1"]], "deleteSampleStaff": [],
+  "upsertCaKip": [{ ngay: "2026-12-01", ca: "CA 1" }], "upsertHeadcount": [[{ ngay: "2026-12-01", doi: "A" }]],
+  "saveThongTinCa": [[{ ngay: "2026-12-01", ca: "CA 1", loai: "dau", ma_xe: "X1" }], [{ ngay: "2026-12-01", ca: "CA 1", loai: "cuoi", ma_xe: "X2" }]],
+  "upsertHeadcountTo": [[{ ngay: "2026-12-01", to: "T1" }]],
+  "docChienDich": [], "docThucTeCD": [5], "luuChienDich": [{ id: 4, ten: "a", created_at: "x", updated_at: "y", nguoi_tao: "z" }], "luuChienDich#moi": [{ ten: "b" }],
+  "xoaChienDich": [5],
+  "luuThucTeCD": [[{ chien_dich_id: 5, tuyen_id: "t1", ngay: "2026-12-01", ca: 1, khoi_luong: 10 }, { chien_dich_id: 5, tuyen_id: "t1", ngay: "2026-12-02", ca: 1 }]],
+};
+
 const rutGon = (v) => { try { return JSON.parse(JSON.stringify(v ?? null, (k, x) => (typeof x === "function" ? "[hàm]" : x))); } catch { return "[không tuần tự hóa được]"; } };
 
 // Gọi mọi ca mẫu trên `api`, trả { "tên#ca": { truyVan: [[ [op,args]… ]…], loi, ketQua } }; `ghi` là mảng dùng chung với giaSupabase
-export async function chayTatCa(api, ghi) {
+export async function chayTatCa(api, ghi, mau = MAU_GOI) {
   const out = {};
-  for (const [khoa, args] of Object.entries(MAU_GOI)) {
+  for (const [khoa, args] of Object.entries(mau)) {
     const ten = khoa.split("#")[0];
     ghi.length = 0;
     let loi = null, kq = null;

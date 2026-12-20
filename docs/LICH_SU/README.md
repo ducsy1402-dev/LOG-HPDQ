@@ -104,3 +104,6 @@ Mỗi file là một mảng nghiệp vụ; bên trong là các mục theo ngày.
 - Nhóm quyền theo khu vực + tài khoản không đuôi email
 - Phân quyền mới: Quyền xem · Quyền chỉnh sửa · Quản trị + thêm tài khoản trên web
 
+
+## [Hạ tầng, kiến trúc, vận hành](08_ha_tang_kien_truc.md)
+- Kiến trúc Backend độc lập nhà cung cấp: Giai đoạn 0, 1, 2

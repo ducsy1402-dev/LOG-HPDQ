@@ -9,6 +9,8 @@ Rút từ nhật ký `docs/LICH_SU/` (20/12/2026). Mục nào mâu thuẫn với
 - Ghi nhiều dòng thì ghi **song song có giới hạn** (`song(viec, 8)`), lưu xong trả kết quả ngay, tải lại chạy nền; tải nền không vẽ lại khi số liệu không đổi (`giuThamChieu.js`). → `06_tong_quan_giao_dien.md`
 - Tên cột `hang_hoa.loai_hang` là **Tên hàng**; `loai` là Loại hàng; `nhom` là Nhóm hàng. Kế hoạch / sản lượng / kho gom theo **Nhóm hàng**. → `01_nen_tang_co_so_du_lieu.md`
 
+- **Lớp dữ liệu = ports + adapters** (20/12/2026): giao diện chỉ gọi `api` của store; adapter Supabase ở `src/adapters/supabase/` là nơi DUY NHẤT dùng `supabase-js` (ESLint chặn). Hợp đồng `src/ports/hopDong*.js`; test `hop_dong.test.js` kiểm adapter Supabase và demo cài đủ. Bản chụp chuỗi gọi (`__golden__`) bảo đảm tách / sửa adapter không đổi lệnh gửi lên CSDL.
+
 ## 2. MỘT nơi tính cho mỗi con số (đừng viết bản tính thứ hai)
 - **Tồn kho** chỉ tính ở `src/lib/tonDau.js` (`suKienTon`, `tonKhoTheoSo`, `tonTheoNgayKho`); ghép lượt vào gian / lô chỉ bằng `taoGan` (`kho.gan`). Không dùng view SQL `kho_ton` để tính tồn. Tồn hiện tại = `tongHopKho({ giaoDichDay: D.giaoDichAll })` (toàn bộ sổ).
   - Tồn của (gian / lô, hàng) = số **tồn đầu kỳ của ngày khai MỚI NHẤT** (đặt lại, không cộng dồn); từ ngày đó nhập / xuất / điều chuyển cộng trừ; lượt ghi ngày TRƯỚC ngày khai mới nhất bị bỏ qua.

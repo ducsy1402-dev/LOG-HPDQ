@@ -3,6 +3,24 @@
 Soạn 20/12/2026 theo yêu cầu của anh Sỹ. **Đây là bản trình bày để duyệt. Chưa đổi một dòng mã nào.**
 Số liệu đếm từ MÃ trong kho (`src/`, `sql/`, `scripts/`, `supabase/`, `public/ttp/`), chưa đối chiếu với CSDL Supabase đang chạy (VD các số SQL 20, 21 không có file).
 
+## TIẾN ĐỘ (cập nhật 20/12/2026, anh Sỹ đã duyệt Giai đoạn 0 → 1 → 2, sao lưu lên Google Drive)
+
+| Việc | Trạng thái |
+|---|---|
+| GĐ0: CI (lint, kiểm thử, build, CSDL trên PostgreSQL thuần) | **Xong, đã chạy xanh trên GitHub** |
+| GĐ0: ESLint + luật cấm gọi Supabase ngoài adapter | **Xong** (0 lỗi; 45 cảnh báo biến thừa để dọn dần) |
+| GĐ0: sao lưu tự động lên Google Drive (chỉ đọc, mã hóa, không xóa) + thử khôi phục hằng tháng | **Mã xong, thử trọn vòng trên PostgreSQL cục bộ**; **chờ anh cấu hình 3 khóa** (`docs/VAN_HANH.md`) rồi chạy thử lần đầu |
+| GĐ0: tách `CLAUDE.md` (227 KB → 5 KB, không mất chữ) | **Xong** (`docs/QUY_TAC.md`, `docs/LICH_SU/`) |
+| GĐ0: bảng phiên bản migration `sql/45` + `db/migrate.sh` | **Xong**; **anh chạy `sql/45` một lần trên Supabase** |
+| GĐ2 (sớm): chạy toàn bộ `sql/` trên PostgreSQL thuần + ma trận quyền RLS | **Xong, đạt** (43 file SQL, 66 bảng, 185 chính sách; chạy lại lần 2 vẫn đạt) |
+| GĐ1: adapter Supabase Cảng / Kho / Danh mục / Phân quyền tách 8 phần theo miền + hợp đồng `src/ports/` + bản chụp chuỗi gọi | **Xong** (75 ca khớp từng lệnh với mã gốc) |
+| GĐ1: adapter Thiết bị cơ giới chuyển vào `src/adapters/supabase/thietBi.js` + hợp đồng + bản chụp | **Xong** (56 ca khớp) |
+| GĐ1 còn lại: hợp nhất 2 store, cấu hình URL/khóa bằng biến môi trường, cầu TTP đi qua adapter, đưa `demoApi` vào `adapters/demo/` | Chưa làm |
+| GĐ2 còn lại: hàm `app.user_id()` bọc `auth.uid()`, bảng `app_users` thay `auth.users`, `pg_cron` → `jobs/` | Chưa làm (cần anh duyệt từng thao tác trên CSDL thật) |
+| GĐ3, GĐ4 | Chưa làm (theo khuyến nghị: chỉ khi cần) |
+
+**Chứng cứ "chuyển được":** CI dựng CSDL từ `sql/` trên PostgreSQL 16 thuần (chỉ giả lập `auth.uid()`, vai trò `anon/authenticated`, bảng `auth.users`), chạy ma trận quyền (ai đọc / ghi được gì) và vòng sao lưu → khôi phục → đối chiếu từng bảng đều đạt. Phát hiện khi làm: bảng `public` có khóa ngoại tới `auth.users` nên khi khôi phục phải nạp tài khoản TRƯỚC (đã xử lý ở `khoi_phuc.sh`).
+
 ---
 
 ## 1. Sơ đồ kiến trúc HIỆN TẠI

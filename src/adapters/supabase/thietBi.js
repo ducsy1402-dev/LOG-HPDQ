@@ -1,25 +1,10 @@
-import { supabase } from "../../adapters/supabase/client";
+// Adapter Supabase của phần THIẾT BỊ CƠ GIỚI (xe, nhân sự, sự kiện, kế hoạch vận tải, chiến dịch). Giai đoạn 1 kiến trúc Backend độc lập nhà cung cấp:
+// NƠI DUY NHẤT của phần này được gọi Supabase. Hợp đồng: src/ports/hopDongThietBi.js; bản chụp chuỗi gọi: __golden__/thiet_bi.json.
+import { supabase } from "./client";
+import { chunk, ok, song, fetchAll } from "./tienIch";
 
-const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
-const ok = (r) => { if (r.error) throw r.error; return r.data; };
-// Chạy các việc ghi cùng lúc (tối đa n việc một lượt) thay vì nối đuôi nhau
-async function song(viec, n = 8) {
-  const ds = viec.filter(Boolean);
-  for (let i = 0; i < ds.length; i += n) await Promise.all(ds.slice(i, i + n).map((f) => f()));
-}
-
-export function supabaseApi() {
+export function makeThietBiApi() {
   const sb = supabase();
-
-  async function fetchAll(build) {
-    let out = [];
-    for (let from = 0; ; from += 1000) {
-      const data = ok(await build().range(from, from + 999));
-      out = out.concat(data);
-      if (data.length < 1000) break;
-    }
-    return out;
-  }
 
   return {
     demo: false,

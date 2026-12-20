@@ -32,5 +32,5 @@ Tổng quan · **Khai thác Cảng** (Linetime tàu cập bến, phiếu chuyế
 
 ## Nơi đặt logic
 - Phần Cảng / Kho: `src/lib/` (`linetime.js`, `laytime.js`, `capBen.js`, `kho.js`, `tonDau.js`, `danTau*.js`, `dongBoTau.js`, `ttpTon.js`, `doiChieuSAP.js`…). Thiết bị cơ giới: `src/thietbi/lib/` (`compute.js`, `plan.js`, `chienDich.js`). Quyền: `src/lib/quyen.js` + SQL 27.
-- Gọi dữ liệu: `src/api/supabaseApi.js`, `src/thietbi/api/supabaseApi.js` (sẽ chuyển thành `src/adapters/supabase/` theo Giai đoạn 1); demo: `demoApi.js`.
+- Gọi dữ liệu: **chỉ** qua adapter `src/adapters/supabase/` (chia theo miền: `cang`, `kho`, `sanLuong`, `danhMuc`, `phanQuyen`, `phien`, `taiDuLieu`, `dongBo`, `thietBi`); hợp đồng ở `src/ports/`; demo `src/api/demoApi.js`, `src/thietbi/api/demoApi.js`. Thêm / đổi hàm: sửa `src/ports/hopDong*.js`, cài ở adapter, thêm ca mẫu ở `src/adapters/supabase/__thu__/chuoi_goi.js` và chụp lại bản vàng (`CAP_NHAT_GOLDEN=1 npx vitest run src/adapters`). ESLint cấm import supabase-js ngoài adapter và cấm giao diện import adapter.
 - CSDL: `sql/` (01…45, chạy lần lượt), `db/` (kiểm thử, `migrate.sh`), `jobs/sao-luu/` (sao lưu / khôi phục), `supabase/functions/` (Edge Function `tao-tai-khoan`).

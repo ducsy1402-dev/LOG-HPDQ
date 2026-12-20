@@ -19,3 +19,18 @@ describe("Hợp đồng lớp dữ liệu (ports)", () => {
   });
   it("hợp đồng chia theo miền", () => { expect(Object.keys(HOP_DONG)).toEqual(["phien", "taiDuLieu", "cang", "sanLuong", "kho", "danhMuc", "phanQuyen", "dongBo"]); });
 });
+
+import { HOP_DONG_THIET_BI, thieuHamTB, thuaHamTB } from "./hopDongThietBi";
+describe("Hợp đồng lớp dữ liệu Thiết bị cơ giới", () => {
+  it("không khai báo trùng hàm", () => { expect(new Set(HOP_DONG_THIET_BI).size).toBe(HOP_DONG_THIET_BI.length); });
+  it("adapter Supabase cài ĐỦ và KHÔNG THỪA", async () => {
+    const { makeThietBiApi } = await import("../adapters/supabase/thietBi.js");
+    const api = makeThietBiApi();
+    expect(thieuHamTB(api)).toEqual([]); expect(thuaHamTB(api)).toEqual([]);
+  });
+  it("adapter demo cài đủ hợp đồng", async () => {
+    vi.stubGlobal("location", { search: "?demo", hash: "", href: "http://localhost/?demo" }); // demo đọc ?demo từ địa chỉ trang
+    const { demoApi } = await import("../thietbi/api/demoApi.js");
+    expect(thieuHamTB(await demoApi())).toEqual([]);
+  });
+});

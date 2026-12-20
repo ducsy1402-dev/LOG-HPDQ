@@ -1,0 +1,2291 @@
+{
+ "getSession": {
+  "truyVan": [],
+  "loi": null,
+  "ketQua": {
+   "access_token": "TOKEN"
+  }
+ },
+ "onAuth": {
+  "truyVan": [],
+  "loi": null,
+  "ketQua": {
+   "unsubscribe": "[hàm]"
+  }
+ },
+ "signIn": {
+  "truyVan": [
+   [
+    [
+     "auth.signInWithPassword",
+     [
+      {
+       "email": "a@b.c",
+       "password": "***"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "access_token": "TOKEN"
+  }
+ },
+ "signOut": {
+  "truyVan": [
+   [
+    [
+     "auth.signOut",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "error": null
+  }
+ },
+ "getRole": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "user_roles"
+     ]
+    ],
+    [
+     "select",
+     [
+      "vai_tro,ho_ten"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "user_id",
+      "uid-1"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "user_nhom"
+     ]
+    ],
+    [
+     "select",
+     [
+      "nhom"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "user_id",
+      "uid-1"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "nhom": []
+  }
+ },
+ "loadAll": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "ca_kip"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "headcount"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "model_specs"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "hang_hoa"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "loai_hang"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "thiet_bi_gan_sl"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "thu_tu"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "headcount_to"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "thong_tin_ca"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "gan_co_dinh"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "vehicles"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ma"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "staff"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ma"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "events"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "or",
+     [
+      "ngay_xong.is.null,ngay_xong.gte.2026-12-01"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "assignments"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ca_bat_dau",
+      "2026-12-15T00:00:00.000Z"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "plan_params"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "plan_jobs"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "demand_batches"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "is_current",
+      true
+     ]
+    ],
+    [
+     "order",
+     [
+      "id",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "meta": {},
+   "nguong": {},
+   "mapPt": null,
+   "nhaThau": null,
+   "toTruong": null,
+   "vehicles": [],
+   "staff": [],
+   "events": [],
+   "cakip": [],
+   "headcount": [],
+   "headcountTo": [],
+   "thongTinCa": [],
+   "specs": [],
+   "hanghoa": [],
+   "tbGanSl": [],
+   "plan": {
+    "params": {},
+    "jobs": [],
+    "batch": null,
+    "demands": [],
+    "assignments": [],
+    "coDinh": []
+   }
+  }
+ },
+ "loadPlan": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "gan_co_dinh"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "assignments"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "gte",
+     [
+      "ca_bat_dau",
+      "2026-12-15T00:00:00.000Z"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ],
+    [
+     "range",
+     [
+      0,
+      999
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "plan_params"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "plan_jobs"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "id"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "demand_batches"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "is_current",
+      true
+     ]
+    ],
+    [
+     "order",
+     [
+      "id",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": {
+   "params": {},
+   "jobs": [],
+   "batch": null,
+   "demands": [],
+   "assignments": [],
+   "coDinh": []
+  }
+ },
+ "savePlanParams": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "plan_params"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "id": "dai_han",
+       "data": {
+        "a": 1
+       },
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "insertPlanJob": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "plan_jobs"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "ten": "việc"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "updatePlanJob": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "plan_jobs"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "ten": "x"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deletePlanJob": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "plan_jobs"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "reorderPlanJobs": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "plan_jobs"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "thu_tu": 2
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "plan_jobs"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "thu_tu": 1
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      2
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "importDemands": {
+  "truyVan": [
+   [
+    [
+     "rpc",
+     [
+      "import_demands",
+      {
+       "p_file": "file.xlsx",
+       "p_rows": [
+        {
+         "a": 1
+        }
+       ],
+       "p_win_a": "2026-12-01",
+       "p_win_b": "2026-12-02"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "insertDemand": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "demand_batches"
+     ]
+    ],
+    [
+     "select",
+     [
+      "id"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "is_current",
+      true
+     ]
+    ],
+    [
+     "order",
+     [
+      "id",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "demand_batches"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "file_name": "Nhập thủ công",
+       "so_dong": 0
+      }
+     ]
+    ],
+    [
+     "select",
+     [
+      "id"
+     ]
+    ]
+   ]
+  ],
+  "loi": "Cannot read properties of undefined (reading 'id')",
+  "ketQua": null
+ },
+ "updateDemand": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "demands"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "x": 1
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteDemand": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "assignments"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ma_nhu_cau",
+      "N1"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ca_bat_dau",
+      "2026-12-01T00:00:00Z"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "demands"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "insertAssignments": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "assignments"
+     ]
+    ],
+    [
+     "insert",
+     [
+      [
+       {
+        "ma_nhu_cau": "N1",
+        "ma_xe": "X1"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "dauVanTay": {
+  "truyVan": [
+   [
+    [
+     "rpc",
+     [
+      "dau_van_tay_du_lieu",
+      {
+       "p_nhom": "thiet_bi"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": ""
+ },
+ "viecNenLog": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "viec_nen_log"
+     ]
+    ],
+    [
+     "select",
+     [
+      "viec,chay_luc,ket_qua,loi"
+     ]
+    ],
+    [
+     "order",
+     [
+      "chay_luc",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      20
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "donNhuCauCu": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "assignments"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "lt",
+     [
+      "ca_bat_dau",
+      "2026-12-09T00:00:00.000Z"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "demands"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "lt",
+     [
+      "tg_ket_thuc",
+      "2026-12-10T00:00:00.000Z"
+     ]
+    ],
+    [
+     "select",
+     [
+      "id"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": 0
+ },
+ "upsertCoDinh": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "gan_co_dinh"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "khoa": "k",
+       "ca_so": 1,
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      },
+      {
+       "onConflict": "khoa,ca_so"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteCoDinh": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "gan_co_dinh"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "updateAssignment": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "assignments"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "ma_xe": "X2"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteAssignment": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "assignments"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveTbGanSl": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "thiet_bi_gan_sl"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "ten": "a",
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveTbGanSl#moi": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "thiet_bi_gan_sl"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "ten": "b"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteTbGanSl": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "thiet_bi_gan_sl"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "upsertHangHoa": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "hang_hoa"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "loai_hang": "HRC",
+        "nhom": "HRC",
+        "updated_at": "2026-12-20T00:00:00.000Z"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteHangHoa": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "hang_hoa"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "loai_hang",
+      "HRC"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteHangHoas": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "hang_hoa"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "loai_hang",
+      [
+       "A",
+       "B"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveThietBiGan": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "select",
+     [
+      "data"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      "meta"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "data": {
+        "thietBiGan": [
+         "gầu",
+         "búa"
+        ],
+        "thietBiGanThem": [
+         "x"
+        ],
+        "thietBiGanDung": [
+         "y"
+        ]
+       },
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      "meta"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveMetaSuKien": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "select",
+     [
+      "data"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      "meta"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "data": {
+        "loaiSuKien": [
+         "a"
+        ]
+       },
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      "meta"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "saveNhaThau": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "id": "nha_thau",
+       "data": {
+        "list": [
+         "NT1"
+        ]
+       },
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveToTruong": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "id": "to_truong",
+       "data": {
+        "list": [
+         {
+          "to": "T1"
+         }
+        ]
+       },
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveMapPt": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "id": "map_pt",
+       "data": {
+        "rules": [
+         {
+          "a": 1
+         }
+        ]
+       },
+       "updated_at": "2026-12-20T00:00:00.000Z"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "insertEvent": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "events"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "ma_xe": "X1"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "updateEvent": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "events"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "x": 1
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteEvent": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "events"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      3
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "upsertVehicles": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "vehicles"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ma": "X1"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteVehicle": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "vehicles"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ma",
+      "X1"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteVehicles": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "vehicles"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "ma",
+      [
+       "X1",
+       "X2"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "renameTo": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "vehicles"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "to_xe": "T mới"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "to_xe",
+      "T cũ"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "staff"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "to_xe": "T mới"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "to_xe",
+      "T cũ"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "select",
+     [
+      "data"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      "meta"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "danh_muc"
+     ]
+    ],
+    [
+     "select",
+     [
+      "data"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      "to_truong"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "upsertStaff": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "staff"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ma": "S1"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteStaff": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "staff"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ma",
+      "S1"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "deleteStaffs": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "staff"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "in",
+     [
+      "ma",
+      [
+       "S1"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "deleteSampleStaff": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "staff"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "like",
+     [
+      "ma",
+      "MAU-%"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "upsertCaKip": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ca_kip"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      {
+       "ngay": "2026-12-01",
+       "ca": "CA 1"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "upsertHeadcount": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "headcount"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ngay": "2026-12-01",
+        "doi": "A"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "saveThongTinCa": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "thong_tin_ca"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "ngay",
+      "2026-12-01"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ca",
+      "CA 1"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "loai",
+      "cuoi"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ma_xe",
+      "X2"
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "thong_tin_ca"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ngay": "2026-12-01",
+        "ca": "CA 1",
+        "loai": "dau",
+        "ma_xe": "X1"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ },
+ "upsertHeadcountTo": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "headcount_to"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "ngay": "2026-12-01",
+        "to": "T1"
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "docChienDich": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "chien_dich"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "order",
+     [
+      "bat_dau",
+      {
+       "ascending": false
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "docThucTeCD": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "chien_dich_thuc_te"
+     ]
+    ],
+    [
+     "select",
+     [
+      "*"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "chien_dich_id",
+      5
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ca"
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "luuChienDich": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "chien_dich"
+     ]
+    ],
+    [
+     "update",
+     [
+      {
+       "ten": "a"
+      }
+     ]
+    ],
+    [
+     "eq",
+     [
+      "id",
+      4
+     ]
+    ],
+    [
+     "select",
+     []
+    ],
+    [
+     "single",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "luuChienDich#moi": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "chien_dich"
+     ]
+    ],
+    [
+     "insert",
+     [
+      {
+       "ten": "b"
+      }
+     ]
+    ],
+    [
+     "select",
+     []
+    ],
+    [
+     "single",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "xoaChienDich": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "chien_dich"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "id",
+      5
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "luuThucTeCD": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "chien_dich_thuc_te"
+     ]
+    ],
+    [
+     "upsert",
+     [
+      [
+       {
+        "chien_dich_id": 5,
+        "tuyen_id": "t1",
+        "ngay": "2026-12-01",
+        "ca": 1,
+        "khoi_luong": 10
+       }
+      ],
+      {
+       "onConflict": "chien_dich_id,tuyen_id,ngay,ca"
+      }
+     ]
+    ]
+   ],
+   [
+    [
+     "from",
+     [
+      "chien_dich_thuc_te"
+     ]
+    ],
+    [
+     "delete",
+     []
+    ],
+    [
+     "eq",
+     [
+      "chien_dich_id",
+      5
+     ]
+    ],
+    [
+     "eq",
+     [
+      "tuyen_id",
+      "t1"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ngay",
+      "2026-12-02"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ca",
+      1
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": null
+ }
+}
