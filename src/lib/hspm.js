@@ -2,29 +2,33 @@
 //
 // Quy định vị trí (tài liệu của anh Sỹ): mã 7 ký tự  H · A · 01 · X · 01  =  Kho H · Gian A · line 01 · lớp X · vị trí 01 (VD HA01X01).
 //   Lớp 1 (X): vị trí lẻ 01, 03, 05…   Lớp 2 (Y): vị trí chẵn 02, 04…   Lớp 3 (Z): vị trí lẻ từ 03: 03, 05…   (xếp kim tự tháp: cuộn lớp trên nằm giữa hai cuộn lớp dưới).
-//   Line có p pallet: X = 01…(2p−1) (p cuộn), Y = 02…(2p−2) (p−1 cuộn), Z = 03…(2p−3) (p−2 cuộn)  →  3p−3 vị trí.
+//   Line có p cột (3 cột / pallet): X = 01…(2p−1) (p cuộn), Y = 02…(2p−2) (p−1 cuộn), Z = 03…(2p−3) (p−2 cuộn)  →  3p−3 vị trí (khu chỉ hai lớp: 2p−1).
 // Cấu trúc (số line, số pallet mỗi khu) lấy từ bảng sức chứa HSPM anh Sỹ gửi; nếu dữ liệu SAP có vị trí nằm NGOÀI cấu trúc này thì sơ đồ tự mở rộng
 // (thêm line / vị trí) để không bỏ sót cuộn nào, và các cuộn đó được liệt kê riêng để anh kiểm tra lại cấu trúc.
 import { plain } from "./format";
 
 export const MA_KHO_HSPM = "H";
 // Mặt bằng 2D (anh Sỹ 22/12/2026): các gian A, B, C, D xếp TỪ TRÊN XUỐNG; trong mỗi gian có các khu 1, 2, 3, 4 xếp TỪ PHẢI QUA TRÁI (khu A1 là khu 1 của gian A…);
-// mỗi khu có nhiều line xếp từ trên xuống (line 1 trên cùng), mỗi line là một dãy pallet. Gian Ray ĐS NẰM GIỮA gian A (sau line thứ 2 của mỗi khu, bản vẽ: line 1–2 phía trên, dãy ray, rồi line 3–9),
-// chỉ có ở khu 1, 2, 4 (`nam`: gian chứa và `sauLine`; `so`: số khu từ phải qua trái).
-// Gian A, Gian Ray ĐS: số line / số pallet theo bảng sức chứa HSPM. Gian B, C, D: theo hình mặt bằng (B 9 line, C và D 10 line), số pallet mỗi khu tạm theo Gian A, CHỜ BẢNG SỨC CHỨA.
-// Giả định chờ đối chiếu với file SAP thật: số line của các khu trong một gian đánh số LIÊN TIẾP (A1: 01–09, A2: 10–18, A3: 19–30, A4: 31–39); chữ gian của Gian Ray ĐS là R.
+// mỗi khu có nhiều line xếp từ trên xuống (line 1 trên cùng), mỗi line là một dãy pallet. Gian Ray ĐS (mã gian `AR`, VD HAR01X05) NẰM GIỮA gian A (sau line thứ 2 của mỗi khu: line 1–2 phía trên,
+// dãy ray, rồi line 3–9), chỉ có ở khu 1, 2, 4 (`nam`: gian chứa và `sauLine`; `so`: số khu từ phải qua trái).
+// ĐỐI CHIẾU VỚI FILE SAP THẬT 30/11/2026 (8.384 cuộn): MỖI PALLET XẾP 3 CỘT CUỘN → số cột của line = 3 × pallet (A1: 16 pallet = 48 cột, vị trí X01…X95);
+//   sức chứa 1 line = X (cột) + Y (cột − 1) + Z (cột − 2), khớp bảng sức chứa (A1: 9 line × 141 = 1.269 cuộn). `lop: 2` = khu chỉ có hai lớp X, Y (Gian A khu 3, mọi khu của Gian Ray: 71 và 95 cuộn/line).
+// Số line các khu trong một gian đánh số LIÊN TIẾP (Gian A: khu 1 = line 01–09, khu 2 = 10–18, khu 3 = 19–30, khu 4 = 31–39 — đúng như file SAP).
+// Gian A, Ray: theo bảng sức chứa. Gian B, C, D: SUY RA TỪ FILE SAP (vị trí lớn nhất mỗi line): 3 khu × (16, 15, 13 pallet); B 9 line, C và D 10 line mỗi khu; chờ bảng sức chứa để xác nhận (khu 4 và lớp Z chưa rõ).
+export const CUON_MOI_PALLET = 3;
+export const MAX_VT = 119; // vị trí lớn hơn (VD X548) coi là ghi sai
 export const CAU_TRUC_HSPM = [
-  { ma: "A", ten: "Gian A", khu: [{ ten: "A1", line: 9, pallet: 16 }, { ten: "A2", line: 9, pallet: 15 }, { ten: "A3", line: 12, pallet: 12 }, { ten: "A4", line: 9, pallet: 12 }] },
-  { ma: "B", ten: "Gian B", khu: [{ ten: "B1", line: 9, pallet: 16 }, { ten: "B2", line: 9, pallet: 15 }, { ten: "B3", line: 9, pallet: 12 }, { ten: "B4", line: 9, pallet: 12 }] },
-  { ma: "C", ten: "Gian C", khu: [{ ten: "C1", line: 10, pallet: 16 }, { ten: "C2", line: 10, pallet: 15 }, { ten: "C3", line: 10, pallet: 12 }, { ten: "C4", line: 10, pallet: 12 }] },
-  { ma: "D", ten: "Gian D", khu: [{ ten: "D1", line: 10, pallet: 16 }, { ten: "D2", line: 10, pallet: 15 }, { ten: "D3", line: 10, pallet: 12 }, { ten: "D4", line: 10, pallet: 12 }] },
-  { ma: "R", ten: "Gian Ray ĐS", nam: { gian: "A", sauLine: 2 }, khu: [{ ten: "A1", so: 1, line: 3, pallet: 16 }, { ten: "A2", so: 2, line: 3, pallet: 15 }, { ten: "A4", so: 4, line: 3, pallet: 13 }] },
+  { ma: "A", ten: "Gian A", khu: [{ ten: "A1", line: 9, pallet: 16 }, { ten: "A2", line: 9, pallet: 15 }, { ten: "A3", line: 12, pallet: 12, lop: 2 }, { ten: "A4", line: 9, pallet: 12 }] },
+  { ma: "B", ten: "Gian B", khu: [{ ten: "B1", line: 9, pallet: 16 }, { ten: "B2", line: 9, pallet: 15 }, { ten: "B3", line: 9, pallet: 13 }] },
+  { ma: "C", ten: "Gian C", khu: [{ ten: "C1", line: 10, pallet: 16 }, { ten: "C2", line: 10, pallet: 15 }, { ten: "C3", line: 10, pallet: 13 }] },
+  { ma: "D", ten: "Gian D", khu: [{ ten: "D1", line: 10, pallet: 16 }, { ten: "D2", line: 10, pallet: 15 }, { ten: "D3", line: 10, pallet: 13 }] },
+  { ma: "AR", ten: "Gian Ray ĐS", nam: { gian: "A", sauLine: 2 }, khu: [{ ten: "A1", so: 1, line: 3, pallet: 16, lop: 2 }, { ten: "A2", so: 2, line: 3, pallet: 15, lop: 2 }, { ten: "A4", so: 4, line: 3, pallet: 13, lop: 2 }] },
 ];
 export const NGUONG_TUOI = [30, 60, 90]; // ngày: dưới 30 mới · 30–59 · 60–89 · từ 90 tồn lâu
 export const LOP = { X: 1, Y: 2, Z: 3 };
 const pad2 = (n) => String(n).padStart(2, "0");
 
-// Số vị trí tối đa của một lớp trong line có p pallet
+// Các vị trí của một lớp trong line có p CỘT cuộn (p = 3 × số pallet)
 export const viTriLop = (lop, p) => {
   const ra = [];
   if (lop === "X") for (let v = 1; v <= 2 * p - 1; v += 2) ra.push(v);
@@ -34,10 +38,10 @@ export const viTriLop = (lop, p) => {
 };
 export const sucChuaLine = (p) => viTriLop("X", p).length + viTriLop("Y", p).length + viTriLop("Z", p).length;
 
-// "HA01X01" / "ha01x1" / "H-A-01-X-01" / "A01X01" → { gian, line, lop, vt, ma } hoặc null
+// "HA01X01" / "ha01x1" / "H-A-01-X-01" / "HAR01X05" (gian Ray = AR) → { gian, line, lop, vt, ma } hoặc null
 export function phanTichViTri(s) {
   const t = String(s ?? "").toUpperCase().replace(/[\s._\-/]/g, "");
-  const m = /^H?([A-Z])(\d{1,2})([XYZ])(\d{1,2})$/.exec(t);
+  const m = /^H([A-Z]{1,2})(\d{1,2})([XYZ])(\d{1,3})$/.exec(t); // bắt buộc chữ H đầu: file SAP có cả kho khác (KB03X05, NA12Y02…)
   if (!m) return null;
   const [, gian, l, lop, v] = m, line = +l, vt = +v;
   if (!line || !vt) return null;
@@ -63,20 +67,18 @@ export const bacTuoi = (tuoi, nguong = NGUONG_TUOI) => (tuoi == null ? null : tu
 // ---- Đọc file tồn SAP (bảng dòng → danh sách cuộn) ----
 // Gợi ý cột theo tên tiêu đề; anh chỉnh lại trên màn hình nhập nếu sai.
 const CUA_COT = {
-  id: [/^id\b|^id cuon|^ma cuon|^so cuon|coil ?id|^cuon\b|^batch\b|^serial/],
-  viTri: [/vi tri|^bin\b|location|^o\b|^gian1?$/],
-  kg: [/khoi luong|weight|^trong luong|^kl\b|^qty|^so luong$/],
-  ngay: [/ngay (nhap|luu|nhap kho|ghi nhan|posting)|posting|goods receipt|ngay sx|ngay san xuat|^ngay$|date/],
-  hang: [/mo ta|description|ten hang|^hang\b|^material$|mac thep|chung loai/],
+  id: [/^id\b/, /^ma cuon|^so cuon|coil ?id|^cuon\b|^serial/],
+  viTri: [/vi tri/, /^bin\b|location|^gian1?$/],
+  kg: [/khoi luong|weight|trong luong/, /^kl\b|^qty|^so luong$/],
+  ngay: [/ngay (nhap|luu|nhap kho|ghi nhan|posting)|posting|goods receipt/, /ngay (sx|san xuat)/, /^ngay$|date/],
+  hang: [/mo ta|description/, /ten hang|^hang\b|mac thep|chung loai|^material$/],
 };
 export function doanCot(tieuDe) {
   const ds = (tieuDe || []).map((t, i) => ({ i, p: plain(t) }));
-  const ra = {};
+  const ra = {}, dung = new Set();
   for (const [k, res] of Object.entries(CUA_COT)) {
-    // ưu tiên khớp theo thứ tự mẫu; mỗi cột chỉ cho một trường
-    const dung = new Set(Object.values(ra));
-    const c = ds.find((d) => !dung.has(d.i) && res.some((re) => re.test(d.p)));
-    if (c) ra[k] = c.i;
+    // thử lần lượt từng mẫu (mẫu đứng trước ưu tiên hơn); mỗi cột chỉ cho một trường
+    for (const re of res) { const c = ds.find((d) => !dung.has(d.i) && re.test(d.p)); if (c) { ra[k] = c.i; dung.add(c.i); break; } }
   }
   return ra;
 }
@@ -99,38 +101,41 @@ export function docCuon(dong, anhXa, { donVi = "tu_dong" } = {}) {
 // cuon: [{ i: ID, v: vị trí, t: tấn, n: "yyyy-mm-dd", h: tên hàng }]
 // Trả về (theoMa: Map mã vị trí → cuộn) { gian:[{ ma, ten, tuDuLieu, khu:[{ ten, lines:[{ line, ma, p, o:{X:[{vt,ma,cuon,trung}],Y:[…],Z:[…]}, coCuon, tan }], … }] }], tong, ngoai, khongViTri, trung, theoId }
 export function dungSoDo(cuon, { cauTruc = CAU_TRUC_HSPM, homNay, nguong = NGUONG_TUOI } = {}) {
-  // 1. Phân tích vị trí từng cuộn
-  const ngoai = [], khongViTri = [], datO = new Map(), trung = new Map(), theoId = new Map();
+  // 1. Phân tích vị trí từng cuộn. File SAP là tồn của NHIỀU kho: vị trí không giống mã HSPM (HC4.02, NF02, KB03X05…) vào `khac` (chỉ báo số lượng, không phải lỗi);
+  //    vị trí NHÌN GIỐNG mã HSPM (H + gian + line + X/Y/Z…) mà sai quy định (vị trí chẵn / lẻ sai, quá lớn…) vào `ngoai` để kiểm tra.
+  const ngoai = [], khac = [], khongViTri = [], datO = new Map(), trung = new Map(), theoId = new Map();
   for (const c of cuon || []) {
     const tuoi = soNgay(c.n, homNay), x = { ...c, tuoi, bac: bacTuoi(tuoi, nguong) };
     if (c.i) theoId.set(String(c.i).trim().toLowerCase(), x);
     if (!String(c.v ?? "").trim()) { khongViTri.push(x); continue; }
     const vt = phanTichViTri(c.v);
-    if (!vt) { ngoai.push({ ...x, lyDo: "Mã vị trí không đúng quy định (cần dạng HA01X01)" }); continue; }
-    if (!(vt.lop === "X" ? vt.vt % 2 === 1 : vt.lop === "Y" ? vt.vt % 2 === 0 : vt.vt % 2 === 1 && vt.vt >= 3)) { ngoai.push({ ...x, lyDo: "Vị trí không có trong sơ đồ (X lẻ, Y chẵn, Z lẻ từ 03)" }); continue; }
+    if (!vt) { khac.push({ ...x, lyDo: "Vị trí không thuộc sơ đồ HSPM (kho / khu khác hoặc ghi khác quy định)" }); continue; }
+    if (!(vt.lop === "X" ? vt.vt % 2 === 1 : vt.lop === "Y" ? vt.vt % 2 === 0 : vt.vt % 2 === 1 && vt.vt >= 3) || vt.vt > MAX_VT) { ngoai.push({ ...x, lyDo: vt.vt > MAX_VT ? `Vị trí quá lớn (tối đa ${MAX_VT})` : "Vị trí không có trong sơ đồ (X lẻ, Y chẵn, Z lẻ từ 03)" }); continue; }
     x.vt = vt;
     if (datO.has(vt.ma)) { if (!trung.has(vt.ma)) trung.set(vt.ma, [datO.get(vt.ma)]); trung.get(vt.ma).push(x); continue; }
     datO.set(vt.ma, x);
   }
-  // 2. Khung theo cấu trúc; mở rộng khi dữ liệu có vị trí ngoài khung
+  // 2. Khung theo cấu trúc; mở rộng khi dữ liệu có vị trí ngoài khung. p = số CỘT cuộn của line (3 × pallet)
   const gian = cauTruc.map((g) => {
     let dau = 1;
-    return { ma: g.ma, ten: g.ten, nam: g.nam || null, tuDuLieu: false, khu: g.khu.map((k, ki) => { const lines = []; for (let i = 0; i < k.line; i++) lines.push({ line: dau + i, p: k.pallet }); dau += k.line; return { ten: k.ten, so: k.so ?? ki + 1, lines }; }) };
+    return { ma: g.ma, ten: g.ten, nam: g.nam || null, tuDuLieu: false, khu: g.khu.map((k, ki) => { const lines = []; for (let i = 0; i < k.line; i++) lines.push({ line: dau + i, p: k.pallet * CUON_MOI_PALLET }); dau += k.line; return { ten: k.ten, so: k.so ?? ki + 1, soLop: k.lop || 3, lines }; }) };
   });
   const timGian = (ma) => gian.find((g) => g.ma === ma);
   const khungLine = new Map(); // "A|1" → line
-  for (const g of gian) for (const k of g.khu) for (const l of k.lines) khungLine.set(`${g.ma}|${l.line}`, l);
+  for (const g of gian) for (const k of g.khu) for (const l of k.lines) { l.khu = k; khungLine.set(`${g.ma}|${l.line}`, l); }
   for (const x of datO.values()) {
     const { gian: gm, line, lop, vt } = x.vt;
     let g = timGian(gm); if (!g) { g = { ma: gm, ten: `Gian ${gm} (theo dữ liệu)`, tuDuLieu: true, khu: [] }; gian.push(g); }
     let l = khungLine.get(`${gm}|${line}`);
     if (!l) {
-      let k = g.khu.find((z) => z.tuDuLieu); if (!k) { k = { ten: "Ngoài cấu trúc", so: 99, tuDuLieu: true, lines: [] }; g.khu.push(k); }
-      l = { line, p: 1, tuDuLieu: true }; k.lines.push(l); khungLine.set(`${gm}|${line}`, l);
+      let k = g.khu.find((z) => z.tuDuLieu); if (!k) { k = { ten: "Ngoài cấu trúc", so: 99, soLop: 3, tuDuLieu: true, lines: [] }; g.khu.push(k); }
+      l = { line, p: 1, tuDuLieu: true, khu: k }; k.lines.push(l); khungLine.set(`${gm}|${line}`, l);
     }
-    const can = lop === "X" ? (vt + 1) / 2 : lop === "Y" ? vt / 2 + 1 : (vt + 1) / 2 + 1; // số pallet tối thiểu để chứa vị trí này
+    const can = lop === "X" ? (vt + 1) / 2 : lop === "Y" ? vt / 2 + 1 : (vt + 3) / 2; // số cột tối thiểu để chứa vị trí này
     if (Math.ceil(can) > l.p) { l.p = Math.ceil(can); l.moRong = true; }
   }
+  // Các line cùng khu có cùng số cột (lấy line rộng nhất) để sơ đồ thẳng hàng
+  for (const g of gian) for (const k of g.khu) { const mx = Math.max(1, ...k.lines.map((l) => l.p)); for (const l of k.lines) l.p = mx; }
   // 3. Ô của từng line
   const tong = { o: 0, coCuon: 0, trong: 0, tan: 0, theoBac: [0, 0, 0, 0], tanTheoBac: [0, 0, 0, 0], khongNgay: 0 };
   const dem = (o, x) => { o.coCuon++; o.tan += x.t || 0; };
@@ -143,6 +148,7 @@ export function dungSoDo(cuon, { cauTruc = CAU_TRUC_HSPM, homNay, nguong = NGUON
         l.ma = `${MA_KHO_HSPM}${g.ma}${pad2(l.line)}`; l.o = { X: [], Y: [], Z: [] }; l.coCuon = 0; l.tan = 0; l.lau = 0;
         for (const lop of ["X", "Y", "Z"]) for (const v of viTriLop(lop, l.p)) {
           const ma = `${l.ma}${lop}${pad2(v)}`, cu = datO.get(ma) || null;
+          if (lop === "Z" && k.soLop === 2 && !cu) continue; // khu chỉ có hai lớp: chỉ hiện Z khi thật sự có cuộn
           l.o[lop].push({ vt: v, ma, cuon: cu, trung: trung.has(ma) ? trung.get(ma).length - 1 : 0 });
           if (cu) { dem(l, cu); if (cu.bac === 3) l.lau++; }
         }
@@ -156,7 +162,7 @@ export function dungSoDo(cuon, { cauTruc = CAU_TRUC_HSPM, homNay, nguong = NGUON
   for (const x of datO.values()) { dem(tong, x); if (x.bac == null) tong.khongNgay++; else { tong.theoBac[x.bac]++; tong.tanTheoBac[x.bac] += x.t || 0; } }
   tong.trong = tong.o - tong.coCuon; tong.lapDay = tong.o ? tong.coCuon / tong.o : null;
   tong.tongCuon = (cuon || []).length;
-  return { gian, tong, ngoai, khongViTri, trung: [...trung.entries()].map(([ma, ds]) => ({ ma, cuon: ds })), theoId, theoMa: datO };
+  return { gian, tong, ngoai, khac, khongViTri, trung: [...trung.entries()].map(([ma, ds]) => ({ ma, cuon: ds })), theoId, theoMa: datO };
 }
 
 // Cuộn tồn lâu nhất (để liệt kê): bac >= tu

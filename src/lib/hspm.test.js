@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { phanTichViTri, viTriLop, sucChuaLine, chuanNgay, soNgay, bacTuoi, doanCot, docCuon, dungSoDo, cuonTonLau } from "./hspm";
+import { phanTichViTri, viTriLop, sucChuaLine, CUON_MOI_PALLET, chuanNgay, soNgay, bacTuoi, doanCot, docCuon, dungSoDo, cuonTonLau } from "./hspm";
 
 const HOM_NAY = "2026-12-22";
 describe("mã vị trí HSPM", () => {
@@ -7,14 +7,17 @@ describe("mã vị trí HSPM", () => {
     expect(phanTichViTri("HA01X01")).toMatchObject({ gian: "A", line: 1, lop: "X", vt: 1, ma: "HA01X01" });
     expect(phanTichViTri(" ha1y2 ")).toMatchObject({ ma: "HA01Y02" });
     expect(phanTichViTri("H-B-12-Z-05").ma).toBe("HB12Z05");
-    expect(phanTichViTri("A01X01").ma).toBe("HA01X01");   // thiếu chữ H kho
-    expect(phanTichViTri("Z22.B32")).toBeNull(); expect(phanTichViTri("")).toBeNull(); expect(phanTichViTri("HA00X01")).toBeNull();
+    expect(phanTichViTri("A01X01")).toBeNull(); expect(phanTichViTri("KB03X05")).toBeNull();   // thiếu chữ H: kho khác (K…, N…)
+    expect(phanTichViTri("HAR01X05")).toMatchObject({ gian: "AR", line: 1, lop: "X", vt: 5, ma: "HAR01X05" });   // gian Ray
+    expect(phanTichViTri("hd18Y82")).toMatchObject({ ma: "HD18Y82" });
+    expect(phanTichViTri("Z22.B32")).toBeNull(); expect(phanTichViTri("HC4.02")).toBeNull(); expect(phanTichViTri("NF02")).toBeNull(); expect(phanTichViTri("")).toBeNull(); expect(phanTichViTri("HA00X01")).toBeNull();
   });
   it("số vị trí mỗi lớp của line p pallet (kim tự tháp)", () => {
     expect(viTriLop("X", 12)).toHaveLength(12); expect(viTriLop("X", 12).at(-1)).toBe(23);   // X01…X23
     expect(viTriLop("Y", 12)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]);              // Y02…Y22
     expect(viTriLop("Z", 12)).toEqual([3, 5, 7, 9, 11, 13, 15, 17, 19, 21]);                  // Z03…Z21
     expect(sucChuaLine(16)).toBe(16 + 15 + 14);
+    expect(sucChuaLine(16 * CUON_MOI_PALLET)).toBe(141);                         // A1: 16 pallet × 3 cột → 141 cuộn/line (bảng sức chứa: 1.269 cuộn / 9 line)
   });
 });
 describe("ngày và tuổi lưu chứa", () => {
@@ -30,7 +33,8 @@ describe("ngày và tuổi lưu chứa", () => {
 describe("đọc file tồn SAP", () => {
   it("đoán cột theo tiêu đề và đổi kg → tấn", () => {
     const td = ["Plant", "ID Cuộn Bó", "Vị trí", "Khối lượng", "Ngày nhập kho", "Material Description"];
-    const a = doanCot(td); expect(a).toMatchObject({ id: 1, viTri: 2, kg: 3, ngay: 4, hang: 5 });
+    const a = doanCot(td); expect(a).toMatchObject({ id: 1, viTri: 2, kg: 3, ngay: 4, hang: 5 });   // "Material Description" được chọn, không phải cột "Material"
+    expect(doanCot(["Material", "Material Description", "Nhóm", "ID Cuộn Bó", "Vị trí", "Khối lượng", "Ngày sản xuất"])).toMatchObject({ id: 3, viTri: 4, kg: 5, ngay: 6, hang: 1 });   // đúng tiêu đề file SAP HSPM
     const c = docCuon([["1000", "C1", "HA01X01", 23100, "01/11/2026", "Thép cuộn cán nóng SAE1006"], ["1000", "", "", 0, "", ""]], a);
     expect(c).toEqual([{ i: "C1", v: "HA01X01", k: 23100, n: "2026-11-01", h: "Thép cuộn cán nóng SAE1006", t: 23.1 }]);
     expect(docCuon([["x", "C2", "HA01X03", 23.5, "", ""]], a)[0].t).toBe(23.5);   // đã là tấn
@@ -48,7 +52,9 @@ describe("dựng sơ đồ", () => {
   const g = so.gian[0], l1 = g.khu[0].lines[0];
   it("khung theo bảng sức chứa: số line, số vị trí", () => {
     expect(g.khu.map((k) => k.lines.length)).toEqual([9, 9, 12, 9]);
-    expect(l1.ma).toBe("HA01"); expect(l1.soO).toBe(45);                         // A1: pallet 16
+    expect(l1.ma).toBe("HA01"); expect(l1.soO).toBe(141);                        // A1: 16 pallet × 3 cột: 48 + 47 + 46
+    expect(g.khu[2].lines[0].soO).toBe(71);                                       // A3 chỉ có hai lớp: 36 + 35 (bảng sức chứa: 852 / 12 line)
+    expect(so.gian.find((x) => x.ma === "AR").khu.map((k) => k.lines[0].soO)).toEqual([95, 89, 77]);   // Gian Ray: 285 / 267 / 231 cuộn ÷ 3 line
     expect(g.khu[1].lines[0].line).toBe(10);                                      // đánh số liên tiếp
     expect(so.gian.slice(0, 4).map((x) => x.ma)).toEqual(["A", "B", "C", "D"]);   // A–D từ trên xuống
   });
@@ -59,9 +65,12 @@ describe("dựng sơ đồ", () => {
     expect(l1.o.Z[0].cuon.bac).toBeNull();                                        // không có ngày
     expect(l1.coCuon).toBe(5); expect(l1.lau).toBe(0);
   });
-  it("vị trí trùng, ngoài sơ đồ, không vị trí được tách riêng", () => {
+  it("vị trí trùng, sai quy định, kho khác, không vị trí được tách riêng", () => {
     expect(so.trung.map((t) => [t.ma, t.cuon.length])).toEqual([["HA01X05", 2]]); expect(l1.o.X[2].trung).toBe(1);
-    expect(so.ngoai.map((x) => x.i).sort()).toEqual(["F1", "G1"]); expect(so.khongViTri.map((x) => x.i)).toEqual(["H1"]);
+    expect(so.ngoai.map((x) => x.i)).toEqual(["F1"]);                              // giống mã HSPM nhưng X chẵn
+    expect(so.khac.map((x) => x.i)).toEqual(["G1"]);                               // "rác": không phải mã HSPM (kho khác) → chỉ báo số lượng
+    expect(so.khongViTri.map((x) => x.i)).toEqual(["H1"]);
+    expect(dungSoDo([cu("Q", "HB05X548", null)], { homNay: HOM_NAY }).ngoai).toHaveLength(1);   // vị trí quá lớn: ghi sai, không làm sơ đồ giãn ra
   });
   it("vị trí ngoài cấu trúc: sơ đồ tự mở rộng, không mất cuộn", () => {
     const z = so.gian.find((x) => x.ma === "Z"); expect(z.tuDuLieu).toBe(true);

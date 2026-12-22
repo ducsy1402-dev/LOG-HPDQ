@@ -14,7 +14,7 @@ import { NGUONG_TUOI, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri } fr
 // SƠ ĐỒ CUỘN KHO HSPM (anh Sỹ 22/12/2026): vẽ như mặt bằng 2D (gian A–D từ trên xuống, khu 1–4 từ phải qua trái, line từ trên xuống); mỗi cuộn là HÌNH TRÒN có số vị trí bên trong,
 // ba lớp xếp tổ ong (Z trên, Y giữa, X dưới) theo mã HA01X01. Vòng tròn trống = viền mờ; có cuộn = tô màu theo số ngày lưu chứa. Bấm vòng tròn xem cuộn; trùng vị trí có viền vàng.
 // Dữ liệu: ảnh chụp tồn SAP theo ID cuộn (SQL 46), nhập từ file Excel ngay trên màn hình này. Chỉ xem, không ghi vào sổ kho.
-const ZOOM = [["Nhỏ", 14], ["Vừa", 22], ["Lớn", 30]]; // đường kính cuộn (px): nhỏ chỉ để nhìn tổng thể (không ghi số), vừa và lớn ghi đủ lớp + vị trí (X01, Y02…)
+const ZOOM = [["Toàn cảnh", 6], ["Nhỏ", 12], ["Chi tiết", 22], ["Lớn", 30]]; // đường kính cuộn (px): Toàn cảnh / Nhỏ để nhìn tổng thể (không ghi số), Chi tiết và Lớn ghi đủ lớp + vị trí (X01, Y02…); line dài 48 cột nên Chi tiết / Lớn phải kéo ngang
 const MAU_LAP = { co: "#3b82f6", ton: { ok: "text-ok", warn: "text-warn", bad: "text-bad", xam: "text-muted-foreground" } }; // chế độ lấp đầy: có cuộn một màu, trống để trống
 const GIAN_LINE = [["Sát", 2], ["Vừa", 12], ["Rộng", 26]]; // khoảng cách giữa các line (px)
 const HE = 0.866; // hai cuộn lớp trên nằm lõm giữa hai cuộn lớp dưới (xếp tổ ong)
@@ -53,7 +53,7 @@ function Line({ l, d, che, chon, dich, onChon, ray }) {
           );
         }))}
       </div>
-      <span className="w-20 shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground"><b className="text-foreground">{String(l.line).padStart(2, "0")}</b> {che === "tuoi" ? <>{l.coCuon}/{l.soO}{l.lau ? <b className="ml-1 text-bad">{l.lau}!</b> : null}</> : <b className={MAU_LAP.ton[mucDay(lap)]}>{lap == null ? "—" : pct(lap)}</b>}</span>
+      <span className="w-14 shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground"><b className="text-foreground">{String(l.line).padStart(2, "0")}</b> {che === "tuoi" ? <>{l.coCuon}{l.lau ? <b className="ml-0.5 text-bad">{l.lau}!</b> : null}</> : <b className={MAU_LAP.ton[mucDay(lap)]}>{lap == null ? "—" : pct(lap)}</b>}</span>
     </div>
   );
 }
@@ -140,7 +140,7 @@ export default function BanDoCuonHSPM({ sua }) {
   const { api, fail } = useApp();
   const [du, setDu] = useState(undefined); // undefined = đang tải · null = chưa có dữ liệu / chưa chạy SQL 46
   const [nguong, setNguong] = useState(NGUONG_TUOI), [gianMa, setGianMa] = useState(null), [tim, setTim] = useState(""), [dich, setDich] = useState(null), [chon, setChon] = useState(null);
-  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(1), [che, setChe] = useState("tuoi"), [gianLine, setGianLine] = useState(1); // xem: "ngoai" | "trung" | "khong" | "lau"
+  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(0), [che, setChe] = useState("tuoi"), [gianLine, setGianLine] = useState(1); // xem: "ngoai" | "trung" | "khong" | "lau"
   const homNay = ngayStr(Date.now());
   const tai = () => api.docTonCuonHSPM().then(setDu).catch((e) => { setDu(null); fail(e); });
   useEffect(() => { tai(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -220,10 +220,16 @@ export default function BanDoCuonHSPM({ sua }) {
           {sd.khongViTri.length > 0 && <button type="button" onClick={() => setXem(xem === "khong" ? null : "khong")} className="underline decoration-dotted"><b>{sd.khongViTri.length}</b> cuộn chưa có vị trí</button>}
         </div>
       )}
+      {sd.khac.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span><b className="text-foreground">{so(sd.khac.length, 0)}</b> cuộn trong file nằm ở vị trí không thuộc sơ đồ HSPM (kho / khu khác) nên không vẽ ở đây.</span>
+          <button type="button" onClick={() => setXem(xem === "khac" ? null : "khac")} className="underline decoration-dotted">{xem === "khac" ? "Ẩn danh sách" : "Xem danh sách"}</button>
+        </div>
+      )}
       {xem && (
         <div className="max-h-56 overflow-auto rounded-lg border">
           <table className="w-full text-xs"><thead className="sticky top-0 bg-muted/60 text-left"><tr><th className="p-1.5">ID cuộn</th><th className="p-1.5">Vị trí ghi trong file</th><th className="p-1.5">Tấn</th><th className="p-1.5">Ngày nhập</th><th className="p-1.5">Ghi chú</th></tr></thead>
-            <tbody>{(xem === "trung" ? sd.trung.flatMap((g) => g.cuon.map((c) => ({ ...c, lyDo: `Trùng ${g.ma} (${g.cuon.length} cuộn)` }))) : xem === "ngoai" ? sd.ngoai : sd.khongViTri.map((c) => ({ ...c, lyDo: "Chưa có vị trí" }))).slice(0, 300).map((c, i) => (
+            <tbody>{(xem === "trung" ? sd.trung.flatMap((g) => g.cuon.map((c) => ({ ...c, lyDo: `Trùng ${g.ma} (${g.cuon.length} cuộn)` }))) : xem === "ngoai" ? sd.ngoai : xem === "khac" ? sd.khac : sd.khongViTri.map((c) => ({ ...c, lyDo: "Chưa có vị trí" }))).slice(0, 300).map((c, i) => (
               <tr key={`${c.i}-${i}`} className="cursor-pointer border-t hover:bg-accent/40" onClick={() => c.vt ? dinhVi(c) : setChon(c)}><td className="p-1.5 font-mono">{c.i}</td><td className="p-1.5 font-mono">{c.v || "—"}</td><td className="p-1.5 tabular-nums">{T(c.t, 2)}</td><td className="p-1.5">{ngayVN(c.n)}</td><td className="p-1.5 text-muted-foreground">{c.lyDo}</td></tr>))}</tbody></table>
         </div>
       )}
