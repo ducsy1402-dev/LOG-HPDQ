@@ -9,7 +9,8 @@ import { plain } from "./format";
 
 export const MA_KHO_HSPM = "H";
 // Mặt bằng 2D (anh Sỹ 22/12/2026): các gian A, B, C, D xếp TỪ TRÊN XUỐNG; trong mỗi gian có các khu 1, 2, 3, 4 xếp TỪ PHẢI QUA TRÁI (khu A1 là khu 1 của gian A…);
-// mỗi khu có nhiều line xếp từ trên xuống (line 1 trên cùng), mỗi line là một dãy pallet. Gian Ray ĐS là dãy ray riêng.
+// mỗi khu có nhiều line xếp từ trên xuống (line 1 trên cùng), mỗi line là một dãy pallet. Gian Ray ĐS NẰM GIỮA gian A (sau line thứ 2 của mỗi khu, bản vẽ: line 1–2 phía trên, dãy ray, rồi line 3–9),
+// chỉ có ở khu 1, 2, 4 (`nam`: gian chứa và `sauLine`; `so`: số khu từ phải qua trái).
 // Gian A, Gian Ray ĐS: số line / số pallet theo bảng sức chứa HSPM. Gian B, C, D: theo hình mặt bằng (B 9 line, C và D 10 line), số pallet mỗi khu tạm theo Gian A, CHỜ BẢNG SỨC CHỨA.
 // Giả định chờ đối chiếu với file SAP thật: số line của các khu trong một gian đánh số LIÊN TIẾP (A1: 01–09, A2: 10–18, A3: 19–30, A4: 31–39); chữ gian của Gian Ray ĐS là R.
 export const CAU_TRUC_HSPM = [
@@ -17,7 +18,7 @@ export const CAU_TRUC_HSPM = [
   { ma: "B", ten: "Gian B", khu: [{ ten: "B1", line: 9, pallet: 16 }, { ten: "B2", line: 9, pallet: 15 }, { ten: "B3", line: 9, pallet: 12 }, { ten: "B4", line: 9, pallet: 12 }] },
   { ma: "C", ten: "Gian C", khu: [{ ten: "C1", line: 10, pallet: 16 }, { ten: "C2", line: 10, pallet: 15 }, { ten: "C3", line: 10, pallet: 12 }, { ten: "C4", line: 10, pallet: 12 }] },
   { ma: "D", ten: "Gian D", khu: [{ ten: "D1", line: 10, pallet: 16 }, { ten: "D2", line: 10, pallet: 15 }, { ten: "D3", line: 10, pallet: 12 }, { ten: "D4", line: 10, pallet: 12 }] },
-  { ma: "R", ten: "Gian Ray ĐS", khu: [{ ten: "A1", line: 3, pallet: 16 }, { ten: "A2", line: 3, pallet: 15 }, { ten: "A4", line: 3, pallet: 13 }] },
+  { ma: "R", ten: "Gian Ray ĐS", nam: { gian: "A", sauLine: 2 }, khu: [{ ten: "A1", so: 1, line: 3, pallet: 16 }, { ten: "A2", so: 2, line: 3, pallet: 15 }, { ten: "A4", so: 4, line: 3, pallet: 13 }] },
 ];
 export const NGUONG_TUOI = [30, 60, 90]; // ngày: dưới 30 mới · 30–59 · 60–89 · từ 90 tồn lâu
 export const LOP = { X: 1, Y: 2, Z: 3 };
@@ -114,7 +115,7 @@ export function dungSoDo(cuon, { cauTruc = CAU_TRUC_HSPM, homNay, nguong = NGUON
   // 2. Khung theo cấu trúc; mở rộng khi dữ liệu có vị trí ngoài khung
   const gian = cauTruc.map((g) => {
     let dau = 1;
-    return { ma: g.ma, ten: g.ten, tuDuLieu: false, khu: g.khu.map((k) => { const lines = []; for (let i = 0; i < k.line; i++) lines.push({ line: dau + i, p: k.pallet }); dau += k.line; return { ten: k.ten, lines }; }) };
+    return { ma: g.ma, ten: g.ten, nam: g.nam || null, tuDuLieu: false, khu: g.khu.map((k, ki) => { const lines = []; for (let i = 0; i < k.line; i++) lines.push({ line: dau + i, p: k.pallet }); dau += k.line; return { ten: k.ten, so: k.so ?? ki + 1, lines }; }) };
   });
   const timGian = (ma) => gian.find((g) => g.ma === ma);
   const khungLine = new Map(); // "A|1" → line
@@ -124,7 +125,7 @@ export function dungSoDo(cuon, { cauTruc = CAU_TRUC_HSPM, homNay, nguong = NGUON
     let g = timGian(gm); if (!g) { g = { ma: gm, ten: `Gian ${gm} (theo dữ liệu)`, tuDuLieu: true, khu: [] }; gian.push(g); }
     let l = khungLine.get(`${gm}|${line}`);
     if (!l) {
-      let k = g.khu.find((z) => z.tuDuLieu); if (!k) { k = { ten: "Ngoài cấu trúc", tuDuLieu: true, lines: [] }; g.khu.push(k); }
+      let k = g.khu.find((z) => z.tuDuLieu); if (!k) { k = { ten: "Ngoài cấu trúc", so: 99, tuDuLieu: true, lines: [] }; g.khu.push(k); }
       l = { line, p: 1, tuDuLieu: true }; k.lines.push(l); khungLine.set(`${gm}|${line}`, l);
     }
     const can = lop === "X" ? (vt + 1) / 2 : lop === "Y" ? vt / 2 + 1 : (vt + 1) / 2 + 1; // số pallet tối thiểu để chứa vị trí này

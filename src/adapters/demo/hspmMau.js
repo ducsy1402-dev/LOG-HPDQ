@@ -7,7 +7,7 @@ export const taoCuonMau = () => {
   let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const hang = ["Thép cuộn cán nóng SAE1006 2.5mm", "Thép cuộn cán nóng SS400 3.0mm", "Thép cuộn cán nóng Q235B 4.0mm", "Thép cuộn cán nóng SPHC 2.0mm"];
   const ra = []; let id = 5100000;
-  for (const g of CAU_TRUC_HSPM.slice(0, 4)) { // Gian A–D có hàng mẫu; Gian Ray để trống
+  for (const g of CAU_TRUC_HSPM) { // mọi gian đều có hàng mẫu (Gian Ray ĐS thưa hơn)
     let dau = 1;
     for (const k of g.khu) {
       for (let i = 0; i < k.line; i++) {
