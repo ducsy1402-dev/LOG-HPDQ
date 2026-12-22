@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Building2, Factory } from "lucide-react";
+import { Bell, CalendarRange, Eye, PenLine, Layers, Network, Warehouse, Boxes, Building2, Factory, LayoutGrid } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import { KIEU_TONE, KIEU_NGAN, Chi, Thanh, NgayDay, ThongQua, LuuBai, T_NGAY_DAY
 import SoDoKhoBai from "./SoDoKhoBai";
 import DieuHanhCTH from "./DieuHanhCTH";
 import DieuHanhTTP from "./DieuHanhTTP";
+import BanDoCuonHSPM from "./BanDoCuonHSPM";
 import BieuDoTonKien, { BieuDoTonRoi } from "./BieuDoTonKien";
 import { useKho } from "./useKho";
 import GiaoDichForm, { SuaKiemKe } from "./GiaoDichForm";
@@ -122,6 +123,7 @@ function KhoTab({ tab, kho }) {
         <NutKho icon={Layers} ngan="Phân loại" title="Phân loại tồn (cần giải phóng / đầu cơ)" onClick={() => setMo("phan-loai")} />
         {loai === "thanh_pham" && <NutKho icon={Building2} ngan="Điều hành kho bãi CTH" title="Điều hành kho bãi CTH: Sơ đồ CTH, Phương án sức chứa, CCDC và Kế hoạch kho bãi CTH" onClick={() => setMo("dieu-hanh-cth")} />}
         {loai === "thanh_pham" && <NutKho icon={Factory} ngan="Điều hành TTP" title="Điều hành TTP: kiểm tra tồn xuất, order hàng, phân bổ tồn tàu / xe, kế hoạch xuất và tồn (dùng chung đăng nhập và dữ liệu với web)" onClick={() => setMo("dieu-hanh-ttp")} />}
+        {loai === "thanh_pham" && <NutKho icon={LayoutGrid} ngan="Sơ đồ cuộn HSPM" title="Sơ đồ kho HSPM: vị trí từng cuộn (gian, line, lớp, vị trí), ô trống, cuộn tồn lâu" onClick={() => setMo("so-do-hspm")} />}
         <span className="ml-auto text-xs text-muted-foreground">{tab.ten}: {kho.dong.length} gian / lô · tồn {so(kho.dong.reduce((s, d) => s + d.ton, 0), 0)} t</span>
       </div>
 
@@ -131,6 +133,7 @@ function KhoTab({ tab, kho }) {
       {hop("xem-kh", `Xem kế hoạch · ${tab.ten}`, "Kế hoạch so với thực tế theo sổ nhập – xuất.", <XemKeHoach kho={kho} />)}
 
       {loai === "thanh_pham" && hop("dieu-hanh-cth", "Điều hành kho bãi CTH", "Sơ đồ mặt bằng Cảng tổng hợp, phương án sức chứa, danh mục CCDC và kế hoạch kho bãi CTH (CCDC và Kế hoạch CTH lưu riêng, độc lập với kho của web).", <DieuHanhCTH kho={kho} onMoBai={setMoBai} />, "max-w-[min(1500px,calc(100vw-24px))]")}
+      {loai === "thanh_pham" && hop("so-do-hspm", "Sơ đồ cuộn kho HSPM", "Vị trí từng cuộn theo gian / line / lớp, ô trống và cuộn tồn lâu (dữ liệu tồn SAP theo ID cuộn)", <BanDoCuonHSPM sua={nhap} />, "max-w-[min(1500px,calc(100vw-24px))]")}
       {loai === "thanh_pham" && <DieuHanhTTP mo={mo === "dieu-hanh-ttp"} onDong={dong} kho={kho} />}
       {moBai && kho.bai?.some((b) => b.ten_bai === moBai) && <ChiTietBai b={kho.bai.find((b) => b.ten_bai === moBai)} kho={kho} onClose={() => setMoBai(null)} />}
 

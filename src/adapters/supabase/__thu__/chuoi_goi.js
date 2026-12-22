@@ -59,6 +59,7 @@ export const MAU_GOI = {
   "docDuongBo": [["2026-11", "2026-12", "2026-Q4", "2026"]],
   "saveDuongBo": [{ ghi: [{ ngay: "2026-12-01", nhom_hang: "HRC", huong: "xuat", tan: 5 }], xoa: [{ ngay: "2026-12-02", nhom_hang: "HRC", huong: "xuat" }], kh: [{ thang: "2026-12", nhom_hang: "HRC", huong: "xuat", tan: 9 }, { thang: "2026-11", nhom_hang: "HRC", huong: "nhap", tan: null }] }],
   "docTonSAP": [], "docDongBo365": [], "docCth": [],
+  "docTonCuonHSPM": [], "luuTonCuonHSPM": ["2026-12-22", [{ i: "5100001", v: "HA01X01", t: 23.1, n: "2026-11-01", h: "HRC" }]],
   "saveCth": ["cth_lich", { ghi: [{ id: 3, ten: "a" }, { ten: "b" }], xoa: [8], thay: true }],
   "docKeHoachNgay": ["2026-12-01", "2026-12-31"],
   "saveKeHoachNgay": [[{ voyage_id: 1, ngay: "2026-12-01", khoi_luong: 5, ghi_chu: "ben:1|2" }, { voyage_id: 1, ngay: "2026-12-02", khoi_luong: null }]],

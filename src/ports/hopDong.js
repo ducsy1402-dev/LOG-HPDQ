@@ -29,7 +29,7 @@ export const HOP_DONG = {
   kho: [
     "docCth", "saveCth", "saveKeHoachKho", "loadTonPhanLoai",
     "addTonPhanLoai", "deleteTonPhanLoai", "addGiaoDich", "updateGiaoDich", "deleteGiaoDich",
-    "saveLo", "loadGiaoDichBai", "loadGiaoDichKhoang",
+    "saveLo", "loadGiaoDichBai", "loadGiaoDichKhoang", "docTonCuonHSPM", "luuTonCuonHSPM",
   ],
   // Danh mục dùng chung
   danhMuc: [

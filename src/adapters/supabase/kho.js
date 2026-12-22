@@ -7,6 +7,17 @@ export function taoKho({ sb, now }) {
     // Điều hành TTP: tồn SAP đã tóm tắt theo Gian/lô (web B ghi khi nhập file tồn kho có cột Gian/lô); null = chưa có / chưa chạy SQL 44
     // Tồn SAP theo Gian/lô + xuất kho thực tế SAP theo Gian/lô (web B tóm tắt khi nhập file); không có thì null, web chạy như cũ
     async docTonSAP() { try { const r = await sb.from("ttp_trang_thai").select("t:payload->tonGianLo,x:payload->xuatGianLo").eq("id", true).maybeSingle(); return r.error || !r.data?.t ? null : { ...r.data.t, xuat: r.data.x || {} }; } catch { return null; } },
+    // SƠ ĐỒ CUỘN KHO HSPM (SQL 46): ảnh chụp tồn theo ID cuộn + vị trí. Đọc ảnh chụp MỚI NHẤT (hoặc ngày chỉ định); null = chưa có / chưa chạy SQL 46
+    async docTonCuonHSPM(ngay) {
+      try {
+        let q = sb.from("hspm_ton_cuon").select("ngay,cuon,so_cuon,tao_luc");
+        q = ngay ? q.eq("ngay", ngay) : q.order("ngay", { ascending: false }).limit(1);
+        const r = await q.maybeSingle();
+        return r.error || !r.data ? null : r.data;
+      } catch { return null; }
+    },
+    // Ghi ảnh chụp của MỘT ngày (các ngày khác giữ nguyên): cuon = [{ i, v, t, n, h }]
+    async luuTonCuonHSPM(ngay, cuon) { return ok(await sb.rpc("hspm_luu_ton", { p_ngay: ngay, p_cuon: cuon })); },
     // ĐIỀU HÀNH KHO BÃI CTH (SQL 40): ba bảng RIÊNG cth_ccdc, cth_chi_tieu, cth_lich, ĐỘC LẬP với kho / kế hoạch / sản lượng của web chính. null = chưa chạy SQL 40
     async docCth() {
       try {

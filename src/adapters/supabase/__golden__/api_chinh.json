@@ -2947,6 +2947,71 @@
    "lich": []
   }
  },
+ "docTonCuonHSPM": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "hspm_ton_cuon"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ngay,cuon,so_cuon,tao_luc"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "luuTonCuonHSPM": {
+  "truyVan": [
+   [
+    [
+     "rpc",
+     [
+      "hspm_luu_ton",
+      {
+       "p_ngay": "2026-12-22",
+       "p_cuon": [
+        {
+         "i": "5100001",
+         "v": "HA01X01",
+         "t": 23.1,
+         "n": "2026-11-01",
+         "h": "HRC"
+        }
+       ]
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
  "saveCth": {
   "truyVan": [
    [

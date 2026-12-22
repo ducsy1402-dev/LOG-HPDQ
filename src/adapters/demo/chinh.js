@@ -8,6 +8,7 @@ import { DEMO_ROLE, DEMO_NHOM } from "../../config";
 import { NHOM, khoaDong, tuDb } from "../../lib/sanLuongTT";
 import { congThang } from "../../lib/format";
 import cthSeed from "../../data/cthSeed.json";
+import { taoCuonMau } from "./hspmMau";
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -197,6 +198,14 @@ export function makeDemoApi() {
       return { nguon: "tau_cap_ben", trang_thai: "ok", kiem_tra_luc: new Date(Date.now() - 4 * 60 * 1000).toISOString(), chay_luc: luc, file_ten: "Timeline tau cap ben.xlsx", file_sua_luc: luc, file_sua_boi: "Tổ điều độ", them: 2, sua: 3, bo_qua: 1, thong_bao: null,
         chi_tiet: { ghi: [{ dong: 6, tau: "SEA STAR", viec: "thêm", ma: "SEA STAR / 2026 / 0001" }, { dong: 7, tau: "OCEAN KING", viec: "cập nhật", ma: "OCEAN KING / 2026 / 0002" }], loi: [{ dong: 9, tenTau: "PHU AN 99", loi: ["Khối lượng phải là số"] }] } };
     },
+    // Sơ đồ cuộn kho HSPM (SQL 46), trong bộ nhớ: dữ liệu mẫu ở demo/hspmMau.js
+    async docTonCuonHSPM(ngay) {
+      await wait(60);
+      if (!db.hspm) { const d = new Date(), h = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; db.hspm = { [h]: taoCuonMau() }; }
+      const ks = Object.keys(db.hspm).sort(), k = ngay || ks[ks.length - 1];
+      return db.hspm[k] ? clone({ ngay: k, cuon: db.hspm[k], so_cuon: db.hspm[k].length, tao_luc: new Date().toISOString() }) : null;
+    },
+    async luuTonCuonHSPM(ngay, cuon) { can("nhap"); await wait(); await this.docTonCuonHSPM(); db.hspm[ngay] = clone(cuon); return { ngay, so_cuon: cuon.length }; },
     // Điều hành kho bãi CTH (SQL 40), trong bộ nhớ: xem docCth / saveCth ở supabaseApi.js
     async docCth() {
       await wait(60);
