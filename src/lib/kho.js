@@ -7,6 +7,8 @@ import { plain, DAY, so } from "./format";
 import { tonKhoTheoSo } from "./tonDau";
 import DM_BANG from "../data/dmBang.json";
 
+// Tồn nhỏ hơn mức này (tấn) coi như BẰNG 0: không báo "sai bãi", không tính số ngày đủ cấp (anh Sỹ 22/12/2026)
+export const TON_BANG_0 = 0.05;
 export const NGUONG_KHO = { vang: 0.85, do: 0.95, ngayCapVang: 7, ngayCapDo: 3, tonLauNgay: 60, kiemKeVang: 0.02, kiemKeDo: 0.05, ngayDayVang: 7, heSoBai: 0.8 };
 export const LOAI_GD = [
   ["nhap", "Nhập"], ["xuat", "Xuất"], ["dieu_chuyen", "Điều chuyển"], ["kiem_ke", "Điều chỉnh kiểm kê"], ["dau_ky", "Tồn đầu kỳ"],
@@ -193,11 +195,13 @@ export function tongHopKho({ khoBai = [], khoTon: khoTonView = [], khoLo = [], g
     const tieuThu = r.hang ? (+r.tieu_thu_ngay > 0 ? +r.tieu_thu_ngay : (xuat30.get(plain(r.hang)) || 0) / 30) : 0;
     const tonCaHang = tonHang.get(plain(r.hang)) || 0;
     return { ...r, key, ten: tenKhu(r), kieu, nhomBai: kieu === "co_dinh_nhom" ? r.nhom_bai || nhomCua(r.hang, hangHoa) : null, loai, chua, sucChua: sc.tan, cachTinh: sc.cach, ton,
-      lapDay: sc.tan > 0 ? ton / sc.tan : null, tieuThu: tieuThu > 0 ? tieuThu : null, ngayCap: tieuThu > 0 ? tonCaHang / tieuThu : null };
+      lapDay: sc.tan > 0 ? ton / sc.tan : null, tieuThu: tieuThu > 0 ? tieuThu : null, ngayCap: tieuThu > 0 && tonCaHang > TON_BANG_0 ? tonCaHang / tieuThu : null }; // tồn bằng 0: hết hàng / không có hàng thì không báo "tồn chỉ đủ cấp 0 ngày"
   });
   // Tồn ở bãi – hàng không xếp được vào bãi nhỏ nào (hàng sai bãi)
-  for (const [key, chua] of chuaCua) if (key.startsWith("sai|")) for (const c of chua) if (Math.abs(c.ton) > 1e-6)
-    dong.push({ id: null, key, ten_bai: c.ten_bai, hang: c.hang, ten: c.hang, kieu: null, loai: loaiKhoTuHang(c.hang, hangHoa), chua: [c], sucChua: null, cachTinh: "không có bãi nhỏ nào nhận hàng này", ton: c.ton, lapDay: null, saiBai: true });
+  // Tồn bằng 0 (dưới TON_BANG_0) không tính là hàng sai bãi. Bãi đã bị XÓA khỏi Danh mục mà sổ còn tồn thì ghi baiDaXoa để báo đúng nguyên nhân (không phải "không có bãi nhỏ nhận hàng")
+  const baiCon = new Set(khoBai.map((r) => plain(r.ten_bai)));
+  for (const [key, chua] of chuaCua) if (key.startsWith("sai|")) for (const c of chua) if (Math.abs(c.ton) > TON_BANG_0)
+    dong.push({ id: null, key, ten_bai: c.ten_bai, hang: c.hang, ten: c.hang, kieu: null, loai: loaiKhoTuHang(c.hang, hangHoa), chua: [c], sucChua: null, cachTinh: baiCon.has(plain(c.ten_bai)) ? "không có bãi nhỏ nào nhận hàng này" : "bãi này không còn trong Danh mục", ton: c.ton, lapDay: null, saiBai: true, baiDaXoa: !baiCon.has(plain(c.ten_bai)) });
   const capMap = new Map();
   for (const k of tonBH.keys()) {
     const { ten_bai, hang, ten_khu } = tenBH.get(k), key = gan(ten_bai, hang, ten_khu), kc = `${key}|${plain(hang)}`;
@@ -370,7 +374,8 @@ export function canhBaoKho(th, { voyages = [], giaoDich = [], nguong = NGUONG_KH
   const b1 = (ten) => th.bai.find((b) => b.ten_bai === ten);
   const daBao = new Set();
   for (const d of th.dong) {
-    if (d.saiBai) out.push({ muc: "bad", ma: "sai_bai", bai: d.ten_bai, nd: `Hàng sai bãi: ${d.hang} ở ${d.ten_bai} (không có bãi nhỏ cố định hoặc tự do nào nhận hàng này)` });
+    if (d.baiDaXoa) out.push({ muc: "warn", ma: "bai_da_xoa", bai: d.ten_bai, nd: `Sổ kho còn tồn ${d.hang} ${so(d.ton)} t ở "${d.ten_bai}" nhưng bãi này không còn trong Danh mục: điều chuyển tồn sang bãi khác hoặc khai báo lại bãi` });
+    else if (d.saiBai) out.push({ muc: "bad", ma: "sai_bai", bai: d.ten_bai, nd: `Hàng sai bãi: ${d.hang} ở ${d.ten_bai} (không có bãi nhỏ cố định hoặc tự do nào nhận hàng này)` });
     else if (d.lapDay != null && b1(d.ten_bai)?.dong.length > 1) {
       // Bãi nhỏ đầy dù bãi lớn còn chỗ
       if (d.lapDay > 1.0001) out.push({ muc: "bad", ma: "vuot", bai: d.ten_bai, nd: `${d.ten_bai} › ${d.ten} vượt sức chứa (${Math.round(d.lapDay * 100)}%)` });
