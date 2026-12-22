@@ -16,6 +16,7 @@ import { NGUONG_TUOI, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri } fr
 // Dữ liệu: ảnh chụp tồn SAP theo ID cuộn (SQL 46), nhập từ file Excel ngay trên màn hình này. Chỉ xem, không ghi vào sổ kho.
 const ZOOM = [["Nhỏ", 14], ["Vừa", 22], ["Lớn", 30]]; // đường kính cuộn (px): nhỏ chỉ để nhìn tổng thể (không ghi số), vừa và lớn ghi đủ lớp + vị trí (X01, Y02…)
 const MAU_LAP = { co: "#3b82f6", ton: { ok: "text-ok", warn: "text-warn", bad: "text-bad", xam: "text-muted-foreground" } }; // chế độ lấp đầy: có cuộn một màu, trống để trống
+const GIAN_LINE = [["Sát", 2], ["Vừa", 12], ["Rộng", 26]]; // khoảng cách giữa các line (px)
 const HE = 0.866; // hai cuộn lớp trên nằm lõm giữa hai cuộn lớp dưới (xếp tổ ong)
 const MAU = ["#10b981", "#eab308", "#f97316", "#ef4444"], MAU_KHONG_NGAY = "#64748b";
 const NHAN_BAC = (n) => [`Dưới ${n[0]} ngày`, `${n[0]}–${n[1] - 1} ngày`, `${n[1]}–${n[2] - 1} ngày`, `Từ ${n[2]} ngày (tồn lâu)`];
@@ -38,7 +39,7 @@ function The({ nhan, gt, phu, tone }) {
 function Line({ l, d, che, chon, dich, onChon, ray }) {
   const cao = d * (1 + 2 * HE), coChu = d >= 30 ? 10 : d >= 20 ? 8 : 0, lap = l.soO ? l.coCuon / l.soO : null;
   return (
-    <div className="flex items-center gap-1.5" title={`${l.ma}: ${l.coCuon}/${l.soO} vị trí có cuộn`}>
+    <div className={cn("flex items-center gap-1.5 rounded-md px-1 py-0.5", l.line % 2 === 0 ? "bg-muted/40" : "bg-transparent")} title={`${l.ma}: ${l.coCuon}/${l.soO} vị trí có cuộn`}>
       <div className={cn("relative shrink-0", ray && "rounded-sm bg-sky-500/10 outline outline-1 outline-dashed outline-sky-500/40")} style={{ width: l.p * d, height: cao }}>
         {["Z", "Y", "X"].map((lop, hang) => l.o[lop].map((c) => {
           const x = c.cuon, la = chon && x && chon.i === x.i, tim = dich && x && dich === x.i, nen = x ? (che === "tuoi" ? mauO(x) : MAU_LAP.co) : undefined, chuTrang = x && (che === "lap" || x.bac === 3);
@@ -58,17 +59,17 @@ function Line({ l, d, che, chon, dich, onChon, ray }) {
 }
 
 // Một khu (cột) của gian: các line từ trên xuống; riêng gian có Gian Ray chen giữa (sau `sauLine` line đầu) thì có thêm dãy ray (hoặc khoảng trống nếu khu này không có ray) để các khu thẳng hàng
-function KhuCot({ so, k, ray, sauLine, coRay, d, che, chon, dich, onChon }) {
+function KhuCot({ so, k, ray, sauLine, coRay, d, gap, che, chon, dich, onChon }) {
   const lap = k.o ? k.coCuon / k.o : null, cao = d * (1 + 2 * HE) + 2, tren = ray ? k.lines.slice(0, sauLine) : k.lines, duoi = ray ? k.lines.slice(sauLine) : [];
   const L = (l, r) => <Line key={l.ma} l={l} d={d} che={che} chon={chon} dich={dich} onChon={onChon} ray={r} />;
   return (
     <div className="grid content-start gap-1 rounded-md border-2 border-red-500/50 p-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs"><b>Khu {so} <span className="font-normal text-muted-foreground">({k.ten})</span></b>
         <span className="text-muted-foreground tabular-nums">{k.coCuon}/{k.o} · {lap == null ? "—" : pct(lap)} · {T(k.tan, 0)} t{k.lau ? <b className="ml-1 text-bad">{k.lau} lâu</b> : null}</span></div>
-      <div className="grid gap-0.5">
+      <div className="grid" style={{ gap }}>
         {tren.map((l) => L(l, false))}
         {coRay && (ray
-          ? <div className="grid gap-0.5 rounded border border-dashed border-sky-500/50 bg-sky-500/5 p-0.5"><div className="text-[0.625rem] font-semibold uppercase tracking-wide text-sky-500">Gian Ray ĐS ({ray.coCuon}/{ray.o})</div>{ray.lines.map((l) => L(l, true))}</div>
+          ? <div className="grid rounded border border-dashed border-sky-500/50 bg-sky-500/5 p-1" style={{ gap }}><div className="text-[0.625rem] font-semibold uppercase tracking-wide text-sky-500">Gian Ray ĐS ({ray.coCuon}/{ray.o})</div>{ray.lines.map((l) => L(l, true))}</div>
           : <div style={{ height: cao * 3 + 18 }} aria-hidden />)}
         {duoi.map((l) => L(l, false))}
       </div>
@@ -139,7 +140,7 @@ export default function BanDoCuonHSPM({ sua }) {
   const { api, fail } = useApp();
   const [du, setDu] = useState(undefined); // undefined = đang tải · null = chưa có dữ liệu / chưa chạy SQL 46
   const [nguong, setNguong] = useState(NGUONG_TUOI), [gianMa, setGianMa] = useState(null), [tim, setTim] = useState(""), [dich, setDich] = useState(null), [chon, setChon] = useState(null);
-  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(1), [che, setChe] = useState("tuoi"); // xem: "ngoai" | "trung" | "khong" | "lau"
+  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(1), [che, setChe] = useState("tuoi"), [gianLine, setGianLine] = useState(1); // xem: "ngoai" | "trung" | "khong" | "lau"
   const homNay = ngayStr(Date.now());
   const tai = () => api.docTonCuonHSPM().then(setDu).catch((e) => { setDu(null); fail(e); });
   useEffect(() => { tai(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -252,6 +253,9 @@ export default function BanDoCuonHSPM({ sua }) {
         <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Chế độ xem">Chế độ xem
           {[["tuoi", "Theo tuổi tồn"], ["lap", "Theo lấp đầy"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={che === k} onClick={() => setChe(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", che === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">Giãn line
+          {GIAN_LINE.map(([ten], i) => <button key={ten} type="button" onClick={() => setGianLine(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === gianLine ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        </div>
         <div className="flex items-center gap-1 text-xs text-muted-foreground">Cỡ cuộn
           {ZOOM.map(([ten], i) => <button key={ten} type="button" onClick={() => setZoom(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === zoom ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div>
@@ -271,7 +275,7 @@ export default function BanDoCuonHSPM({ sua }) {
               <div className="flex flex-row-reverse gap-3 rounded-lg border bg-card p-2">
                 {cacSo.map((so) => {
                   const k = g.khu.find((z) => z.so === so), ray = r?.khu.find((z) => z.so === so);
-                  return k ? <KhuCot key={so} so={so} k={k} ray={ray} sauLine={sauLine} coRay={!!r} d={d} che={che} chon={chon} dich={dich} onChon={setChon} /> : null;
+                  return k ? <KhuCot key={so} so={so} k={k} ray={ray} sauLine={sauLine} coRay={!!r} d={d} gap={GIAN_LINE[gianLine][1]} che={che} chon={chon} dich={dich} onChon={setChon} /> : null;
                 })}
               </div>
             </section>
