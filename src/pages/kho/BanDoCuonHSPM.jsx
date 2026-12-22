@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, Upload, TriangleAlert, Crosshair, Download } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import { ngayStr, NGUONG_KHO } from "@/lib/kho";
 import { cn } from "@/lib/utils";
 import { NGUONG_TUOI, LOAI_CANH_BAO, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
 import { xuatExcel } from "@/lib/xuatExcel";
+import { boCuc3D } from "@/lib/hspm3d";
+
+const SoDo3D = lazy(() => import("./SoDo3DHSPM")); // three.js chỉ tải khi mở chế độ 3D
 
 // SƠ ĐỒ CUỘN KHO HSPM (anh Sỹ 22/12/2026): vẽ như mặt bằng 2D (gian A–D từ trên xuống, khu 1–4 từ phải qua trái, line từ trên xuống); mỗi cuộn là HÌNH TRÒN có số vị trí bên trong,
 // ba lớp xếp tổ ong (Z trên, Y giữa, X dưới) theo mã HA01X01. Vòng tròn trống = viền mờ; có cuộn = tô màu theo số ngày lưu chứa. Bấm vòng tròn xem cuộn; trùng vị trí có viền vàng.
@@ -195,7 +198,7 @@ export default function BanDoCuonHSPM({ sua }) {
   const { api, fail } = useApp();
   const [du, setDu] = useState(undefined); // undefined = đang tải · null = chưa có dữ liệu / chưa chạy SQL 46
   const [nguong, setNguong] = useState(NGUONG_TUOI), [gianMa, setGianMa] = useState(null), [tim, setTim] = useState(""), [dich, setDich] = useState(null), [chon, setChon] = useState(null);
-  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(0), [che, setChe] = useState("tuoi"), [gianLine, setGianLine] = useState(1); // xem: "ngoai" | "trung" | "khong" | "lau"
+  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(0), [che, setChe] = useState("tuoi"), [gianLine, setGianLine] = useState(1), [kieu, setKieu] = useState("2d"), [hienTrong, setHienTrong] = useState(false); // xem: "ngoai" | "trung" | "khong" | "lau"
   const homNay = ngayStr(Date.now());
   const tai = () => api.docTonCuonHSPM().then(setDu).catch((e) => { setDu(null); fail(e); });
   useEffect(() => { tai(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -204,12 +207,15 @@ export default function BanDoCuonHSPM({ sua }) {
   const rayCua = (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null;
   const lau = useMemo(() => cuonTonLau(sd, 3, 100), [sd]);
   const cb = useMemo(() => canhBaoViTri(sd), [sd]);
+  // Chế độ 3D (three.js): bố cục dựng khi mở 3D; màu cuộn theo chế độ xem
+  const bc3d = useMemo(() => (kieu === "3d" ? boCuc3D(gianHien, (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null) : null), [kieu, sd, gianMa]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mau3d = useCallback((x) => (che === "tuoi" ? mauO(x) : MAU_LAP.co), [che]);
   const nhan = NHAN_BAC(nguong), t = sd.tong;
   const cuRef = useRef(null);
 
   const dinhVi = (x) => { // chuyển tới gian của cuộn, chọn và cuộn tới ô
     if (!x?.vt) return;
-    setGianMa(x.vt.gian); setChon(x); setDich(x.i);
+    setGianMa(sd.gian.find((g) => g.ma === x.vt.gian)?.nam?.gian || x.vt.gian); setChon(x); setDich(x.i); // cuộn ở Gian Ray → hiện gian chứa nó (A)
     setTimeout(() => { document.getElementById(`o-${x.vt.ma}`)?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); }, 60);
     clearTimeout(cuRef.current); cuRef.current = setTimeout(() => setDich(null), 6000);
   };
@@ -295,16 +301,25 @@ export default function BanDoCuonHSPM({ sua }) {
         <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Chế độ xem">Chế độ xem
           {[["tuoi", "Theo tuổi tồn"], ["lap", "Theo lấp đầy"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={che === k} onClick={() => setChe(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", che === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">Giãn line
+        <div className="flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Kiểu hiển thị">Kiểu
+          {[["2d", "2D"], ["3d", "3D"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={kieu === k} onClick={() => setKieu(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", kieu === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        </div>
+        {kieu === "3d" && <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={hienTrong} onChange={(e) => setHienTrong(e.target.checked)} />Hiện ô trống</label>}
+        {kieu === "2d" && <><div className="flex items-center gap-1 text-xs text-muted-foreground">Giãn line
           {GIAN_LINE.map(([ten], i) => <button key={ten} type="button" onClick={() => setGianLine(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === gianLine ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div>
         <div className="flex items-center gap-1 text-xs text-muted-foreground">Cỡ cuộn
           {ZOOM.map(([ten], i) => <button key={ten} type="button" onClick={() => setZoom(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === zoom ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
-        </div>
+        </div></>}
       </div>
 
       {/* Mặt bằng 2D: gian A, B, C, D từ trên xuống; khu 1, 2, 3, 4 từ phải qua trái; line từ trên xuống; Gian Ray ĐS nằm giữa gian A */}
-      <div className="grid gap-3 overflow-x-auto pb-2">
+      {kieu === "3d" && bc3d && (
+        <Suspense fallback={<div className="grid h-64 place-items-center rounded-lg border text-sm text-muted-foreground">Đang tải chế độ 3D…</div>}>
+          <SoDo3D bc={bc3d} mau={mau3d} hienTrong={hienTrong} chon={chon} dich={dich} onChon={setChon} />
+        </Suspense>
+      )}
+      <div className={cn("grid gap-3 overflow-x-auto pb-2", kieu === "3d" && "hidden")}>
         {gianHien.map((g) => {
           const r = rayCua(g), sauLine = r?.nam.sauLine ?? 0, cacSo = [...new Set([...g.khu.map((k) => k.so), ...(r ? r.khu.map((k) => k.so) : [])])].sort((x, y) => x - y);
           const tc = g.coCuon + (r?.coCuon || 0), to = g.o + (r?.o || 0);
