@@ -8,9 +8,15 @@
 import { plain } from "./format";
 
 export const MA_KHO_HSPM = "H";
-// Giả định chờ đối chiếu với file SAP thật: số line của các khu trong một gian đánh số LIÊN TIẾP (A1: 01–09, A2: 10–18, A3: 19–30, A4: 31–39).
+// Mặt bằng 2D (anh Sỹ 22/12/2026): các gian A, B, C, D xếp TỪ TRÊN XUỐNG; trong mỗi gian có các khu 1, 2, 3, 4 xếp TỪ PHẢI QUA TRÁI (khu A1 là khu 1 của gian A…);
+// mỗi khu có nhiều line xếp từ trên xuống (line 1 trên cùng), mỗi line là một dãy pallet. Gian Ray ĐS là dãy ray riêng.
+// Gian A, Gian Ray ĐS: số line / số pallet theo bảng sức chứa HSPM. Gian B, C, D: theo hình mặt bằng (B 9 line, C và D 10 line), số pallet mỗi khu tạm theo Gian A, CHỜ BẢNG SỨC CHỨA.
+// Giả định chờ đối chiếu với file SAP thật: số line của các khu trong một gian đánh số LIÊN TIẾP (A1: 01–09, A2: 10–18, A3: 19–30, A4: 31–39); chữ gian của Gian Ray ĐS là R.
 export const CAU_TRUC_HSPM = [
   { ma: "A", ten: "Gian A", khu: [{ ten: "A1", line: 9, pallet: 16 }, { ten: "A2", line: 9, pallet: 15 }, { ten: "A3", line: 12, pallet: 12 }, { ten: "A4", line: 9, pallet: 12 }] },
+  { ma: "B", ten: "Gian B", khu: [{ ten: "B1", line: 9, pallet: 16 }, { ten: "B2", line: 9, pallet: 15 }, { ten: "B3", line: 9, pallet: 12 }, { ten: "B4", line: 9, pallet: 12 }] },
+  { ma: "C", ten: "Gian C", khu: [{ ten: "C1", line: 10, pallet: 16 }, { ten: "C2", line: 10, pallet: 15 }, { ten: "C3", line: 10, pallet: 12 }, { ten: "C4", line: 10, pallet: 12 }] },
+  { ma: "D", ten: "Gian D", khu: [{ ten: "D1", line: 10, pallet: 16 }, { ten: "D2", line: 10, pallet: 15 }, { ten: "D3", line: 10, pallet: 12 }, { ten: "D4", line: 10, pallet: 12 }] },
   { ma: "R", ten: "Gian Ray ĐS", khu: [{ ten: "A1", line: 3, pallet: 16 }, { ten: "A2", line: 3, pallet: 15 }, { ten: "A4", line: 3, pallet: 13 }] },
 ];
 export const NGUONG_TUOI = [30, 60, 90]; // ngày: dưới 30 mới · 30–59 · 60–89 · từ 90 tồn lâu

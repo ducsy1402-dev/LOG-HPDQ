@@ -10,10 +10,11 @@ import { ngayStr } from "@/lib/kho";
 import { cn } from "@/lib/utils";
 import { NGUONG_TUOI, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri } from "@/lib/hspm";
 
-// SƠ ĐỒ CUỘN KHO HSPM (anh Sỹ 22/12/2026): từng gian → khu → line, mỗi line vẽ 3 lớp xếp kim tự tháp (Z trên, Y giữa, X dưới) đúng mã vị trí HA01X01.
-// Ô trống = viền mờ; ô có cuộn tô màu theo số ngày lưu chứa (mới → tồn lâu). Bấm ô xem cuộn; ô trùng vị trí có dấu !.
+// SƠ ĐỒ CUỘN KHO HSPM (anh Sỹ 22/12/2026): vẽ như mặt bằng 2D (gian A–D từ trên xuống, khu 1–4 từ phải qua trái, line từ trên xuống); mỗi cuộn là HÌNH TRÒN có số vị trí bên trong,
+// ba lớp xếp tổ ong (Z trên, Y giữa, X dưới) theo mã HA01X01. Vòng tròn trống = viền mờ; có cuộn = tô màu theo số ngày lưu chứa. Bấm vòng tròn xem cuộn; trùng vị trí có viền vàng.
 // Dữ liệu: ảnh chụp tồn SAP theo ID cuộn (SQL 46), nhập từ file Excel ngay trên màn hình này. Chỉ xem, không ghi vào sổ kho.
-const O = 15, NUA = O / 2, CAO_HANG = O + 2; // kích thước ô (px); mỗi vị trí cách nhau nửa ô theo chiều ngang
+const ZOOM = [["Nhỏ", 13], ["Vừa", 20], ["Lớn", 28]]; // đường kính cuộn (px): nhỏ không ghi số, vừa ghi số vị trí, lớn ghi cả lớp (Z03) như hình quy định
+const HE = 0.866; // hai cuộn lớp trên nằm lõm giữa hai cuộn lớp dưới (xếp tổ ong)
 const MAU = ["#10b981", "#eab308", "#f97316", "#ef4444"], MAU_KHONG_NGAY = "#64748b";
 const NHAN_BAC = (n) => [`Dưới ${n[0]} ngày`, `${n[0]}–${n[1] - 1} ngày`, `${n[1]}–${n[2] - 1} ngày`, `Từ ${n[2]} ngày (tồn lâu)`];
 const mauO = (x) => (x.bac == null ? MAU_KHONG_NGAY : MAU[x.bac]);
@@ -30,25 +31,25 @@ function The({ nhan, gt, phu, tone }) {
   );
 }
 
-// Một line: ba hàng (Z trên cùng, X dưới cùng); vị trí v nằm ở x = (v − 1) × nửa ô → lớp trên đúng giữa hai cuộn lớp dưới
-function Line({ l, chon, dich, onChon }) {
-  const rong = l.p * O + NUA;
+// Một line: ba hàng cuộn tròn (Z trên cùng, X dưới cùng); vị trí v nằm ở x = (v − 1) × nửa đường kính → cuộn lớp trên đúng giữa hai cuộn lớp dưới (như hình "Layout 1 line")
+function Line({ l, d, chon, dich, onChon }) {
+  const cao = d * (1 + 2 * HE), coChu = d >= 26 ? 9 : d >= 18 ? 9 : 0;
   return (
-    <div className="grid gap-0.5">
-      <div className="flex items-baseline justify-between gap-2 text-xs"><b className="font-mono">{l.ma}</b><span className="text-muted-foreground tabular-nums">{l.coCuon}/{l.soO}{l.lau ? <span className="ml-1 font-semibold text-bad">· {l.lau} lâu</span> : null}{l.moRong ? <span className="ml-1 text-warn" title="Dữ liệu có vị trí vượt cấu trúc, sơ đồ đã mở rộng"> · mở rộng</span> : null}</span></div>
-      <div className="relative" style={{ width: rong, height: CAO_HANG * 3 }}>
+    <div className="flex items-center gap-1.5" title={`${l.ma}: ${l.coCuon}/${l.soO} vị trí có cuộn`}>
+      <div className="relative shrink-0" style={{ width: l.p * d, height: cao }}>
         {["Z", "Y", "X"].map((lop, hang) => l.o[lop].map((c) => {
           const x = c.cuon, la = chon && x && chon.i === x.i, tim = dich && x && dich === x.i;
           return (
             <button key={c.ma} id={`o-${c.ma}`} type="button" onClick={() => onChon(x || { trong: true, ma: c.ma })}
               title={x ? `${c.ma} · ID ${x.i} · ${T(x.t, 2)} t${x.n ? ` · nhập ${ngayVN(x.n)} (${x.tuoi} ngày)` : ""}${c.trung ? " · TRÙNG vị trí" : ""}` : `${c.ma} · trống`}
-              className={cn("absolute rounded-[3px] border transition-transform hover:z-10 hover:scale-125", x ? "border-black/20" : "border-muted-foreground/25 bg-muted/20", la && "z-10 ring-2 ring-primary ring-offset-1", tim && "z-10 animate-pulse ring-2 ring-fuchsia-500 ring-offset-1")}
-              style={{ width: O, height: O, left: (c.vt - 1) * NUA, top: hang * CAO_HANG, background: x ? mauO(x) : undefined }}>
-              {c.trung ? <span className="absolute inset-0 grid place-items-center text-[10px] font-black leading-none text-black">!</span> : null}
+              className={cn("absolute grid place-items-center rounded-full border font-bold leading-none transition-transform hover:z-10 hover:scale-125", x ? "border-black/30" : "border-muted-foreground/30 text-muted-foreground/50", la && "z-10 ring-2 ring-primary ring-offset-1", tim && "z-10 animate-pulse ring-2 ring-fuchsia-500 ring-offset-1", c.trung && "ring-2 ring-amber-400")}
+              style={{ width: d - 1.5, height: d - 1.5, left: (c.vt - 1) * d / 2 + 0.75, top: hang * HE * d + 0.75, fontSize: coChu, background: x ? mauO(x) : undefined, color: x ? (x.bac === 3 ? "#fff" : "#111") : undefined }}>
+              {coChu ? (d >= 26 ? `${lop}${String(c.vt).padStart(2, "0")}` : String(c.vt).padStart(2, "0")) : null}
             </button>
           );
         }))}
       </div>
+      <span className="w-16 shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground"><b className="text-foreground">{String(l.line).padStart(2, "0")}</b> {l.coCuon}/{l.soO}</span>
     </div>
   );
 }
@@ -116,12 +117,12 @@ export default function BanDoCuonHSPM({ sua }) {
   const { api, fail } = useApp();
   const [du, setDu] = useState(undefined); // undefined = đang tải · null = chưa có dữ liệu / chưa chạy SQL 46
   const [nguong, setNguong] = useState(NGUONG_TUOI), [gianMa, setGianMa] = useState(null), [tim, setTim] = useState(""), [dich, setDich] = useState(null), [chon, setChon] = useState(null);
-  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null); // xem: "ngoai" | "trung" | "khong" | "lau"
+  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(1); // xem: "ngoai" | "trung" | "khong" | "lau"
   const homNay = ngayStr(Date.now());
   const tai = () => api.docTonCuonHSPM().then(setDu).catch((e) => { setDu(null); fail(e); });
   useEffect(() => { tai(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const sd = useMemo(() => dungSoDo(du?.cuon || [], { homNay, nguong }), [du, homNay, nguong]);
-  const gian = sd.gian.find((g) => g.ma === gianMa) || sd.gian[0];
+  const gianHien = gianMa ? sd.gian.filter((g) => g.ma === gianMa) : sd.gian, d = ZOOM[zoom][1];
   const lau = useMemo(() => cuonTonLau(sd, 3, 100), [sd]);
   const nhan = NHAN_BAC(nguong), t = sd.tong;
   const cuRef = useRef(null);
@@ -176,10 +177,10 @@ export default function BanDoCuonHSPM({ sua }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        {nhan.map((n, i) => <span key={n} className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-[3px]" style={{ background: MAU[i] }} />{n} <b className="tabular-nums">{t.theoBac[i]}</b></span>)}
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-[3px]" style={{ background: MAU_KHONG_NGAY }} />Không có ngày <b className="tabular-nums">{t.khongNgay}</b></span>
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-[3px] border border-muted-foreground/30" />Trống</span>
-        <span className="inline-flex items-center gap-1.5"><b className="grid h-3 w-3 place-items-center rounded-[3px] bg-amber-400 text-[9px] leading-none text-black">!</b>Trùng vị trí</span>
+        {nhan.map((n, i) => <span key={n} className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full" style={{ background: MAU[i] }} />{n} <b className="tabular-nums">{t.theoBac[i]}</b></span>)}
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full" style={{ background: MAU_KHONG_NGAY }} />Không có ngày <b className="tabular-nums">{t.khongNgay}</b></span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full border border-muted-foreground/30" />Trống</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full ring-2 ring-amber-400" />Trùng vị trí</span>
       </div>
 
       {(sd.ngoai.length > 0 || sd.trung.length > 0 || sd.khongViTri.length > 0) && (
@@ -214,28 +215,40 @@ export default function BanDoCuonHSPM({ sua }) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
-        {sd.gian.map((g) => (
-          <button key={g.ma} type="button" onClick={() => setGianMa(g.ma)} className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors", g.ma === gian?.ma ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
-            {g.ten} <span className="ml-1 text-xs opacity-80 tabular-nums">{g.coCuon}/{g.o}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {[[null, "Toàn kho", t.coCuon, t.o], ...sd.gian.map((g) => [g.ma, g.ten, g.coCuon, g.o])].map(([ma, ten, co, o]) => (
+          <button key={ma ?? "all"} type="button" onClick={() => setGianMa(ma)} className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors", ma === gianMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
+            {ten} <span className="ml-1 text-xs tabular-nums opacity-80">{co}/{o}</span>
           </button>
         ))}
+        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">Cỡ cuộn
+          {ZOOM.map(([ten], i) => <button key={ten} type="button" onClick={() => setZoom(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === zoom ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        </div>
       </div>
 
-      {gian && gian.khu.map((k) => {
-        const p = Math.max(...k.lines.map((l) => l.p), 1), lap = k.o ? k.coCuon / k.o : null;
-        return (
-          <section key={k.ten} className="grid gap-2 rounded-lg border bg-card p-3">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-              <h3 className="text-sm font-semibold">{gian.ten} · Khu {k.ten}</h3>
-              <span className="text-xs text-muted-foreground">{k.lines.length} line · {k.o} vị trí · có cuộn <b className="text-foreground">{k.coCuon}</b> · trống <b className="text-foreground">{k.o - k.coCuon}</b> · lấp đầy {lap == null ? "—" : pct(lap)} · {T(k.tan, 0)} t{k.lau ? <b className="ml-2 text-bad">{k.lau} cuộn tồn lâu</b> : null}</span>
+      {/* Mặt bằng 2D: gian A, B, C, D từ trên xuống; khu 1, 2, 3, 4 từ phải qua trái; line từ trên xuống */}
+      <div className="grid gap-3 overflow-x-auto pb-2">
+        {gianHien.map((g) => (
+          <section key={g.ma} className="flex min-w-max items-stretch gap-3">
+            <div className="flex w-14 shrink-0 flex-col items-center justify-center gap-1">
+              <div className="grid h-11 w-11 place-items-center rounded-full border-2 border-primary text-lg font-bold">{g.ma}</div>
+              <div className="text-center text-[0.6875rem] leading-tight text-muted-foreground">{g.ten}<br /><b className="text-foreground tabular-nums">{g.coCuon}/{g.o}</b></div>
             </div>
-            <div className="grid gap-x-6 gap-y-3 overflow-x-auto" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${p * O + NUA + 8}px, max-content))` }}>
-              {k.lines.map((l) => <Line key={l.ma} l={l} chon={chon} dich={dich} onChon={setChon} />)}
+            <div className="flex flex-row-reverse gap-3 rounded-lg border bg-card p-2">
+              {g.khu.map((k, ki) => {
+                const lap = k.o ? k.coCuon / k.o : null;
+                return (
+                  <div key={k.ten} className="grid content-start gap-1 rounded-md border-2 border-red-500/50 p-1.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs"><b>Khu {ki + 1} <span className="font-normal text-muted-foreground">({k.ten})</span></b>
+                      <span className="text-muted-foreground tabular-nums">{k.coCuon}/{k.o} · {lap == null ? "—" : pct(lap)} · {T(k.tan, 0)} t{k.lau ? <b className="ml-1 text-bad">{k.lau} lâu</b> : null}</span></div>
+                    <div className="grid gap-0.5">{k.lines.map((l) => <Line key={l.ma} l={l} d={d} chon={chon} dich={dich} onChon={setChon} />)}</div>
+                  </div>
+                );
+              })}
             </div>
           </section>
-        );
-      })}
+        ))}
+      </div>
 
       {lau.length > 0 && (
         <details className="rounded-lg border bg-card p-3">
@@ -244,7 +257,7 @@ export default function BanDoCuonHSPM({ sua }) {
             <tbody>{lau.map((c) => <tr key={c.i} className="cursor-pointer border-t hover:bg-accent/40" onClick={() => dinhVi(c)}><td className="p-1.5 font-mono">{c.vt?.ma || c.v}</td><td className="p-1.5 font-mono">{c.i}</td><td className="p-1.5">{c.h}</td><td className="p-1.5 text-right tabular-nums">{T(c.t, 2)}</td><td className="p-1.5">{ngayVN(c.n)}</td><td className="p-1.5 text-right font-semibold tabular-nums text-bad">{c.tuoi}</td></tr>)}</tbody></table></div>
         </details>
       )}
-      <p className="text-xs text-muted-foreground">Sơ đồ dựng theo bảng sức chứa HSPM (số line, số pallet từng khu) và quy định vị trí <b>H · Gian · Line · Lớp X/Y/Z · Vị trí</b>. Màu theo số ngày từ ngày lưu chứa đến hôm nay. Chỉ xem, không ghi vào sổ kho.</p>
+      <p className="text-xs text-muted-foreground">Mặt bằng vẽ như bản vẽ 2D: gian A–D từ trên xuống, khu 1–4 từ phải qua trái; cuộn đánh số theo quy định vị trí <b>H · Gian · Line · Lớp X/Y/Z · Vị trí</b>. Màu theo số ngày từ ngày lưu chứa đến hôm nay. Chỉ xem, không ghi vào sổ kho.</p>
     </div>
   );
 }

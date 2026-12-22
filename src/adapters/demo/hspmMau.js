@@ -7,12 +7,12 @@ export const taoCuonMau = () => {
   let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const hang = ["Thép cuộn cán nóng SAE1006 2.5mm", "Thép cuộn cán nóng SS400 3.0mm", "Thép cuộn cán nóng Q235B 4.0mm", "Thép cuộn cán nóng SPHC 2.0mm"];
   const ra = []; let id = 5100000;
-  for (const g of CAU_TRUC_HSPM.slice(0, 1)) { // chỉ Gian A có hàng mẫu; Gian Ray để trống
+  for (const g of CAU_TRUC_HSPM.slice(0, 4)) { // Gian A–D có hàng mẫu; Gian Ray để trống
     let dau = 1;
     for (const k of g.khu) {
       for (let i = 0; i < k.line; i++) {
         const line = dau + i, dot = Math.floor(rnd() * 3), tuoiDau = dot === 0 ? 120 + Math.floor(rnd() * 120) : dot === 1 ? 35 + Math.floor(rnd() * 40) : 1 + Math.floor(rnd() * 25);
-        const dayNhap = line % 5 === 0 ? 0.18 : line % 3 === 0 ? 0.55 : 0.9; // line nào lấp đầy tới đâu
+        const dayNhap = (line + g.ma.charCodeAt(0)) % 5 === 0 ? 0.18 : line % 3 === 0 ? 0.55 : 0.85; // line nào lấp đầy tới đâu
         for (const lop of ["X", "Y", "Z"]) for (const v of viTriLop(lop, k.pallet)) {
           const nhapSom = lop === "X" ? 1 : lop === "Y" ? 0.7 : 0.4;
           if (rnd() > dayNhap * nhapSom + 0.03) continue;

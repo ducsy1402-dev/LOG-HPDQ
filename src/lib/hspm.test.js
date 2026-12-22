@@ -50,6 +50,7 @@ describe("dựng sơ đồ", () => {
     expect(g.khu.map((k) => k.lines.length)).toEqual([9, 9, 12, 9]);
     expect(l1.ma).toBe("HA01"); expect(l1.soO).toBe(45);                         // A1: pallet 16
     expect(g.khu[1].lines[0].line).toBe(10);                                      // đánh số liên tiếp
+    expect(so.gian.slice(0, 4).map((x) => x.ma)).toEqual(["A", "B", "C", "D"]);   // A–D từ trên xuống
   });
   it("ô có cuộn, trống, tuổi", () => {
     expect(l1.o.X[0].cuon.i).toBe("C1"); expect(l1.o.X[0].cuon.bac).toBe(0);
