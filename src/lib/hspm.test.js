@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { phanTichViTri, viTriLop, sucChuaLine, CUON_MOI_PALLET, chuanNgay, soNgay, bacTuoi, doanCot, docCuon, dungSoDo, cuonTonLau } from "./hspm";
+import { phanTichViTri, viTriLop, sucChuaLine, CUON_MOI_PALLET, chuanNgay, soNgay, bacTuoi, doanCot, docCuon, dungSoDo, cuonTonLau, canhBaoViTri, nhomViTriKhac } from "./hspm";
 
 const HOM_NAY = "2026-12-22";
 describe("mã vị trí HSPM", () => {
@@ -82,5 +82,29 @@ describe("dựng sơ đồ", () => {
     expect(so.theoId.get("c2").vt.ma).toBe("HA01Y02");
     const lau = dungSoDo([cu("L1", "HA02X01", "2026-01-01"), cu("L2", "HA02X03", "2026-06-01"), cu("M", "HA02X05", "2026-12-01")], { homNay: HOM_NAY });
     expect(cuonTonLau(lau).map((x) => [x.i, x.tuoi])).toEqual([["L1", 355], ["L2", 204]]);
+  });
+});
+describe("danh sách cảnh báo vị trí", () => {
+  const cu = (i, v, n = "2026-12-01") => ({ i, v, t: 23, n, h: "HRC" });
+  const so = dungSoDo([
+    cu("D1", "HA01X05"), cu("D2", "HA01X05"),                                   // trùng
+    cu("S1", "HB05Y41"), cu("S2", "HB05Z01"), cu("S3", "HB05X548"),            // sai quy định
+    cu("B1", "HA02X01"), cu("B2", "HA02X03"), cu("OK", "HA02Y02"),             // Y02 đủ hai ô đỡ X01, X03 → không cảnh báo
+    cu("L1", "HA03Y02"),                                                        // lơ lửng: HA03X01, HA03X03 trống
+    cu("N1", ""), cu("K1", "KB03X05"), cu("K2", "HC4.02"),
+  ], { homNay: "2026-12-22" });
+  const cb = canhBaoViTri(so), theo = (l) => cb.filter((x) => x.loai === l).map((x) => x.i).sort();
+  it("phân loại đúng từng loại cảnh báo", () => {
+    expect(theo("trung")).toEqual(["D1", "D2"]); expect(theo("sai")).toEqual(["S1", "S2", "S3"]); expect(theo("luLung")).toEqual(["L1"]);
+    expect(theo("khongViTri")).toEqual(["N1"]); expect(theo("khac")).toEqual(["K1", "K2"]);
+  });
+  it("gợi ý ô gần nhất hợp lệ và ô trống gần nhất", () => {
+    const g = (i) => cb.find((x) => x.i === i && x.loai !== "luLung").goiY;
+    expect(g("S1")).toContain("Y40 hoặc Y42"); expect(g("S2")).toContain("Z03");   // Z01 không hợp lệ → chỉ gợi ý Z03
+    expect(g("S3")).toContain("tối đa 119"); expect(g("D2")).toMatch(/Ô trống gần nhất: HA01X0[37]/);
+    expect(cb.find((x) => x.i === "D1" && x.loai === "trung").lyDo).toContain("đang vẽ trên sơ đồ");
+  });
+  it("gom vị trí khác theo dạng mã", () => {
+    expect(nhomViTriKhac(so.khac).map((x) => x.dang).sort()).toEqual(["A9.9", "A9A9"]);               // KB03X05 → A9A9 · HC4.02 → A9.9
   });
 });

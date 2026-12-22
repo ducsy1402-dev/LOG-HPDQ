@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Upload, TriangleAlert, Crosshair } from "lucide-react";
+import { Search, Upload, TriangleAlert, Crosshair, Download } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, NativeSelect, Field } from "@/components/ui/input";
 import { Empty } from "@/components/common";
 import { mucDay } from "./khoUi";
-import { so, pct } from "@/lib/format";
+import { so, pct, plain } from "@/lib/format";
 import { ngayStr, NGUONG_KHO } from "@/lib/kho";
 import { cn } from "@/lib/utils";
-import { NGUONG_TUOI, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri } from "@/lib/hspm";
+import { NGUONG_TUOI, LOAI_CANH_BAO, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
+import { xuatExcel } from "@/lib/xuatExcel";
 
 // SƠ ĐỒ CUỘN KHO HSPM (anh Sỹ 22/12/2026): vẽ như mặt bằng 2D (gian A–D từ trên xuống, khu 1–4 từ phải qua trái, line từ trên xuống); mỗi cuộn là HÌNH TRÒN có số vị trí bên trong,
 // ba lớp xếp tổ ong (Z trên, Y giữa, X dưới) theo mã HA01X01. Vòng tròn trống = viền mờ; có cuộn = tô màu theo số ngày lưu chứa. Bấm vòng tròn xem cuộn; trùng vị trí có viền vàng.
@@ -73,6 +74,60 @@ function KhuCot({ so, k, ray, sauLine, coRay, d, gap, che, chon, dich, onChon })
           : <div style={{ height: cao * 3 + 18 }} aria-hidden />)}
         {duoi.map((l) => L(l, false))}
       </div>
+    </div>
+  );
+}
+
+// DANH SÁCH CẢNH BÁO CUỘN SAI VỊ TRÍ (anh Sỹ 22/12/2026): mỗi loại một thẻ có số lượng; bấm để xem bảng, lọc, bấm dòng để định vị trên sơ đồ, xuất Excel
+const MUC_TONE = { sai: "bad", nghi: "warn", tt: "outline" };
+function CanhBao({ cb, khac, tab, setTab, onChon, onDinhVi, ngayDL }) {
+  const { toast, fail } = useApp();
+  const [loc, setLoc] = useState("");
+  const dem = useMemo(() => { const m = {}; for (const x of cb) m[x.loai] = (m[x.loai] || 0) + 1; return m; }, [cb]);
+  const nhomKhac = useMemo(() => (tab === "khac" ? nhomViTriKhac(khac) : []), [tab, khac]);
+  const canSua = cb.filter((x) => x.muc === "sai").length, nghi = cb.filter((x) => x.muc === "nghi").length;
+  const k = plain(loc);
+  const ds = useMemo(() => (tab ? cb.filter((x) => x.loai === tab && (!k || plain(`${x.i} ${x.v} ${x.h} ${x.lyDo}`).includes(k))) : []), [cb, tab, k]);
+  if (!cb.length) return <div className="rounded-lg border border-ok/40 bg-ok/5 p-2 text-xs text-ok">Không có cuộn nào sai vị trí.</div>;
+  const xuat = () => xuatExcel(`Canh-bao-vi-tri-HSPM-${ngayDL || ""}`, LOAI_CANH_BAO.filter(([m]) => dem[m]).map(([m, ten]) => ({
+    ten, hang: [["Mức", "ID cuộn", "Vị trí ghi trong file", "Khối lượng (t)", "Hàng", "Ngày lưu chứa", "Số ngày", "Lý do", "Gợi ý"], ...cb.filter((x) => x.loai === m).map((x) => [x.muc === "sai" ? "Cần sửa" : x.muc === "nghi" ? "Nên kiểm tra" : "Để biết", x.i, x.v, x.t, x.h, ngayVN(x.n), x.tuoi ?? "", x.lyDo, x.goiY])],
+  })), { toast, fail });
+  return (
+    <div className="grid gap-2 rounded-lg border border-warn/40 bg-warn/5 p-2.5">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <TriangleAlert className="h-4 w-4 text-warn" /><b className="text-sm">Cảnh báo vị trí cuộn</b>
+        <span className="text-muted-foreground"><b className="text-bad">{canSua}</b> dòng cần sửa · <b className="text-warn">{nghi}</b> nên kiểm tra</span>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={xuat}><Download />Xuất Excel</Button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {LOAI_CANH_BAO.filter(([m]) => dem[m]).map(([m, ten, muc]) => (
+          <button key={m} type="button" onClick={() => setTab(tab === m ? null : m)} className={cn("rounded-md border px-2.5 py-1 text-xs font-medium transition-colors", tab === m ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
+            {ten} <Badge tone={MUC_TONE[muc]} className="ml-1">{so(dem[m], 0)}</Badge>
+          </button>
+        ))}
+      </div>
+      {tab && <>
+        <p className="text-xs text-muted-foreground">{{
+          trung: "Nhiều cuộn cùng một mã vị trí: chỉ một cuộn vẽ được lên sơ đồ. Kiểm tra SAP: cuộn nào đã xuất hoặc đã chuyển chỗ mà chưa cập nhật.",
+          sai: "Vị trí nhìn giống mã HSPM nhưng sai quy định (lớp X và Z phải lẻ, lớp Y phải chẵn, Z từ 03, số vị trí tối đa 119). Gợi ý là ô gần nhất hợp lệ.",
+          luLung: "Cuộn lớp Y (hoặc Z) phải nằm trên hai cuộn lớp dưới. Ô đỡ trống nghĩa là vị trí ghi sai, hoặc cuộn bên dưới đã xuất mà SAP chưa cập nhật.",
+          khongViTri: "Cuộn không có vị trí trong file SAP, nên chưa vẽ được.",
+          khac: "Vị trí không phải mã HSPM (H + gian + line + lớp + vị trí): thường là kho / khu khác trong cùng file SAP. Nếu là cuộn của kho HSPM thì vị trí đang ghi sai quy định.",
+        }[tab]}</p>
+        {tab === "khac" && nhomKhac.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 text-xs">{nhomKhac.slice(0, 12).map((g) => <span key={g.dang} className="rounded-md border bg-card px-2 py-1" title={`Ví dụ: ${g.vd.join(", ")}`}><b className="font-mono">{g.dang}</b> · {so(g.soCuon, 0)} cuộn · {so(g.tan, 0)} t <span className="text-muted-foreground">(VD {g.vd[0]})</span></span>)}</div>
+        )}
+        <Input value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Lọc theo ID, vị trí, tên hàng, lý do…" className="max-w-sm" />
+        <div className="max-h-96 overflow-auto rounded-lg border bg-card">
+          <table className="w-full text-xs"><thead className="sticky top-0 bg-muted text-left"><tr><th className="p-1.5">ID cuộn</th><th className="p-1.5">Vị trí ghi</th><th className="p-1.5 text-right">Tấn</th><th className="p-1.5">Hàng</th><th className="p-1.5">Ngày</th><th className="p-1.5">Lý do</th><th className="p-1.5">Gợi ý</th></tr></thead>
+            <tbody>{ds.slice(0, 500).map((x, i) => (
+              <tr key={`${x.i}-${i}`} className="cursor-pointer border-t hover:bg-accent/40" onClick={() => (x.vt ? onDinhVi(x) : onChon(x))} title={x.vt ? "Bấm để định vị trên sơ đồ" : undefined}>
+                <td className="p-1.5 font-mono">{x.i}</td><td className="p-1.5 font-mono">{x.v || "—"}</td><td className="p-1.5 text-right tabular-nums">{T(x.t, 2)}</td><td className="max-w-48 truncate p-1.5" title={x.h}>{x.h}</td><td className="whitespace-nowrap p-1.5">{ngayVN(x.n)}</td><td className="p-1.5 text-muted-foreground">{x.lyDo}</td><td className="p-1.5">{x.goiY}</td>
+              </tr>))}</tbody></table>
+          {ds.length === 0 && <div className="p-3 text-center text-xs text-muted-foreground">Không có dòng nào.</div>}
+        </div>
+        <div className="text-xs text-muted-foreground">{ds.length > 500 ? `Hiện 500 / ${so(ds.length, 0)} dòng đầu; lọc hoặc bấm Xuất Excel để xem đủ.` : `${so(ds.length, 0)} dòng.`}</div>
+      </>}
     </div>
   );
 }
@@ -148,6 +203,7 @@ export default function BanDoCuonHSPM({ sua }) {
   const gianThuong = sd.gian.filter((g) => !g.nam), gianHien = gianMa ? gianThuong.filter((g) => g.ma === gianMa) : gianThuong, d = ZOOM[zoom][1];
   const rayCua = (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null;
   const lau = useMemo(() => cuonTonLau(sd, 3, 100), [sd]);
+  const cb = useMemo(() => canhBaoViTri(sd), [sd]);
   const nhan = NHAN_BAC(nguong), t = sd.tong;
   const cuRef = useRef(null);
 
@@ -212,27 +268,7 @@ export default function BanDoCuonHSPM({ sua }) {
         <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full ring-2 ring-amber-400" />Trùng vị trí</span>
       </div>
 
-      {(sd.ngoai.length > 0 || sd.trung.length > 0 || sd.khongViTri.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn/40 bg-warn/5 p-2 text-xs">
-          <TriangleAlert className="h-4 w-4 text-warn" /><span className="font-medium">Cần kiểm tra:</span>
-          {sd.ngoai.length > 0 && <button type="button" onClick={() => setXem(xem === "ngoai" ? null : "ngoai")} className="underline decoration-dotted"><b>{sd.ngoai.length}</b> cuộn vị trí sai quy định</button>}
-          {sd.trung.length > 0 && <button type="button" onClick={() => setXem(xem === "trung" ? null : "trung")} className="underline decoration-dotted"><b>{sd.trung.length}</b> vị trí có nhiều cuộn</button>}
-          {sd.khongViTri.length > 0 && <button type="button" onClick={() => setXem(xem === "khong" ? null : "khong")} className="underline decoration-dotted"><b>{sd.khongViTri.length}</b> cuộn chưa có vị trí</button>}
-        </div>
-      )}
-      {sd.khac.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span><b className="text-foreground">{so(sd.khac.length, 0)}</b> cuộn trong file nằm ở vị trí không thuộc sơ đồ HSPM (kho / khu khác) nên không vẽ ở đây.</span>
-          <button type="button" onClick={() => setXem(xem === "khac" ? null : "khac")} className="underline decoration-dotted">{xem === "khac" ? "Ẩn danh sách" : "Xem danh sách"}</button>
-        </div>
-      )}
-      {xem && (
-        <div className="max-h-56 overflow-auto rounded-lg border">
-          <table className="w-full text-xs"><thead className="sticky top-0 bg-muted/60 text-left"><tr><th className="p-1.5">ID cuộn</th><th className="p-1.5">Vị trí ghi trong file</th><th className="p-1.5">Tấn</th><th className="p-1.5">Ngày nhập</th><th className="p-1.5">Ghi chú</th></tr></thead>
-            <tbody>{(xem === "trung" ? sd.trung.flatMap((g) => g.cuon.map((c) => ({ ...c, lyDo: `Trùng ${g.ma} (${g.cuon.length} cuộn)` }))) : xem === "ngoai" ? sd.ngoai : xem === "khac" ? sd.khac : sd.khongViTri.map((c) => ({ ...c, lyDo: "Chưa có vị trí" }))).slice(0, 300).map((c, i) => (
-              <tr key={`${c.i}-${i}`} className="cursor-pointer border-t hover:bg-accent/40" onClick={() => c.vt ? dinhVi(c) : setChon(c)}><td className="p-1.5 font-mono">{c.i}</td><td className="p-1.5 font-mono">{c.v || "—"}</td><td className="p-1.5 tabular-nums">{T(c.t, 2)}</td><td className="p-1.5">{ngayVN(c.n)}</td><td className="p-1.5 text-muted-foreground">{c.lyDo}</td></tr>))}</tbody></table>
-        </div>
-      )}
+      <CanhBao cb={cb} khac={sd.khac} tab={xem} setTab={setXem} onChon={setChon} onDinhVi={dinhVi} ngayDL={du?.ngay} />
 
       {chon && (
         <div className="flex flex-wrap items-start gap-x-6 gap-y-2 rounded-lg border bg-card p-3 text-sm">

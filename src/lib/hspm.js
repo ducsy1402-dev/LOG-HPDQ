@@ -167,3 +167,55 @@ export function dungSoDo(cuon, { cauTruc = CAU_TRUC_HSPM, homNay, nguong = NGUON
 
 // Cuộn tồn lâu nhất (để liệt kê): bac >= tu
 export const cuonTonLau = (so, tu = 3, gioiHan = 200) => [...so.theoId.values()].filter((x) => x.bac != null && x.bac >= tu).sort((a, b) => b.tuoi - a.tuoi).slice(0, gioiHan);
+
+// ---- DANH SÁCH CẢNH BÁO VỊ TRÍ (anh Sỹ 22/12/2026) ----
+// Gom mọi cuộn có vấn đề về vị trí thành MỘT danh sách phẳng để xem, lọc, xuất Excel. Mỗi dòng: { loai, muc, ...cuộn, lyDo, goiY }.
+//   loai: "trung" (nhiều cuộn cùng mã vị trí) · "sai" (nhìn giống mã HSPM nhưng sai quy định) · "luLung" (cuộn lớp Y / Z mà ô đỡ bên dưới trống: nghi ghi sai vị trí hoặc cuộn bên dưới đã xuất mà SAP chưa cập nhật)
+//         · "khongViTri" (chưa có vị trí) · "khac" (vị trí không thuộc sơ đồ HSPM: kho / khu khác hoặc ghi khác quy định)
+//   muc: "sai" cần sửa · "nghi" nên kiểm tra · "tt" chỉ để biết (kho khác)
+export const LOAI_CANH_BAO = [
+  ["trung", "Trùng vị trí", "sai"], ["sai", "Sai quy định", "sai"], ["luLung", "Lớp trên, ô đỡ trống", "nghi"], ["khongViTri", "Chưa có vị trí", "sai"], ["khac", "Kho / khu khác", "tt"],
+];
+// Ô trống gần nhất (cùng gian, line, lớp) với vị trí vt; null nếu line không có trong sơ đồ
+function oTrongGan(so, vt) {
+  for (const g of so.gian) for (const k of g.khu) for (const l of k.lines) {
+    if (l.ma !== `${MA_KHO_HSPM}${vt.gian}${pad2(vt.line)}`) continue;
+    const trong = (l.o[vt.lop] || []).filter((c) => !c.cuon).sort((a, b) => Math.abs(a.vt - vt.vt) - Math.abs(b.vt - vt.vt));
+    return trong[0]?.ma || null;
+  }
+  return null;
+}
+export function canhBaoViTri(so) {
+  const ra = [], them = (loai, c, lyDo, goiY = "") => ra.push({ loai, muc: LOAI_CANH_BAO.find((x) => x[0] === loai)[2], i: c.i, v: c.v, t: c.t, n: c.n, h: c.h, tuoi: c.tuoi, bac: c.bac, vt: c.vt || null, lyDo, goiY });
+  for (const g of so.trung) {
+    const dau = g.cuon[0];
+    g.cuon.forEach((c, k) => them("trung", c, `Cùng vị trí ${g.ma} với ${g.cuon.length - 1} cuộn khác${k === 0 ? " (cuộn đang vẽ trên sơ đồ)" : ""}: ${g.cuon.filter((z) => z !== c).map((z) => z.i).join(", ")}`,
+      k === 0 ? "" : (oTrongGan(so, dau.vt) ? `Ô trống gần nhất: ${oTrongGan(so, dau.vt)}` : "")));
+  }
+  for (const c of so.ngoai) {
+    const m = phanTichViTri(c.v);
+    const hopLe = (lop, v) => v >= (lop === "Z" ? 3 : lop === "Y" ? 2 : 1) && (lop === "Y" ? v % 2 === 0 : v % 2 === 1) && v <= MAX_VT;
+    const ung = m ? [-2, -1, 1, 2].map((d) => m.vt + d).filter((v) => hopLe(m.lop, v)).sort((a, b) => Math.abs(a - m.vt) - Math.abs(b - m.vt) || a - b).slice(0, 2).map((v) => `${m.lop}${pad2(v)}`) : [];
+    const goiY = m && m.vt > MAX_VT ? `Vị trí tối đa ${MAX_VT}; kiểm tra lại số vị trí` : ung.length ? `Có thể là ${ung.join(" hoặc ")} (cùng line ${pad2(m.line)})` : "";
+    them("sai", c, c.lyDo, goiY);
+  }
+  // Cuộn lớp trên nằm trên hai cuộn lớp dưới: Y(v) trên X(v−1), X(v+1); Z(v) trên Y(v−1), Y(v+1)
+  for (const c of so.theoMa.values()) {
+    const { gian, line, lop, vt } = c.vt; if (lop === "X") continue;
+    const duoi = lop === "Y" ? "X" : "Y", ma = (v) => `${MA_KHO_HSPM}${gian}${pad2(line)}${duoi}${pad2(v)}`;
+    const thieu = [vt - 1, vt + 1].filter((v) => v >= 1 && !so.theoMa.has(ma(v))).map(ma);
+    if (thieu.length) them("luLung", c, `Cuộn lớp ${lop} nhưng ô đỡ bên dưới trống: ${thieu.join(", ")}`, "Kiểm tra lại vị trí cuộn này, hoặc cuộn bên dưới đã xuất mà SAP chưa cập nhật");
+  }
+  for (const c of so.khongViTri) them("khongViTri", c, "Chưa có vị trí trong file", "Bổ sung vị trí ở SAP");
+  for (const c of so.khac) them("khac", c, c.lyDo);
+  return ra;
+}
+// Gom vị trí "khác" theo dạng mã (chữ → A, số → 9) để biết đó là kho / khu nào: [{ dang, soCuon, tan, vd }] giảm dần theo số cuộn
+export function nhomViTriKhac(khac) {
+  const m = new Map();
+  for (const c of khac || []) {
+    const dang = String(c.v).trim().toUpperCase().replace(/[A-Z]+/g, "A").replace(/\d+/g, "9") || "(trống)", o = m.get(dang) || { dang, soCuon: 0, tan: 0, vd: [] };
+    o.soCuon++; o.tan += c.t || 0; if (o.vd.length < 3 && !o.vd.includes(c.v)) o.vd.push(c.v); m.set(dang, o);
+  }
+  return [...m.values()].sort((a, b) => b.soCuon - a.soCuon);
+}
