@@ -179,3 +179,8 @@
 - **Phím tắt** (bảng trợ giúp: nút "Phím tắt" hoặc phím ?): ← ↑ → ↓ di chuyển (Shift: nhanh gấp 3), Home / End, **A B C D** xem riêng từng gian (A kèm Gian Ray), **0** toàn kho, **[ ]** hoặc PgUp / PgDn gian trước / sau, **1 2 3 4** nhảy tới khu 1–4, **+ -** hoặc Ctrl + lăn chuột đổi cỡ cuộn, **V** đổi chế độ xem tuổi tồn / lấp đầy, **F** hoặc **/** vào ô tìm ID, **M** toàn màn hình (Esc chỉ thoát toàn màn hình, không đóng hộp thoại). Không nhận phím khi đang gõ trong ô nhập.
 - **Toàn màn hình**: nút "Toàn màn hình" / phím M phủ kín màn hình bằng sơ đồ, giữ thanh chọn gian, chế độ xem, cỡ cuộn và thẻ chi tiết cuộn.
 
+## Sơ đồ cuộn HSPM: vẽ bằng Canvas cho mượt (anh Sỹ 23/12/2026: "giật lag quá", không cần SQL)
+- Nguyên nhân: sơ đồ cũ dựng ~16.000 nút bấm DOM (18.000 phần tử), mỗi lần kéo trình duyệt phải tô lại hàng nghìn nút → trung bình 34 ms / khung, có khung 90–500 ms (giật).
+- Cách sửa: **`pages/kho/CanvasSoDo.jsx`** vẽ bằng MỘT canvas dính ở góc nhìn của khung cuộn, chỉ vẽ phần đang nhìn thấy (gộp các vòng tròn cùng màu vào một lần vẽ); khung cuộn thật, bàn tay kéo, phím tắt vẫn dùng scrollLeft / scrollTop. Bố cục toạ độ là hàm thuần **`lib/hspm2d.js`** (`boCuc2D`, `oTaiDiem`, có kiểm thử): khu 1 bên phải, line từ trên xuống, Gian Ray giữa gian A, tổ ong 3 lớp. Đo trên file SAP thật: **16,7 ms / khung (60 khung/giây), khung chậm nhất 18 ms, 990 phần tử DOM**.
+- Giữ nguyên tính năng: rê chuột hiện mã vị trí / ID / tấn / tuổi, bấm chọn cuộn, vòng sáng cuộn đang chọn (trắng) và đang định vị (tím nhấp nháy), viền vàng ô trùng, hai chế độ màu, giãn line, cỡ cuộn, theo giao diện sáng / tối. Các hàm `Line`, `KhuCot` (DOM) bị bỏ.
+
