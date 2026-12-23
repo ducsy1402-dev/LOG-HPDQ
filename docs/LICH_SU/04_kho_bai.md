@@ -173,3 +173,9 @@
 - Thao tác: kéo chuột xoay, chuột phải dịch, lăn phóng to; nút **Nhìn xiên / Từ trên / Nhìn ngang**; rê chuột hiện mã vị trí, ID, tấn, ngày, tuổi; bấm cuộn mở thẻ chi tiết (có vòng sáng quanh cuộn); **Định vị** theo ID bay camera tới cuộn và nháy vòng tím; ô **Hiện ô trống** (chấm mờ). Dùng chung hai chế độ màu (theo tuổi tồn / theo lấp đầy) và bộ lọc gian của 2D.
 - Sửa kèm: định vị cuộn ở Gian Ray (mã gian `AR`) nay chuyển đúng sang gian A (trước đó không hiện).
 
+## Sơ đồ cuộn HSPM: bàn tay kéo màn hình, phím tắt, toàn màn hình; tạm ẩn 3D (anh Sỹ 23/12/2026, không cần SQL)
+- **Tạm ẩn chế độ 3D** (anh Sỹ: "tạm thời không làm 3D nữa"): mã 3D (`SoDo3DHSPM.jsx`, `lib/hspm3d.js`, `three` trong `package.json`) vẫn giữ, bật lại bằng `CHO_PHEP_3D = true` ở `BanDoCuonHSPM.jsx`. three.js chỉ tải khi mở 3D nên không ảnh hưởng tốc độ.
+- **Bàn tay**: sơ đồ nằm trong khung riêng có thanh cuộn hai chiều; nhấn giữ chuột trái rồi kéo để di chuyển trực tiếp (`pages/kho/useKeoTay.js`, thả chuột trôi nhẹ thêm một đoạn; bấm không kéo vẫn chọn cuộn bình thường, sau khi kéo không bị tính là bấm). Cảm ứng dùng vuốt có sẵn.
+- **Phím tắt** (bảng trợ giúp: nút "Phím tắt" hoặc phím ?): ← ↑ → ↓ di chuyển (Shift: nhanh gấp 3), Home / End, **A B C D** xem riêng từng gian (A kèm Gian Ray), **0** toàn kho, **[ ]** hoặc PgUp / PgDn gian trước / sau, **1 2 3 4** nhảy tới khu 1–4, **+ -** hoặc Ctrl + lăn chuột đổi cỡ cuộn, **V** đổi chế độ xem tuổi tồn / lấp đầy, **F** hoặc **/** vào ô tìm ID, **M** toàn màn hình (Esc chỉ thoát toàn màn hình, không đóng hộp thoại). Không nhận phím khi đang gõ trong ô nhập.
+- **Toàn màn hình**: nút "Toàn màn hình" / phím M phủ kín màn hình bằng sơ đồ, giữ thanh chọn gian, chế độ xem, cỡ cuộn và thẻ chi tiết cuộn.
+

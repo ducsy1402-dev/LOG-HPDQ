@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Search, Upload, TriangleAlert, Crosshair, Download } from "lucide-react";
+import { Search, Upload, TriangleAlert, Crosshair, Download, Hand, Keyboard, Maximize2 } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { NGUONG_TUOI, LOAI_CANH_BAO, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
 import { xuatExcel } from "@/lib/xuatExcel";
 import { boCuc3D } from "@/lib/hspm3d";
+import { useKeoTay } from "./useKeoTay";
+
+const CHO_PHEP_3D = false; // 3D đã làm xong nhưng TẠM ẨN (anh Sỹ 23/12/2026: tạm thời chưa dùng); bật true để dùng lại
 
 const SoDo3D = lazy(() => import("./SoDo3DHSPM")); // three.js chỉ tải khi mở chế độ 3D
 
@@ -67,7 +70,7 @@ function KhuCot({ so, k, ray, sauLine, coRay, d, gap, che, chon, dich, onChon })
   const lap = k.o ? k.coCuon / k.o : null, cao = d * (1 + 2 * HE) + 2, tren = ray ? k.lines.slice(0, sauLine) : k.lines, duoi = ray ? k.lines.slice(sauLine) : [];
   const L = (l, r) => <Line key={l.ma} l={l} d={d} che={che} chon={chon} dich={dich} onChon={onChon} ray={r} />;
   return (
-    <div className="grid content-start gap-1 rounded-md border-2 border-red-500/50 p-1.5">
+    <div data-khu={so} className="grid content-start gap-1 rounded-md border-2 border-red-500/50 p-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs"><b>Khu {so} <span className="font-normal text-muted-foreground">({k.ten})</span></b>
         <span className="text-muted-foreground tabular-nums">{k.coCuon}/{k.o} · {lap == null ? "—" : pct(lap)} · {T(k.tan, 0)} t{k.lau ? <b className="ml-1 text-bad">{k.lau} lâu</b> : null}</span></div>
       <div className="grid" style={{ gap }}>
@@ -211,7 +214,8 @@ export default function BanDoCuonHSPM({ sua }) {
   const bc3d = useMemo(() => (kieu === "3d" ? boCuc3D(gianHien, (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null) : null), [kieu, sd, gianMa]); // eslint-disable-line react-hooks/exhaustive-deps
   const mau3d = useCallback((x) => (che === "tuoi" ? mauO(x) : MAU_LAP.co), [che]);
   const nhan = NHAN_BAC(nguong), t = sd.tong;
-  const cuRef = useRef(null);
+  const cuRef = useRef(null), vpRef = useRef(null), timRef = useRef(null), tay = useKeoTay(vpRef);
+  const [trogiup, setTroGiup] = useState(false), [toanMan, setToanMan] = useState(false);
 
   const dinhVi = (x) => { // chuyển tới gian của cuộn, chọn và cuộn tới ô
     if (!x?.vt) return;
@@ -219,6 +223,52 @@ export default function BanDoCuonHSPM({ sua }) {
     setTimeout(() => { document.getElementById(`o-${x.vt.ma}`)?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); }, 60);
     clearTimeout(cuRef.current); cuRef.current = setTimeout(() => setDich(null), 6000);
   };
+  // PHÍM TẮT và Ctrl + lăn chuột (anh Sỹ 23/12/2026): luôn dùng trạng thái mới nhất qua ref
+  const K = useRef({}); K.current = { gianThuong, gianMa, zoom, che, trogiup, toanMan, dung: tay.dung };
+  useEffect(() => {
+    const vp = () => vpRef.current;
+    const denKhu = (so) => { const v = vp(), el = v?.querySelector(`[data-khu="${so}"]`); if (!v || !el) return; v.scrollTo({ left: v.scrollLeft + el.getBoundingClientRect().left - v.getBoundingClientRect().left - 16, behavior: "smooth" }); };
+    const doiGian = (ma) => { setGianMa(ma); vp()?.scrollTo({ left: 0, top: 0, behavior: "smooth" }); };
+    const onKey = (e) => {
+      const t = e.target;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const v = vp(), c = K.current, k = e.key, mau = e.shiftKey ? 3 : 1, buoc = 240 * mau, ds = [null, ...c.gianThuong.map((g) => g.ma)];
+      const lam = (f) => { e.preventDefault(); K.current.dung?.(); f(); };
+      if (k === "ArrowLeft") lam(() => v?.scrollBy({ left: -buoc, behavior: "smooth" }));
+      else if (k === "ArrowRight") lam(() => v?.scrollBy({ left: buoc, behavior: "smooth" }));
+      else if (k === "ArrowUp") lam(() => v?.scrollBy({ top: -buoc, behavior: "smooth" }));
+      else if (k === "ArrowDown") lam(() => v?.scrollBy({ top: buoc, behavior: "smooth" }));
+      else if (k === "Home") lam(() => v?.scrollTo({ left: 0, top: 0, behavior: "smooth" }));
+      else if (k === "End") lam(() => v?.scrollTo({ left: v.scrollWidth, top: v.scrollHeight, behavior: "smooth" }));
+      else if (k === "0") lam(() => doiGian(null));
+      else if (/^[a-dA-D]$/.test(k) && ds.includes(k.toUpperCase())) lam(() => doiGian(k.toUpperCase()));
+      else if (k === "[" || k === "PageUp") lam(() => doiGian(ds[(ds.indexOf(c.gianMa) - 1 + ds.length) % ds.length]));
+      else if (k === "]" || k === "PageDown") lam(() => doiGian(ds[(ds.indexOf(c.gianMa) + 1) % ds.length]));
+      else if (/^[1-4]$/.test(k)) lam(() => denKhu(+k));
+      else if (k === "+" || k === "=") lam(() => setZoom((z) => Math.min(ZOOM.length - 1, z + 1)));
+      else if (k === "-" || k === "_") lam(() => setZoom((z) => Math.max(0, z - 1)));
+      else if (k === "v" || k === "V") lam(() => setChe((x) => (x === "tuoi" ? "lap" : "tuoi")));
+      else if (k === "f" || k === "F" || k === "/") lam(() => timRef.current?.focus());
+      else if (k === "?" || k === "h" || k === "H") lam(() => setTroGiup((x) => !x));
+      else if (k === "m" || k === "M") lam(() => setToanMan((x) => !x));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => { // Esc khi đang toàn màn hình: chỉ thoát toàn màn hình, không đóng cả hộp thoại (nghe ở pha chặn trước)
+    const esc = (e) => { if (e.key === "Escape" && K.current.toanMan) { e.stopImmediatePropagation(); e.preventDefault(); setToanMan(false); } };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, []);
+  // Ctrl (hoặc ⌘) + lăn chuột trên sơ đồ: đổi cỡ cuộn (nghe wheel không thụ động để chặn trình duyệt phóng to cả trang)
+  useEffect(() => {
+    const v = vpRef.current; if (!v) return;
+    const w = (e) => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); setZoom((z) => Math.min(ZOOM.length - 1, Math.max(0, z + (e.deltaY < 0 ? 1 : -1)))); };
+    v.addEventListener("wheel", w, { passive: false });
+    return () => v.removeEventListener("wheel", w);
+  });
+
   const timCuon = (e) => {
     e?.preventDefault();
     const k = tim.trim().toLowerCase(); if (!k) return;
@@ -237,19 +287,70 @@ export default function BanDoCuonHSPM({ sua }) {
   };
 
   if (du === undefined) return <Empty>Đang tải sơ đồ kho HSPM…</Empty>;
+  const theChon = (
+      chon && (
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-2 rounded-lg border bg-card p-3 text-sm">
+          {chon.khongThay ? <span>Không thấy cuộn / vị trí <b>{chon.khongThay}</b> trong dữ liệu ngày {ngayVN(du?.ngay)}.</span>
+            : chon.trong ? <span>Vị trí <b className="font-mono">{chon.ma}</b> đang <b>trống</b>.</span>
+              : (<>
+                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">ID cuộn</div><b className="font-mono text-base">{chon.i || "—"}</b></div>
+                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">Vị trí</div><b className="font-mono">{chon.vt?.ma || chon.v || "chưa có"}</b></div>
+                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">Khối lượng</div><b>{T(chon.t, 2)} t</b></div>
+                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">Ngày lưu chứa</div><b>{ngayVN(chon.n)}</b>{chon.tuoi != null && <Badge tone={chon.bac === 3 ? "bad" : chon.bac === 2 ? "warn" : "outline"} className="ml-1.5">{chon.tuoi} ngày</Badge>}</div>
+                <div className="min-w-40 flex-1"><div className="text-[0.6875rem] uppercase text-muted-foreground">Hàng</div>{chon.h || "—"}</div>
+                {denLen(chon).length > 0 && <div className="basis-full text-xs text-warn">Muốn lấy cuộn này phải lấy trước cuộn đang nằm đè: {denLen(chon).map((x) => <b key={x.i} className="mr-2 font-mono">{x.vt.ma} (ID {x.i})</b>)}</div>}
+              </>)}
+          <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setChon(null)}>Đóng</Button>
+        </div>
+      )
+  );
+  const thanhGian = (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {[[null, "Toàn kho", t.coCuon, t.o], ...gianThuong.map((g) => { const r = rayCua(g); return [g.ma, g.ten, g.coCuon + (r?.coCuon || 0), g.o + (r?.o || 0)]; })].map(([ma, ten, co, o]) => (
+          <button key={ma ?? "all"} type="button" onClick={() => setGianMa(ma)} className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors", ma === gianMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
+            {ten} <span className="ml-1 text-xs tabular-nums opacity-80">{co}/{o}</span>
+          </button>
+        ))}
+        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Chế độ xem">Chế độ xem
+          {[["tuoi", "Theo tuổi tồn"], ["lap", "Theo lấp đầy"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={che === k} onClick={() => setChe(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", che === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        </div>
+        {CHO_PHEP_3D && <div className="flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Kiểu hiển thị">Kiểu
+          {[["2d", "2D"], ["3d", "3D"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={kieu === k} onClick={() => setKieu(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", kieu === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        </div>}
+        {kieu === "3d" && <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={hienTrong} onChange={(e) => setHienTrong(e.target.checked)} />Hiện ô trống</label>}
+        {kieu === "2d" && <><div className="flex items-center gap-1 text-xs text-muted-foreground">Giãn line
+          {GIAN_LINE.map(([ten], i) => <button key={ten} type="button" onClick={() => setGianLine(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === gianLine ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        </div>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">Cỡ cuộn
+          {ZOOM.map(([ten], i) => <button key={ten} type="button" onClick={() => setZoom(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === zoom ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        </div></>}
+      </div>
+  );
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <form onSubmit={timCuon} className="flex items-center gap-1.5">
-          <div className="relative"><Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm ID cuộn hoặc vị trí (HA01X01)" className="w-64 pl-8" /></div>
+          <div className="relative"><Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" /><Input ref={timRef} value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm ID cuộn hoặc vị trí (HA01X01)" className="w-64 pl-8" /></div>
           <Button type="submit" size="sm" variant="outline"><Crosshair />Định vị</Button>
         </form>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Số ngày lưu chứa để đổi sang màu vàng / cam / đỏ">
           Ngưỡng ngày
           {[0, 1, 2].map((i) => <Input key={i} type="number" min={1} value={nguong[i]} onChange={(e) => setNguong((n) => { const m = [...n]; m[i] = Math.max(1, +e.target.value || 1); return m; })} className="h-8 w-16 px-1.5 text-center" />)}
         </div>
-        <Button size="sm" variant={nhap ? "default" : "outline"} onClick={() => setNhap((v) => !v)} className="ml-auto"><Upload />Nhập file tồn SAP</Button>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setToanMan(true)} title="Xem sơ đồ toàn màn hình (phím M)"><Maximize2 />Toàn màn hình</Button>
+        <Button size="sm" variant={trogiup ? "default" : "outline"} onClick={() => setTroGiup((v) => !v)} title="Phím tắt (phím ?)"><Keyboard />Phím tắt</Button>
+        <Button size="sm" variant={nhap ? "default" : "outline"} onClick={() => setNhap((v) => !v)}><Upload />Nhập file tồn SAP</Button>
       </div>
+      {trogiup && (
+        <div className="grid gap-x-6 gap-y-1 rounded-lg border bg-card p-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+          <div className="col-span-full flex items-center justify-between text-sm font-semibold"><span><Hand className="mr-1.5 inline h-4 w-4" />Di chuyển và phím tắt</span><button type="button" onClick={() => setTroGiup(false)} className="text-xs font-normal text-muted-foreground underline">Đóng (phím ?)</button></div>
+          {[["Kéo chuột trái", "di chuyển sơ đồ trực tiếp (bàn tay), thả ra trôi nhẹ"], ["← ↑ → ↓", "di chuyển (giữ Shift: nhanh gấp 3)"], ["Home / End", "về góc đầu / góc cuối"],
+            ["A B C D", "xem riêng gian A / B / C / D (A kèm Gian Ray)"], ["0", "xem toàn kho"], ["[  ]  hoặc PgUp / PgDn", "gian trước / gian sau"],
+            ["1 2 3 4", "nhảy tới khu 1 / 2 / 3 / 4"], ["+  -  hoặc Ctrl + lăn chuột", "đổi cỡ cuộn"], ["V", "đổi chế độ xem: tuổi tồn / lấp đầy"],
+            ["M", "xem sơ đồ toàn màn hình (Esc để thoát)"], ["F hoặc /", "đặt con trỏ vào ô tìm ID cuộn"], ["?  hoặc H", "mở / đóng bảng này"]].map(([ph, nd]) => (
+            <div key={ph} className="flex items-baseline gap-2"><kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[0.6875rem]">{ph}</kbd><span className="text-muted-foreground">{nd}</span></div>))}
+        </div>
+      )}
       {nhap && <NhapFile sua={sua} homNay={homNay} onXong={() => { setNhap(false); tai(); }} />}
 
       {!du && !nhap && <Empty>Chưa có dữ liệu tồn cuộn của kho HSPM. Bấm <b>Nhập file tồn SAP</b> (file có ID cuộn + vị trí) để xem sơ đồ; sơ đồ bên dưới đang để trống theo cấu trúc kho. Nếu đã nhập mà vẫn trống: cần chạy SQL 46 trong Supabase.</Empty>}
@@ -276,50 +377,22 @@ export default function BanDoCuonHSPM({ sua }) {
 
       <CanhBao cb={cb} khac={sd.khac} tab={xem} setTab={setXem} onChon={setChon} onDinhVi={dinhVi} ngayDL={du?.ngay} />
 
-      {chon && (
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-2 rounded-lg border bg-card p-3 text-sm">
-          {chon.khongThay ? <span>Không thấy cuộn / vị trí <b>{chon.khongThay}</b> trong dữ liệu ngày {ngayVN(du?.ngay)}.</span>
-            : chon.trong ? <span>Vị trí <b className="font-mono">{chon.ma}</b> đang <b>trống</b>.</span>
-              : (<>
-                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">ID cuộn</div><b className="font-mono text-base">{chon.i || "—"}</b></div>
-                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">Vị trí</div><b className="font-mono">{chon.vt?.ma || chon.v || "chưa có"}</b></div>
-                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">Khối lượng</div><b>{T(chon.t, 2)} t</b></div>
-                <div><div className="text-[0.6875rem] uppercase text-muted-foreground">Ngày lưu chứa</div><b>{ngayVN(chon.n)}</b>{chon.tuoi != null && <Badge tone={chon.bac === 3 ? "bad" : chon.bac === 2 ? "warn" : "outline"} className="ml-1.5">{chon.tuoi} ngày</Badge>}</div>
-                <div className="min-w-40 flex-1"><div className="text-[0.6875rem] uppercase text-muted-foreground">Hàng</div>{chon.h || "—"}</div>
-                {denLen(chon).length > 0 && <div className="basis-full text-xs text-warn">Muốn lấy cuộn này phải lấy trước cuộn đang nằm đè: {denLen(chon).map((x) => <b key={x.i} className="mr-2 font-mono">{x.vt.ma} (ID {x.i})</b>)}</div>}
-              </>)}
-          <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setChon(null)}>Đóng</Button>
-        </div>
-      )}
+      {!toanMan && theChon}
+      {!toanMan && thanhGian}
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {[[null, "Toàn kho", t.coCuon, t.o], ...gianThuong.map((g) => { const r = rayCua(g); return [g.ma, g.ten, g.coCuon + (r?.coCuon || 0), g.o + (r?.o || 0)]; })].map(([ma, ten, co, o]) => (
-          <button key={ma ?? "all"} type="button" onClick={() => setGianMa(ma)} className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors", ma === gianMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
-            {ten} <span className="ml-1 text-xs tabular-nums opacity-80">{co}/{o}</span>
-          </button>
-        ))}
-        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Chế độ xem">Chế độ xem
-          {[["tuoi", "Theo tuổi tồn"], ["lap", "Theo lấp đầy"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={che === k} onClick={() => setChe(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", che === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
-        </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Kiểu hiển thị">Kiểu
-          {[["2d", "2D"], ["3d", "3D"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={kieu === k} onClick={() => setKieu(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", kieu === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
-        </div>
-        {kieu === "3d" && <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={hienTrong} onChange={(e) => setHienTrong(e.target.checked)} />Hiện ô trống</label>}
-        {kieu === "2d" && <><div className="flex items-center gap-1 text-xs text-muted-foreground">Giãn line
-          {GIAN_LINE.map(([ten], i) => <button key={ten} type="button" onClick={() => setGianLine(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === gianLine ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
-        </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">Cỡ cuộn
-          {ZOOM.map(([ten], i) => <button key={ten} type="button" onClick={() => setZoom(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === zoom ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
-        </div></>}
-      </div>
-
+      <div className={cn(toanMan ? "fixed inset-0 z-[60] flex flex-col gap-2 bg-background p-2" : "contents")}>
+        {toanMan && <div className="flex flex-wrap items-center gap-2"><Button size="sm" onClick={() => setToanMan(false)}>Thoát toàn màn hình (M)</Button><span className="text-xs text-muted-foreground">Kéo chuột để di chuyển · phím ? xem phím tắt</span></div>}
+        {toanMan && theChon}
+        {toanMan && thanhGian}
       {/* Mặt bằng 2D: gian A, B, C, D từ trên xuống; khu 1, 2, 3, 4 từ phải qua trái; line từ trên xuống; Gian Ray ĐS nằm giữa gian A */}
       {kieu === "3d" && bc3d && (
         <Suspense fallback={<div className="grid h-64 place-items-center rounded-lg border text-sm text-muted-foreground">Đang tải chế độ 3D…</div>}>
           <SoDo3D bc={bc3d} mau={mau3d} hienTrong={hienTrong} chon={chon} dich={dich} onChon={setChon} />
         </Suspense>
       )}
-      <div className={cn("grid gap-3 overflow-x-auto pb-2", kieu === "3d" && "hidden")}>
+      <div ref={vpRef} onPointerDown={tay.onPointerDown} onClickCapture={tay.onClickCapture} title="Kéo chuột để di chuyển · phím ? xem phím tắt"
+        className={cn("relative select-none overflow-auto overscroll-contain rounded-lg border bg-muted/10 p-2", tay.dang ? "cursor-grabbing" : "cursor-grab", kieu === "3d" && "hidden", toanMan && "min-h-0 flex-1")} style={toanMan ? undefined : { height: "min(76vh, 880px)", minHeight: 360 }}>
+      <div className="grid w-max gap-3">
         {gianHien.map((g) => {
           const r = rayCua(g), sauLine = r?.nam.sauLine ?? 0, cacSo = [...new Set([...g.khu.map((k) => k.so), ...(r ? r.khu.map((k) => k.so) : [])])].sort((x, y) => x - y);
           const tc = g.coCuon + (r?.coCuon || 0), to = g.o + (r?.o || 0);
@@ -338,6 +411,8 @@ export default function BanDoCuonHSPM({ sua }) {
             </section>
           );
         })}
+      </div>
+      </div>
       </div>
 
       {lau.length > 0 && (
