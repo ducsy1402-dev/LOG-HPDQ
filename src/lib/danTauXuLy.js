@@ -20,7 +20,7 @@ export async function ghiDanhMucNhieu(api, vs) {
 // hoặc { v, loi, trong, ghiChu, goc, doiTen, shifts }. goc = chuyến cũ khớp (cập nhật), không có = thêm mới (đã cấp sẵn ma_chuyen tạm); doiTen = chuyến cũ được ĐỔI TÊN (TBA có tên thật, hoặc gõ nhầm tên);
 // shifts = các lần chuyển bến ghi ở dòng SHIFT ngay dưới. Mảng trả về có thêm thuộc tính `nhap` = số dòng NHÁP đã bỏ qua.
 // Luật (anh Sỹ 18/12/2026): khóa chuyến = tên tàu + HƯỚNG; dòng có tên chưa chuyến nào mang mà khớp đúng một chuyến "mồ côi" (cùng bến, hướng, khối lượng, lần cập) thì đổi tên chuyến đó.
-export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true }) {
+export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true, coMaExcel = voyages.length === 0 || voyages.some((x) => "ma_excel" in x) }) {
   // Nhóm hàng: danh mục hàng hóa; hàng chỉ có ở chuyến cũ thì lấy loại hàng của chuyến đó
   const nhomCua = (ten) => hangHoa.find((h) => plain(h.loai_hang) === plain(ten))?.nhom || voyages.find((x) => x.ten_hang && x.loai_hang && plain(x.ten_hang) === plain(ten))?.loai_hang || null;
   const moi = [], thuTu = thuTuNgayBangTau(dong, cot), dungTBA = new Set(); // dd/mm hay mm/dd: theo cả cột; dungTBA: chuyến đã khớp (TBA / đổi tên) một dòng
@@ -34,7 +34,7 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
   const out = dong.map((o, soThuTu) => {
     if (o.every((c) => !String(c ?? "").trim())) return null;
     const loai = loaiCua(o);
-    if (loai === null) return tenCua(o) ? { v: { ten_tau: tenCua(o).toUpperCase() }, loi: [`LOẠI DÒNG "${String(o[iLoai]).trim()}" không hợp lệ (để trống, NHÁP hoặc SHIFT)`], trong: [], ghiChu: [] } : null;
+    if (loai === null) return tenCua(o) ? { v: { ten_tau: tenCua(o).toUpperCase() }, loi: [`LOẠI DÒNG "${String(o[iLoai]).trim()}" không hợp lệ (để trống, NHÁP, SHIFT hoặc HỦY)`], trong: [], ghiChu: [] } : null;
     if (loai === "nhap") { if (tenCua(o)) nhap++; return null; } // phương án xếp thử: bỏ qua hẳn
     if (loai === "shift") {
       // Dòng SHIFT đặt ở ĐÂU CŨNG ĐƯỢC (trên / dưới / xa dòng chính): gắn vào dòng chính cùng tên tàu sau khi đọc hết bảng (xem bên dưới)
@@ -46,17 +46,31 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
     const kq = docDongTau(o, cot, { berthOf: (x) => timBen(berths, x), now, nhomCua, thuTu });
     if (!kq) return null; // không có tên tàu: bỏ qua
     const { v } = kq;
+    if (!coMaExcel) delete v.ma_excel; // chưa chạy SQL 47: chưa lưu được mã chuyến Excel
+    // Dòng HỦY (anh Sỹ 24/12/2026): giữ nguyên dòng trong Excel, ghi LOẠI DÒNG = HỦY. Chuyến tương ứng (ghép theo MÃ CHUYẾN, không có mã thì theo tên tàu + hướng) được đánh dấu HỦY trên web, không xóa.
+    // Không thấy chuyến (chưa từng có / đã hủy rồi) thì bỏ qua, không lỗi. Các cột khác của dòng HỦY không cần đủ hay đúng.
+    if (loai === "huy") {
+      const chu1 = coMaExcel && v.ma_excel ? voyages.find((c) => c.ma_excel === v.ma_excel) : null;
+      const g = chu1 || (v.ten_tau === "TBA" ? null : timChuyenCoTen({ ...v, huong: v.huong }, voyages, now));
+      if (!g || g.huy) return null;
+      return { v: { ten_tau: v.ten_tau, ma_excel: v.ma_excel }, loi: [], trong: [], ghiChu: ["Hủy chuyến theo dòng HỦY của Excel"], goc: g, doiTen: false, huyChuyen: true, patch: { huy: true }, shifts: [] };
+    }
     if (!coSql28) delete v.ben_phu; // chưa chạy SQL 28: chưa lưu được bến phụ
     if (!coSql19) { delete v.hang_ds; }
     // Tàu có tên: khớp theo tên + hướng; tàu TBA: khớp theo bến + hướng + khối lượng (xem timChuyenTBA), mỗi chuyến cũ chỉ khớp một dòng
     // Dán đè KHÔNG thêm trùng (19/11): dòng dán khớp cả chuyến ĐÃ RỜI nếu là cùng lần cập (cùng ngày ETA / ETB…, xem cungLanCap); chỉ khi ETA nằm sau giờ rời của chuyến cũ mới là chuyến mới
-    let goc = v.ten_tau !== "TBA" ? timChuyenCoTen(v, voyages, now) : timChuyenTBA(v, voyages, dungTBA, now), doiTen = false;
+    // MÃ CHUYẾN (nếu có): ghép THEO MÃ trước, đổi tên tàu / ETA / bến không sinh chuyến mới. Chuyến mang mã đã bị hủy thì báo lỗi dòng này (không tự khôi phục)
+    const theoMa = coMaExcel && v.ma_excel ? voyages.find((c) => c.ma_excel === v.ma_excel) : null;
+    if (theoMa?.huy) return { ...kq, loi: [...kq.loi, `Mã ${v.ma_excel} thuộc chuyến ${theoMa.ma_chuyen || ""} đã HỦY trên web: bỏ dòng, đổi mã mới hoặc khôi phục chuyến trên web`], goc: null, doiTen: false, shifts: [] };
+    let goc = theoMa || (v.ten_tau !== "TBA" ? timChuyenCoTen(v, voyages, now) : timChuyenTBA(v, voyages, dungTBA, now)), doiTen = !!theoMa && theoMa.ten_tau !== v.ten_tau;
+    // Ghép theo tên mà chuyến đó đã mang MÃ KHÁC: là lần cập khác của cùng tàu, không phải chuyến này (không ghi đè)
+    if (goc && !theoMa && v.ma_excel && goc.ma_excel && goc.ma_excel !== v.ma_excel) goc = null;
     // Tên mới mà chưa chuyến nào mang tên đó: có chuyến TBA khớp (bến + hướng + khối lượng) thì ĐỔI TÊN chuyến TBA đó; không thì thử chuyến "mồ côi" bị gõ nhầm tên
-    if (!goc && v.ten_tau !== "TBA") {
+    if (!goc && v.ten_tau !== "TBA" && !(v.ma_excel && coMaExcel)) {
       goc = timChuyenTBA(v, voyages, dungTBA, now) || timChuyenDoiTen(v, voyages, dungTBA, tenTrongFile, now);
       doiTen = !!goc;
     }
-    if (goc && (v.ten_tau === "TBA" || doiTen)) dungTBA.add(goc.id);
+    if (goc && (v.ten_tau === "TBA" || doiTen || theoMa)) dungTBA.add(goc.id);
     if (!goc) {
       const nam = new Date(ms(v.etb || v.eta) || Date.now()).getFullYear();
       v.ma_chuyen = maChuyenMoi(v.ten_tau, nam, [...voyages, ...moi]);
@@ -64,6 +78,9 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
     }
     return { ...kq, goc, doiTen, shifts: [] };
   });
+  // Hai dòng cùng MÃ CHUYẾN trong file: dòng đầu được ghi, các dòng sau báo lỗi (copy dòng quên đổi mã)
+  const maDaCo = new Map();
+  out.forEach((e, i) => { if (!e || e.huyChuyen || !e.v?.ma_excel) return; if (maDaCo.has(e.v.ma_excel)) e.loi = [...e.loi, `Mã chuyến ${e.v.ma_excel} trùng với dòng của tàu ${out[maDaCo.get(e.v.ma_excel)].v.ten_tau} ở phía trên (mỗi chuyến một mã riêng: dòng copy phải đổi mã)`]; else maDaCo.set(e.v.ma_excel, i); });
   // Hai dòng (cùng tên tàu + hướng) cùng khớp MỘT chuyến đang có: dòng có ETA gần chuyến nhất giữ chuyến đó; dòng còn lại nếu là LẦN CẬP KHÁC (ETA cách xa, không cùng lần cập) thì là CHUYẾN MỚI
   // (anh Sỹ 19/12/2026: cùng tàu xuất hiện hai lần với ETA khác nhau là hai chuyến). Dòng còn lại mà cùng lần cập thì giữ nguyên để lapKeHoach báo "trùng chuyến".
   const theoGoc = new Map();

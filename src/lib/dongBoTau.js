@@ -28,7 +28,7 @@ export function timTieuDe(bang) {
 // Lập kế hoạch đồng bộ (chưa ghi gì). Trả:
 //   { loi: [câu chữ] }                       bảng không dùng được: không ghi gì
 //   { dsHopLe, dsLoi, them, sua, doc, ... }  dsHopLe = các dòng ghi được (kết quả tinhKetQuaDan), dsLoi = [{ dong (số dòng trong file), tenTau, loi: [...] }]
-export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true, coCotDan = true, coSql26 = true, coFileGoc = false, stops = [], gioiHanThem = GIOI_HAN_THEM }) {
+export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true, coCotDan = true, coSql26 = true, coFileGoc = false, coMaExcel, stops = [], gioiHanThem = GIOI_HAN_THEM }) {
   const b = chuanBang(bang), td = timTieuDe(b);
   if (!td) return { loi: ["Không thấy dòng tiêu đề của bảng tàu (BẾN, TÊN TÀU, … ETA, ETB, ETD) trong 30 dòng đầu của file: kiểm tra đúng sheet và đúng form mẫu."] };
   const thieu = cotThieu(td.cot);
@@ -37,19 +37,19 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
   const n = td.cot.length;
   const dong = b.slice(td.vt + 1).map((r) => Array.from({ length: n }, (_, i) => r[i] ?? ""));
   const soDong = (i) => td.vt + 2 + i; // số dòng trong file (bắt đầu từ 1)
-  const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28 });
+  const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28, ...(coMaExcel === undefined ? {} : { coMaExcel }) }); // coMaExcel: script đồng bộ dò cột voyages.ma_excel (SQL 47); không truyền thì tự đoán theo dữ liệu
   const dsHopLe = [], dsLoi = [];
   kq.forEach((x, i) => {
     if (!x) return;
     if (x.loi.length) { dsLoi.push({ dong: soDong(i), tenTau: x.v?.ten_tau || "", loi: x.loi }); return; }
     // Chuyến đã có: chỉ ghi các trường THẬT SỰ KHÁC (giống hệt thì giữ nguyên, không ghi). Đổi tên TBA thì luôn ghi.
     // Ba chiều (SQL 43): chỉ lấy ô file đổi kể từ lần đồng bộ trước (voyages.file_goc), lưu ảnh chụp mới của file để lần sau so
-    const anh = coFileGoc ? anhFile(x.v, x.benFile) : null;
-    const patch = x.goc ? (x.doiTen ? { ...x.v } : khacBiet(x.goc, x.v, coFileGoc ? x.goc.file_goc || null : null)) : null;
+    const anh = coFileGoc && !x.huyChuyen ? anhFile(x.v, x.benFile) : null;
+    const patch = x.huyChuyen ? { huy: true } : x.goc ? (x.doiTen ? { ...x.v } : khacBiet(x.goc, x.v, coFileGoc ? x.goc.file_goc || null : null)) : null;
     const shiftGhi = x.shifts?.length ? viecShift(x, stops) : []; // lần chuyển bến chưa có ở chuyến (chạy lại không nhân đôi)
     const khongDoi = !!patch && !x.doiTen && !Object.keys(patch).length && !shiftGhi.length;
     let chiAnh = false;
-    if (anh && x.goc) { const moi = { ...(x.goc.file_goc || {}), ...anh }; if (khacAnh(x.goc.file_goc, moi)) { patch.file_goc = moi; chiAnh = khongDoi; } }
+    if (anh && x.goc && !x.huyChuyen) { const moi = { ...(x.goc.file_goc || {}), ...anh }; if (khacAnh(x.goc.file_goc, moi)) { patch.file_goc = moi; chiAnh = khongDoi; } }
     if (anh && !x.goc) x.v.file_goc = anh;
     dsHopLe.push({ ...x, dongFile: soDong(i), shiftGhi, ...(patch ? { patch, khongDoi, chiAnh } : {}) });
   });
@@ -81,13 +81,13 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
 // Tóm tắt để lưu / hiển thị: mỗi dòng ghi được là "thêm" hay "cập nhật" kèm mã chuyến
 export function chiTietKeHoach(kh, toiDa = 60) {
   // Chuyến giống hệt file (không đổi gì) không liệt kê, chỉ đếm ở giuNguyen
-  const ghi = kh.dsHopLe.filter((x) => !x.khongDoi).slice(0, toiDa).map((x) => ({ dong: x.dongFile, tau: x.v.ten_tau, viec: x.goc ? (x.doiTen ? "đổi tên" : "cập nhật") : "thêm", ma: x.goc?.ma_chuyen || x.v.ma_chuyen || "", ...((x.goc && !x.doiTen) || x.shiftGhi?.length ? { doi: [...(x.goc && !x.doiTen ? nhanCacTruong(x.patch) : []), ...(x.shiftGhi?.length ? ["chuyển bến"] : [])] } : {}) }));
+  const ghi = kh.dsHopLe.filter((x) => !x.khongDoi).slice(0, toiDa).map((x) => ({ dong: x.dongFile, tau: x.v.ten_tau, viec: x.huyChuyen ? "hủy" : x.goc ? (x.doiTen ? "đổi tên" : "cập nhật") : "thêm", ma: x.goc?.ma_chuyen || x.v.ma_chuyen || "", ...((x.goc && !x.doiTen) || x.shiftGhi?.length ? { doi: [...(x.goc && !x.doiTen ? nhanCacTruong(x.patch) : []), ...(x.shiftGhi?.length ? ["chuyển bến"] : [])] } : {}) }));
   return { ghi, loi: kh.dsLoi.slice(0, toiDa), giuNguyen: kh.giuNguyen || 0, moCoi: kh.moCoi || [], moCoiId: kh.moCoiId || [], nhap: kh.nhap || 0 };
 }
 
 // Lập kế hoạch rồi GHI (api như api của web: docMaChuyen, insertVoyages, updateVoyage, upsertRows). Trả { trangThai: "ok" | "loi", them, sua, boQua, loi, chiTiet }
-export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, stops, gioiHanThem }) {
-  const kh = lapKeHoach({ bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, stops, gioiHanThem });
+export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, coMaExcel, stops, gioiHanThem }) {
+  const kh = lapKeHoach({ bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, coMaExcel, stops, gioiHanThem });
   if (kh.loi.length) return { trangThai: "loi", them: 0, sua: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } };
   const kq = await ghiKetQuaDan(api, { dsDong: kh.dsHopLe.filter((x) => !x.khongDoi || x.chiAnh), voyages, xoaTBA: [], stops, coSql28 });
   return { trangThai: "ok", them: kh.them, sua: kh.sua, shift: kq.shift, giuNguyen: kh.giuNguyen, boQua: kh.dsLoi.length, loi: [], chiTiet: chiTietKeHoach(kh) };

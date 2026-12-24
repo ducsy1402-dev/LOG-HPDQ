@@ -89,7 +89,7 @@ async function chinh() {
       const d = await api.loadAll({ tu: new Date(now - 60 * 864e5).toISOString(), nhe: true });
       const [bn, hh] = await Promise.all([sb.from("berths").select("*").order("thu_tu"), sb.from("hang_hoa").select("*")]);
       if (bn.error) throw new Error("Không đọc được danh sách bến: " + bn.error.message);
-      return { berths: bn.data, voyages: d.voyages, hangHoa: hh.data || [], coSql19: !!d.coSql19, coSql28: !!d.coSql28, coCotDan: !!d.coCotDan, coSql26: !!d.coSql26, stops: d.stops || [], coFileGoc: !(await sb.from("voyages").select("file_goc").limit(1)).error };
+      return { berths: bn.data, voyages: d.voyages, hangHoa: hh.data || [], coSql19: !!d.coSql19, coSql28: !!d.coSql28, coCotDan: !!d.coCotDan, coSql26: !!d.coSql26, stops: d.stops || [], coFileGoc: !(await sb.from("voyages").select("file_goc").limit(1)).error, coMaExcel: !(await sb.from("voyages").select("ma_excel").limit(1)).error };
     },
   };
   const kq = await chayDongBo(deps);

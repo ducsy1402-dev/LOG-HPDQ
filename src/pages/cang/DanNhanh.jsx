@@ -97,7 +97,7 @@ export default function DanNhanh({ onClose }) {
                 <tr key={r} className={kq?.loi.length ? "bg-bad/5" : undefined}>
                   <td className="align-top">
                     {!kq ? <span className="text-muted-foreground">{trongDong ? "Dòng trống" : "Không có tên tàu: bỏ qua"}</span> : <>
-                      <div className="flex flex-wrap items-center gap-1">{kq.goc ? <Badge tone="info">{kq.doiTen ? `Đổi tên từ ${kq.goc.ten_tau}` : kq.goc && chuyenDaRoi(kq.goc, D.now) ? "Cập nhật (đã rời)" : "Cập nhật"}</Badge> : <Badge tone="ok">Thêm mới</Badge>}<b>{kq.v.ten_tau}</b></div>
+                      <div className="flex flex-wrap items-center gap-1">{kq.huyChuyen ? <Badge tone="bad">Hủy chuyến</Badge> : kq.goc ? <Badge tone="info">{kq.doiTen ? `Đổi tên từ ${kq.goc.ten_tau}` : kq.goc && chuyenDaRoi(kq.goc, D.now) ? "Cập nhật (đã rời)" : "Cập nhật"}</Badge> : <Badge tone="ok">Thêm mới</Badge>}<b>{kq.v.ten_tau}</b></div>
                       <div className="text-[0.6875rem] text-muted-foreground">{kq.doiTen ? `${kq.goc.ma_chuyen} → mã mới theo tên tàu` : kq.goc?.ma_chuyen || kq.v.ma_chuyen}{kq.v.ben_ma ? ` · ${tenBenChuyen(kq.v)}` : ""}{kq.v.khoi_luong != null ? ` · ${so(kq.v.khoi_luong)} t` : ""}</div>
                       {(kq.ghiChu || []).map((nd, i) => <div key={"g" + i} className="text-[0.6875rem] text-muted-foreground">{nd}</div>)}
                       {kq.loi.map((nd, i) => <div key={i} className="flex gap-1 text-[0.6875rem] text-bad"><MucIcon muc="bad" className="h-3 w-3" />{nd}</div>)}
