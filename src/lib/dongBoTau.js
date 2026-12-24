@@ -67,10 +67,11 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
   if (bo.size) { for (let i = dsHopLe.length - 1; i >= 0; i--) if (bo.has(dsHopLe[i])) dsHopLe.splice(i, 1); dsLoi.sort((a, b) => a.dong - b.dong); }
   // Chuyến đang có trên web nhưng không dòng nào của file nhận: chỉ BÁO (không xóa, không sửa)
   const nhan = new Set(kq.filter((x) => x?.goc).map((x) => x.goc.id));
-  const moCoi = voyages.filter((c) => !c.huy && !chuyenDaRoi(c, now) && !nhan.has(c.id)).sort((a, c) => String(a.eta || "").localeCompare(String(c.eta || ""))).slice(0, 30)
-    .map((c) => ({ ma: c.ma_chuyen, tau: c.ten_tau, ben: c.ben_ma, huong: c.huong, eta: c.eta }));
+  const moCoiDs = voyages.filter((c) => !c.huy && !chuyenDaRoi(c, now) && !nhan.has(c.id)).sort((a, c) => String(a.eta || "").localeCompare(String(c.eta || "")));
+  const moCoi = moCoiDs.slice(0, 30).map((c) => ({ ma: c.ma_chuyen, tau: c.ten_tau, ben: c.ben_ma, huong: c.huong, eta: c.eta }));
+  const moCoiId = moCoiDs.map((c) => c.id); // ĐỦ danh sách chuyến không có trong file (web dùng để đánh dấu "ngoài lineup 365" trên Linetime, anh Sỹ 24/12/2026)
   const them = dsHopLe.filter((x) => !x.goc).length, sua = dsHopLe.filter((x) => x.goc && !x.khongDoi).length, giuNguyen = dsHopLe.filter((x) => x.khongDoi).length, chiGhiAnh = dsHopLe.filter((x) => x.chiAnh).length;
-  const r = { loi: [], dsHopLe, dsLoi, them, sua, giuNguyen, chiGhiAnh, moCoi, nhap: kq.nhap || 0, soDongDoc: kq.filter(Boolean).length };
+  const r = { loi: [], dsHopLe, dsLoi, them, sua, giuNguyen, chiGhiAnh, moCoi, moCoiId, nhap: kq.nhap || 0, soDongDoc: kq.filter(Boolean).length };
   if (!coSql26 && dsHopLe.some((x) => x.shifts?.length)) r.loi.push("File có dòng SHIFT nhưng CSDL chưa chạy SQL 26 (chuyển bến): chưa ghi gì. Chạy sql/26 hoặc bỏ dòng SHIFT.");
   if (!dsHopLe.length) r.loi.push(dsLoi.length ? "Mọi dòng của bảng đều có lỗi, chưa ghi gì." : "Bảng không có dòng tàu nào.");
   else if (them > gioiHanThem) { r.loi.push(`Lần này sẽ THÊM ${them} chuyến mới (quá giới hạn ${gioiHanThem} chuyến một lần): có thể chọn nhầm sheet hoặc cột bị lệch. Chưa ghi gì; xem lại file hoặc dán thủ công bằng nút Dán nhanh.`); r.dsHopLe = []; r.them = 0; r.sua = 0; }
@@ -81,7 +82,7 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
 export function chiTietKeHoach(kh, toiDa = 60) {
   // Chuyến giống hệt file (không đổi gì) không liệt kê, chỉ đếm ở giuNguyen
   const ghi = kh.dsHopLe.filter((x) => !x.khongDoi).slice(0, toiDa).map((x) => ({ dong: x.dongFile, tau: x.v.ten_tau, viec: x.goc ? (x.doiTen ? "đổi tên" : "cập nhật") : "thêm", ma: x.goc?.ma_chuyen || x.v.ma_chuyen || "", ...((x.goc && !x.doiTen) || x.shiftGhi?.length ? { doi: [...(x.goc && !x.doiTen ? nhanCacTruong(x.patch) : []), ...(x.shiftGhi?.length ? ["chuyển bến"] : [])] } : {}) }));
-  return { ghi, loi: kh.dsLoi.slice(0, toiDa), giuNguyen: kh.giuNguyen || 0, moCoi: kh.moCoi || [], nhap: kh.nhap || 0 };
+  return { ghi, loi: kh.dsLoi.slice(0, toiDa), giuNguyen: kh.giuNguyen || 0, moCoi: kh.moCoi || [], moCoiId: kh.moCoiId || [], nhap: kh.nhap || 0 };
 }
 
 // Lập kế hoạch rồi GHI (api như api của web: docMaChuyen, insertVoyages, updateVoyage, upsertRows). Trả { trangThai: "ok" | "loi", them, sua, boQua, loi, chiTiet }

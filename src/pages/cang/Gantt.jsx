@@ -114,7 +114,7 @@ export function xepHangBen(D, voyages, tu, den, che, K, opt = {}) {
 // che = "ben": chỉ thời gian chiếm bến; "toan": thêm đoạn chờ bến (màu đỏ: từ NOR, tàu chưa đến neo thì từ ETA, tới lúc cập), vạch NOR và làm hàng.
 // Mọi chế độ: khoảng dừng "Chờ hàng" / "Chờ bãi" (chờ đủ hàng, chờ có bãi nhập) vẽ màu xanh lá trên thanh tàu.
 // gon: dòng thấp, chữ nhỏ để xem được nhiều bến một lúc. maxH: chiều cao tối đa khung lịch (toàn màn hình thì cao hơn).
-export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben", gon = false, maxH = "70vh", ghep = false, giaDuoc = false }) {
+export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben", gon = false, maxH = "70vh", ghep = false, giaDuoc = false, ngoai = null }) {
   const K = gon ? CO.gon : CO.thuong, ROW = K.row, LABEL = K.label;
   const { D, quyen, run, api, setVoyageMo, toast } = useApp();
   const hienGhep = ghep && D.coSql28; // hàng bến ghép chỉ khi CSDL đã có cột bến phụ (SQL 28)
@@ -260,12 +260,12 @@ export default function Gantt({ voyages, tu, soNgay, pxNgay: pxGoc, che = "ben",
                       onPointerMove={troVao} onPointerLeave={() => setTro(null)}
                       className={cn("absolute z-10 flex items-center overflow-hidden rounded-md px-1.5 font-medium text-white shadow-sm", K.chu, coCho && "rounded-l-none",
                         KEO_DUOC.has(x.st) && quyen.nhap ? "cursor-grab" : "cursor-pointer", dangKeo && "z-30 cursor-grabbing opacity-90 ring-2 ring-white", dangGian && "z-30 ring-2 ring-white",
-                        x.uocTT && "border-2 border-dashed border-white/80", x.v.huy && "line-through opacity-50")}
+                        x.uocTT && "border-2 border-dashed border-white/80", x.v.huy && "line-through opacity-50", ngoai?.has(String(x.v.id)) && !x.v.huy && "opacity-60 outline outline-2 -outline-offset-2 outline-dashed outline-fuchsia-300")}
                       style={{ left: LABEL + left, width: w, top, height: K.bar, background: x.uoc ? `repeating-linear-gradient(135deg, ${mau}, ${mau} 8px, ${mau}cc 8px, ${mau}cc 12px)` : mau,
                         transform: dangKeo ? `translate(${keo.dx}px, ${keo.dy}px)` : undefined }}
-                      aria-label={`${x.v.ten_tau}: ${TRANG_THAI[x.st].ten}`}>
+                      aria-label={`${x.v.ten_tau}: ${TRANG_THAI[x.st].ten}`} title={ngoai?.has(String(x.v.id)) && !x.v.huy ? `${x.v.ten_tau}: KHÔNG có trong file lineup 365 (lần đồng bộ gần nhất). Web không tự xóa chuyến: kiểm tra rồi hủy chuyến nếu tàu không còn trong lineup.` : undefined}>
                       {cs && <div className="absolute inset-y-0 left-0 bg-black/25" style={{ width: `${Math.min(100, (cs.hoanTat || 0) * 100)}%` }} />}
-                      <span className="relative truncate">{x.uocTT ? "≈ " : ""}{x.v.uu_tien ? "★ " : ""}{x.haiBen ? "⇕ " : ""}{x.v.ten_tau}{x.haiBen && !gon && w > 110 && !r.cap ? ` (${x.haiBen})` : ""}{!gon && w > 140 && x.v.khoi_luong ? ` · ${so(x.v.khoi_luong)}t` : ""}</span>
+                      <span className="relative truncate">{ngoai?.has(String(x.v.id)) && !x.v.huy ? "? " : ""}{x.uocTT ? "≈ " : ""}{x.v.uu_tien ? "★ " : ""}{x.haiBen ? "⇕ " : ""}{x.v.ten_tau}{x.haiBen && !gon && w > 110 && !r.cap ? ` (${x.haiBen})` : ""}{!gon && w > 140 && x.v.khoi_luong ? ` · ${so(x.v.khoi_luong)}t` : ""}</span>
                       {/* Tay nắm kéo giãn: mép trái đổi ETB / ATB, mép phải đổi ETD / ATD */}
                       {gianTrai && <span onPointerDown={(e) => onDownGian(e, x, "trai")} title={`Kéo để đổi ${tenMoc[moc(x, "trai")]}`} className="group/g absolute inset-y-0 left-0 z-20 flex cursor-ew-resize items-center justify-center bg-black/0 hover:bg-white/40" style={{ width: tayG }}><i className="h-1/2 w-px bg-white/0 group-hover/g:bg-white" /></span>}
                       {gianPhai && <span onPointerDown={(e) => onDownGian(e, x, "phai")} title={`Kéo để đổi ${tenMoc[moc(x, "phai")]}`} className="group/g absolute inset-y-0 right-0 z-20 flex cursor-ew-resize items-center justify-center bg-black/0 hover:bg-white/40" style={{ width: tayG }}><i className="h-1/2 w-px bg-white/0 group-hover/g:bg-white" /></span>}

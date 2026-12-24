@@ -106,6 +106,7 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [luu({ ten_tau: "HẢI MINH 19", ma_chuyen: "HẢI MINH 19 / 2026 / 0001" })], now });
       expect(kq.them).toBe(1); expect(api.g.sua.length).toBe(0);
       expect(kq.chiTiet.moCoi.map((m) => m.tau)).toEqual(["HẢI MINH 19"]);
+      expect(kq.chiTiet.moCoiId).toEqual([9]);   // id đầy đủ để web đánh dấu "ngoài lineup 365" trên Linetime
     });
     it("không chắc (hai chuyến mồ côi cùng bến, hướng, khối lượng): không đoán, thêm chuyến mới", async () => {
       const api = apiGia();
@@ -168,6 +169,7 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       const mo = luu({ id: 30, ten_tau: "OLD SHIP", ma_chuyen: "OLD SHIP / 2026 / 0001", ben_ma: "B08", khoi_luong: 1 });
       const kq = await dongBoBang({ api, bang: [TD, dong()], berths, voyages: [mo], now });
       expect(kq.chiTiet.moCoi.map((x) => x.tau)).toEqual(["OLD SHIP"]);
+      expect(kq.chiTiet.moCoiId).toHaveLength(1);
     });
   });
 

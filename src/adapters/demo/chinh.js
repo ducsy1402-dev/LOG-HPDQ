@@ -196,7 +196,8 @@ export function makeDemoApi() {
       await wait(40);
       const luc = new Date(Date.now() - 12 * 60 * 1000).toISOString();
       return { nguon: "tau_cap_ben", trang_thai: "ok", kiem_tra_luc: new Date(Date.now() - 4 * 60 * 1000).toISOString(), chay_luc: luc, file_ten: "Timeline tau cap ben.xlsx", file_sua_luc: luc, file_sua_boi: "Tổ điều độ", them: 2, sua: 3, bo_qua: 1, thong_bao: null,
-        chi_tiet: { ghi: [{ dong: 6, tau: "SEA STAR", viec: "thêm", ma: "SEA STAR / 2026 / 0001" }, { dong: 7, tau: "OCEAN KING", viec: "cập nhật", ma: "OCEAN KING / 2026 / 0002" }], loi: [{ dong: 9, tenTau: "PHU AN 99", loi: ["Khối lượng phải là số"] }] } };
+        chi_tiet: { ghi: [{ dong: 6, tau: "SEA STAR", viec: "thêm", ma: "SEA STAR / 2026 / 0001" }, { dong: 7, tau: "OCEAN KING", viec: "cập nhật", ma: "OCEAN KING / 2026 / 0002" }], loi: [{ dong: 9, tenTau: "PHU AN 99", loi: ["Khối lượng phải là số"] }],
+          moCoiId: db.voyages.filter((v) => !v.huy && new Date(v.eta || 0).getTime() > Date.now()).slice(0, 3).map((v) => v.id) } }; // 3 chuyến sắp tới "không có trong file" để xem cách đánh dấu
     },
     // Sơ đồ cuộn kho HSPM (SQL 46), trong bộ nhớ: dữ liệu mẫu ở demo/hspmMau.js
     async docTonCuonHSPM(ngay) {

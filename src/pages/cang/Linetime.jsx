@@ -7,7 +7,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PageHead, TrangThaiBadge, TienDo, Empty, MucIcon } from "@/components/common";
 import { cn } from "@/lib/utils";
-import { trangThai, chiSo, khoangBen, TRANG_THAI, TRANG_THAI_HIEN } from "@/lib/linetime";
+import { trangThai, chiSo, khoangBen, chuyenDaRoi, TRANG_THAI, TRANG_THAI_HIEN } from "@/lib/linetime";
 import { so, ngayGio, matchQ, DAY, thangCua, tenThang, congThang } from "@/lib/format";
 import { useToanManHinh, NutToanManHinh } from "@/components/ui/toanManHinh";
 import Gantt from "./Gantt";
@@ -18,6 +18,7 @@ import KhaiBaoTT, { UuTien } from "./KhaiBaoTT";
 import DanNhanh from "./DanNhanh";
 import ResetLine from "./ResetLine";
 import TrangThaiDongBo365 from "./TrangThaiDongBo365";
+import { useNgoaiLineup } from "./useNgoaiLineup";
 import SapDen from "./SapDen";
 import KeHoachNgay from "./KeHoachNgay";
 import SoDoCang from "./SoDoCang";
@@ -47,14 +48,20 @@ export default function Linetime() {
   const [reset, setReset] = useState(false);
   const doiTab = (t) => { setTab(t); try { localStorage.setItem("lg-linetime-tab", t); } catch { /* bỏ qua */ } };
 
+  // Tàu còn trên web nhưng không có trong file lineup 365 (đồng bộ không tự xóa): đánh dấu trên lịch, có nút ẩn / hiện
+  const ngoai = useNgoaiLineup();
+  const [anNgoai, setAnNgoai] = useState(() => doc("lg-linetime-an-ngoai", "0") === "1");
+  const doiAn = () => setAnNgoai((a) => { try { localStorage.setItem("lg-linetime-an-ngoai", a ? "0" : "1"); } catch { /* bỏ qua */ } return !a; });
+  const nNgoai = useMemo(() => D.voyages.filter((v) => ngoai.ids.has(String(v.id)) && !v.huy && !chuyenDaRoi(v, D.now)).length, [D.voyages, D.now, ngoai]);
   const loc = useMemo(() => D.voyages.filter((v) => {
+    if (anNgoai && ngoai.ids.has(String(v.id))) return false;
     const st = trangThai(v);
     if (f.st ? (st === "cap_ben" || st === "xong_hang" ? "lam_hang" : st) !== f.st : st === "huy") return false;
     if (f.ben && (f.ben === "_" ? !!v.ben_ma : v.ben_ma !== f.ben && v.ben_phu !== f.ben)) return false; // lọc bến: kể cả tàu có bến phụ là bến đó
     if (f.huong && v.huong !== f.huong) return false;
     if (f.thang) { const k = khoangBen(v, D.now); if (!k || thangCua(k.a) !== f.thang) return false; }
     return matchQ(f.q, v.ten_tau, v.ma_chuyen, v.loai_hang, v.ten_hang, (v.cau || []).join(" "));
-  }), [D.voyages, D.now, f]);
+  }), [D.voyages, D.now, f, anNgoai, ngoai]);
 
   const thangs = useMemo(() => { const now = thangCua(D.now); return Array.from({ length: 15 }, (_, i) => congThang(now, 3 - i)); }, [D.now]);
   const chonThang = (t) => { setF({ ...f, thang: t }); if (t && t < tuThang) moRongKhoang(t); };
@@ -72,6 +79,7 @@ export default function Linetime() {
           {tab === "ds" && <NativeSelect className="w-40" value={f.thang} onChange={(e) => chonThang(e.target.value)} placeholder="Mọi tháng đang tải" options={thangs.map((t) => [t, tenThang(t)])} />}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">{loc.length} chuyến</span>
+            {nNgoai > 0 && <Button variant="outline" size="sm" onClick={doiAn} className={cn(!anNgoai && "border-fuchsia-400/60 text-fuchsia-500")} title={`${nNgoai} chuyến còn trên web nhưng KHÔNG có trong file lineup 365 (lần đồng bộ gần nhất). Web không tự xóa chuyến. Đang ${anNgoai ? "ẨN" : "hiện (viền tím đứt)"}; bấm để ${anNgoai ? "hiện lại" : "ẩn"}.`}>{anNgoai ? "Đang ẩn" : "Ngoài lineup 365"} · {nNgoai}</Button>}
             <TrangThaiDongBo365 />
             {quyen.quanTri && <Button variant="outline" className="text-bad hover:text-bad" onClick={() => setReset(true)} title="Xóa toàn bộ các tàu trong line tàu cập (cần nhập mã xác nhận)"><Trash2 />Reset line tàu</Button>}
             {quyen.nhap && <><Button variant="outline" onClick={() => setDan(true)}><ClipboardPaste />Dán nhanh</Button><Button onClick={() => setThem(true)}><Plus />Thêm chuyến</Button></>}
@@ -123,7 +131,7 @@ export default function Linetime() {
         <TabsContent value="gantt">
           {truc === "met"
             ? <GanttMet voyages={loc} tu={tu} soNgay={soNgay} pxNgay={ZOOM[zoom]} che={che} gon={gon} maxH={toanMH ? "calc(100dvh - 130px)" : undefined} />
-            : <Gantt voyages={loc} tu={tu} soNgay={soNgay} pxNgay={ZOOM[zoom]} che={che} gon={gon} ghep={ghep} giaDuoc maxH={toanMH ? "calc(100dvh - 130px)" : undefined} />}
+            : <Gantt voyages={loc} tu={tu} soNgay={soNgay} pxNgay={ZOOM[zoom]} che={che} gon={gon} ghep={ghep} ngoai={ngoai.ids} giaDuoc maxH={toanMH ? "calc(100dvh - 130px)" : undefined} />}
         </TabsContent>
 
         <TabsContent value="ben"><Card><CardContent className="pt-4"><BangTauBen /></CardContent></Card></TabsContent>
