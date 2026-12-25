@@ -1,10 +1,11 @@
 # Đồng bộ nền timeline tàu cập từ file Excel trên 365 (anh Sỹ 18/12/2026). Hướng dẫn cài đặt: docs/DONG_BO_365.md
-# Chạy theo lịch (5 phút một lần; GitHub có thể trễ vài phút, đây là mức nhanh nhất GitHub cho phép) CHỈ KHI đã bật: GitHub › Settings › Secrets and variables › Actions › Variables › DONG_BO_BAT = true.
+# VÒNG LẶP 5 PHÚT (25/12/2026): lịch cron của GitHub bị trễ / bỏ lượt hàng giờ nên KHÔNG đạt 5 phút. Mỗi lần chạy là một vòng lặp kéo dài ~5 giờ 40 phút, đồng bộ mỗi 5 phút (scripts/dong-bo-365/vong-lap.sh),
+# rồi tự gọi lại chính workflow này để nối vòng sau. Lịch cron mỗi giờ chỉ là dự phòng khởi động lại nếu chuỗi bị đứt. Dừng chuỗi: đặt biến DONG_BO_BAT = false (vòng đang chạy kết thúc rồi không nối nữa) hoặc hủy lần chạy ở tab Actions. CHỈ KHI đã bật: GitHub › Settings › Secrets and variables › Actions › Variables › DONG_BO_BAT = true.
 # Chạy tay: tab Actions › "Đồng bộ timeline tàu từ 365" › Run workflow (mặc định chỉ XEM THỬ, không ghi vào web).
 name: Đồng bộ timeline tàu từ 365
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 * * * *" # dự phòng khởi động lại chuỗi (concurrency: nếu đang có vòng chạy thì lượt này chờ, không chạy chồng)
   workflow_dispatch:
     inputs:
       chi_xem_thu:
@@ -24,11 +25,12 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  actions: write # để workflow tự gọi lại chính nó (nối vòng 5 phút)
 jobs:
   dong-bo:
     if: github.event_name != 'schedule' || vars.DONG_BO_BAT == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     env:
       TZ: Asia/Ho_Chi_Minh # giờ trong file là giờ Việt Nam
     steps:
@@ -40,8 +42,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Đóng gói script đồng bộ
         run: npx esbuild scripts/dong-bo-365/chay.mjs --bundle --platform=node --format=esm --packages=external --alias:@=./src --outfile=scripts/dong-bo-365/.dist/chay.mjs
-      - name: Đồng bộ
-        run: node scripts/dong-bo-365/.dist/chay.mjs
+      - name: Đồng bộ (vòng lặp mỗi 5 phút)
+        run: bash scripts/dong-bo-365/vong-lap.sh
         env:
           M365_TENANT_ID: ${{ secrets.M365_TENANT_ID }}
           M365_CLIENT_ID: ${{ secrets.M365_CLIENT_ID }}
@@ -58,3 +60,8 @@ jobs:
           XEM_TAU: ${{ github.event_name == 'workflow_dispatch' && inputs.xem_tau || '' }}
           CHAY_LAI: ${{ github.event_name == 'workflow_dispatch' && inputs.chay_lai && '1' || '0' }}
           GIOI_HAN_XOA: ${{ vars.GIOI_HAN_XOA }} # tùy chọn: số chuyến tối đa được tự xóa một lần (mặc định 20)
+      - name: Nối vòng sau (tự gọi lại workflow)
+        if: ${{ (success() || failure()) && vars.DONG_BO_BAT == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.chi_xem_thu) }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run dong-bo-365.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" -f chi_xem_thu=false -f chay_lai=false
