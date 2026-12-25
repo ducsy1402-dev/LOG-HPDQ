@@ -92,10 +92,12 @@ Lưu ý: GitHub chỉ chạy lịch từ nhánh `main`, nên chức năng này h
 Cùng khuôn (tải file 365 → đọc bảng → ghi qua quy tắc sẵn có của web) sẽ dùng được cho các file khác (sản lượng thực tế, kế hoạch, tồn kho): mỗi nguồn một workflow / một dòng trong bảng `dong_bo_365`.
 
 ## Tự xóa chuyến không còn trong file (anh Sỹ 25/12/2026)
-Ngoại lệ có chủ đích của quy tắc "không xóa dữ liệu", chỉ cho trường hợp này. Chuyến **còn trên web mà file không có dòng nào nhận** (không khớp theo MÃ CHUYẾN hay tên tàu) và **chưa có dữ liệu thực tế** thì bị **XÓA ngay** (không chờ, không hủy):
+Ngoại lệ có chủ đích của quy tắc "không xóa dữ liệu", chỉ cho trường hợp này. Chuyến **còn trên web mà file không có dòng nào nhận** (không khớp theo tên tàu + hướng) và **chưa có dữ liệu thực tế** thì bị **XÓA ngay** (không chờ, không hủy):
 - Chuyến **KHÔNG bị xóa** (chỉ gắn cờ "Ngoài lineup 365" để người điều độ quyết định): đã có mốc thực tế (NOR, ATB, bắt đầu / kết thúc làm hàng, ATD), đã có tấn làm hàng, hoặc còn khoảng dừng, sự kiện, trả hàng, sổ kho đi kèm; chuyến đã rời bến, đã hủy; chuyến vừa tạo dưới 30 phút (thêm tay, chờ kịp ghi vào Excel).
 - **Chốt chặn**: một lần xóa quá 20 chuyến (biến GitHub `GIOI_HAN_XOA` đổi được) thì không xóa chuyến nào và báo trên nút 365 (nghi file đọc sai: sai sheet, thiếu dòng). Không kiểm tra được dữ liệu đi kèm của chuyến (lỗi CSDL) thì không xóa. File sai cấu trúc thì không ghi và không xóa gì.
 - Nút **365** hiện danh sách chuyến đã xóa ở lần xử lý gần nhất và log chạy ghi từng chuyến. Chạy tay ở chế độ xem thử chỉ liệt kê "SẼ XÓA", không xóa. Sao lưu hằng ngày lên Google Drive (docs/VAN_HANH.md) là lưới an toàn cuối.
 - **Chuyến thêm tay trên web mà không có trong Excel sẽ bị xóa ở lần đồng bộ sau** (sau 30 phút, nếu chưa có dữ liệu thực tế): muốn giữ thì ghi tàu vào Excel.
 - Chỉ chạy khi file Excel được lưu lại (file không đổi thì bỏ qua như trước).
+- **Đổi tên tàu** trong Excel (không phải gõ nhầm vài chữ) = chuyến mới; chuyến cũ chưa có dữ liệu thực tế bị xóa, chuyến cũ đã có dữ liệu thực tế được giữ và gắn cờ. Gõ nhầm tên vài chữ, hoặc TBA đổi thành tên thật (giữ nguyên bến, hướng, khối lượng) thì web tự nhận ra là cùng chuyến và chỉ đổi tên.
+- Tàu hủy khi **đã có dữ liệu thực tế**: ghi `HỦY` vào cột LOẠI DÒNG (hoặc hủy trên web); tàu chưa cập: xóa dòng, web tự xóa chuyến.
 

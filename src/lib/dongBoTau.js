@@ -34,7 +34,7 @@ export function timTieuDe(bang) {
 // Lập kế hoạch đồng bộ (chưa ghi gì). Trả:
 //   { loi: [câu chữ] }                       bảng không dùng được: không ghi gì
 //   { dsHopLe, dsLoi, them, sua, doc, ... }  dsHopLe = các dòng ghi được (kết quả tinhKetQuaDan), dsLoi = [{ dong (số dòng trong file), tenTau, loi: [...] }]
-export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true, coCotDan = true, coSql26 = true, coFileGoc = false, coMaExcel, stops = [], gioiHanThem = GIOI_HAN_THEM }) {
+export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = [], coSql19 = true, coSql28 = true, coCotDan = true, coSql26 = true, coFileGoc = false, stops = [], gioiHanThem = GIOI_HAN_THEM }) {
   const b = chuanBang(bang), td = timTieuDe(b);
   if (!td) return { loi: ["Không thấy dòng tiêu đề của bảng tàu (BẾN, TÊN TÀU, … ETA, ETB, ETD) trong 30 dòng đầu của file: kiểm tra đúng sheet và đúng form mẫu."] };
   const thieu = cotThieu(td.cot);
@@ -43,7 +43,7 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
   const n = td.cot.length;
   const dong = b.slice(td.vt + 1).map((r) => Array.from({ length: n }, (_, i) => r[i] ?? ""));
   const soDong = (i) => td.vt + 2 + i; // số dòng trong file (bắt đầu từ 1)
-  const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28, ...(coMaExcel === undefined ? {} : { coMaExcel }) }); // coMaExcel: script đồng bộ dò cột voyages.ma_excel (SQL 47); không truyền thì tự đoán theo dữ liệu
+  const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28 });
   const dsHopLe = [], dsLoi = [];
   kq.forEach((x, i) => {
     if (!x) return;
@@ -96,8 +96,8 @@ export function chiTietKeHoach(kh, toiDa = 60) {
 
 // Lập kế hoạch rồi GHI (api như api của web: docMaChuyen, insertVoyages, updateVoyage, upsertRows, deleteVoyage, docChuyenCoLienKet). Trả { trangThai: "ok" | "loi", them, sua, xoa, boQua, loi, chiTiet }
 // Thêm / cập nhật trước, XÓA sau cùng (chuyến mồ côi chưa có dữ liệu thực, xem GIOI_HAN_XOA). Không kiểm tra được sổ kho / sự kiện của chuyến thì KHÔNG xóa chuyến nào.
-export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, coMaExcel, stops, gioiHanThem, gioiHanXoa = GIOI_HAN_XOA }) {
-  const kh = lapKeHoach({ bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, coMaExcel, stops, gioiHanThem });
+export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, stops, gioiHanThem, gioiHanXoa = GIOI_HAN_XOA }) {
+  const kh = lapKeHoach({ bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, stops, gioiHanThem });
   if (kh.loi.length) return { trangThai: "loi", them: 0, sua: 0, xoa: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } };
   const kq = await ghiKetQuaDan(api, { dsDong: kh.dsHopLe.filter((x) => !x.khongDoi || x.chiAnh), voyages, xoaTBA: [], stops, coSql28 });
   const chiTiet = chiTietKeHoach(kh), canhBao = [], daXoa = [];

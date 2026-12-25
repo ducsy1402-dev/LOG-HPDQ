@@ -38,8 +38,6 @@ export const COT_TAU = [
   { k: "so_ngay", ten: "SỐ NGÀY LÀM HÀNG", bi: ["so ngay lam hang", "ngay lam hang", "so ngay lam", "so ngay"] },
   // Tùy chọn (anh Sỹ 18/12/2026): trống = chuyến bình thường · NHÁP = phương án xếp thử, bỏ qua · SHIFT = dòng chuyển bến của tàu ở dòng chính ngay trên (BẾN = bến mới, ETB = giờ cập bến mới)
   { k: "loai_dong", ten: "LOẠI DÒNG", bi: ["loai dong", "loai dong nhap shift"] },
-  // Tùy chọn (anh Sỹ 24/12/2026): MÃ CHUYẾN do Power Automate gán MỘT LẦN rồi không đổi (hướng dẫn: docs/HUONG_DAN_MA_CHUYEN_EXCEL.md). Có mã thì web ghép chuyến THEO MÃ (đổi tên tàu / ETA / bến vẫn đúng chuyến), không có thì ghép theo tên tàu như cũ
-  { k: "ma_excel", ten: "MÃ CHUYẾN", bi: ["ma chuyen", "ma chuyen excel", "ma lineup"] },
 ];
 export const TEN_COT = Object.fromEntries(COT_TAU.map((c) => [c.k, c.ten]));
 export const MAU_BANG = COT_TAU.map((c) => c.ten).join("\t") + "\nTL\tPHƯƠNG BÁCH 12\t4.78\t79.96\t3,558\t\t\tPhôi vuông, thép cuộn\t3,500\tCQD\tCQD\tĐầu kéo\tBãi xe LOG, bãi HRCE, AB cán 3\tCẦU TRỤC, cầu bãi\t\t\t\t12/11/2026 16:00\t14/11/2026\t15/11/2026\t2";
@@ -137,7 +135,6 @@ export function docDongTau(o, cot, { berthOf, now = Date.now(), nhomCua = () => 
   const r = {}; cot.forEach((k, i) => { if (k) r[k] = o[i] ?? ""; });
   if (rong(r.ten_tau)) return null;
   const loi = [], trong = [], v = { ten_tau: chu(r.ten_tau).toUpperCase() };
-  if (!rong(r.ma_excel)) v.ma_excel = chu(r.ma_excel).toUpperCase().replace(/\s+/g, ""); // mã chuyến của Excel: không phân biệt hoa thường, bỏ khoảng trắng
   const thieu = (k) => loi.push(`Thiếu ${TEN_COT[k]}`);
 
   // Bến (tàu cập hai bến ghi "7/8", "HH2/3": bến đầu là bến chính, bến sau là bến phụ)
