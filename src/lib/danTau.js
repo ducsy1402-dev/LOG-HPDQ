@@ -160,7 +160,7 @@ export function docDongTau(o, cot, { berthOf, now = Date.now(), nhomCua = () => 
 
   // Hàng: một trong hai cột
   const coNhap = !rongHang(r.hang_nhap), coXuat = !rongHang(r.hang_xuat);
-  if (coNhap && coXuat) loi.push("Vừa có Hàng nhập vừa có Hàng xuất");
+  if (coNhap && coXuat) loi.push(`Vừa có Hàng nhập vừa có Hàng xuất (nhập: "${chu(r.hang_nhap).slice(0, 40)}" · xuất: "${chu(r.hang_xuat).slice(0, 40)}"): chỉ giữ một trong hai`);
   else if (!coNhap && !coXuat) loi.push("Thiếu Hàng nhập hoặc Hàng xuất");
   else {
     v.huong = coXuat ? "xuat" : "nhap";

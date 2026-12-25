@@ -46,7 +46,7 @@ export async function chayDongBo(deps) {
   }
   try {
     const buf = congKhai ? info.buf : await deps.taiFile(token, info);
-    const { bang, tenSheet } = deps.docBangTuExcel(buf, { tenSheet: env.M365_SHEET || "" });
+    const { bang, soHang, tenSheet } = deps.docBangTuExcel(buf, { tenSheet: env.M365_SHEET || "" });
     log(`Đọc sheet "${tenSheet}": ${bang.length} dòng`);
     if (env.XEM_TAU) { // kiểm tra: in tiêu đề và các dòng có chứa chữ cần tìm (không phân biệt hoa thường)
       const can = String(env.XEM_TAU).toLowerCase(), td = bang.find((r) => (r || []).some((c) => /^b[eế]n$/i.test(String(c ?? "").trim()))) || [];
@@ -56,9 +56,9 @@ export async function chayDongBo(deps) {
     const du = await deps.taiDuLieu(now);
     let kq;
     if (chiXemThu) {
-      const kh = lapKeHoach({ bang, ...du, now });
+      const kh = lapKeHoach({ bang, soHang, ...du, now });
       kq = kh.loi.length ? { trangThai: "loi", them: 0, sua: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } } : { trangThai: "xem_thu", them: kh.them, sua: kh.sua, giuNguyen: kh.giuNguyen, boQua: kh.dsLoi.length, loi: [], chiTiet: { ...chiTietKeHoach(kh), xoaDuKien: kh.ungVienXoa.map((c) => ({ ma: c.ma_chuyen, tau: c.ten_tau, ben: c.ben_ma, eta: c.eta })) } };
-    } else kq = await dongBoBang({ api: deps.api, bang, ...du, now, ...(env.GIOI_HAN_XOA ? { gioiHanXoa: +env.GIOI_HAN_XOA } : {}) });
+    } else kq = await dongBoBang({ api: deps.api, bang, soHang, ...du, now, ...(env.GIOI_HAN_XOA ? { gioiHanXoa: +env.GIOI_HAN_XOA } : {}) });
     log(`${kq.trangThai === "loi" ? "LỖI" : kq.trangThai === "xem_thu" ? "XEM THỬ (không ghi)" : "Xong"}: thêm ${kq.them}, cập nhật ${kq.sua} chuyến có thay đổi, giữ nguyên ${kq.giuNguyen || 0} chuyến giống hệt file, bỏ qua ${kq.boQua} dòng lỗi${kq.chiTiet?.nhap ? `, bỏ qua ${kq.chiTiet.nhap} dòng NHÁP` : ""}.`);
     for (const l of kq.loi) log("  ! " + l);
     for (const x of kq.chiTiet.ghi) log(`  - dòng ${x.dong}: ${x.tau} → ${x.viec} ${x.ma}${x.doi?.length ? ` (đổi: ${x.doi.join(", ")})` : ""}`);

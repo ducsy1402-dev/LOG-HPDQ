@@ -51,7 +51,7 @@ describe("Dán nhanh bảng tàu (form mẫu)", () => {
   });
   it("dòng không có tên tàu bị bỏ qua", () => { expect(dong({ ...HOP_LE, ten_tau: "" })).toBeNull(); });
   it("báo lỗi: vừa nhập vừa xuất, khối lượng chữ, thiếu bến, ETA sai", () => {
-    expect(dong({ ...HOP_LE, hang_nhap: "Phế" }).loi).toContain("Vừa có Hàng nhập vừa có Hàng xuất");
+    expect(dong({ ...HOP_LE, hang_nhap: "Phế" }).loi.some((l) => l.startsWith("Vừa có Hàng nhập vừa có Hàng xuất"))).toBe(true);
     expect(dong({ ...HOP_LE, khoi_luong: "nhiều" }).loi.join()).toContain("không phải số");
     expect(dong({ ...HOP_LE, ben: "" }).loi).toContain("Thiếu BẾN");
     expect(dong({ ...HOP_LE, ben: "XX" }).loi.join()).toContain("Không rõ bến");

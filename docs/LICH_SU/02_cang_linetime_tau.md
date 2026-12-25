@@ -112,3 +112,7 @@
 - **Nút 365 hiện "3 giờ trước"**: nhật ký chạy cho thấy GitHub chạy lịch cách nhau 5–7 tiếng dù đặt 30 hay 5 phút (GitHub không bảo đảm lịch cron). Cách xử lý: bộ hẹn giờ bên ngoài (cron-job.org) gọi `workflow_dispatch` mỗi 5 phút, hướng dẫn ở `docs/DONG_BO_365.md`.
 - **Sửa tiếp 25/12/2026 (anh Sỹ: "làm sao web lấy đúng 5 phút, lệch 2–3 phút được")**: đổi workflow đồng bộ thành **vòng lặp tự nối tiếp** (`scripts/dong-bo-365/vong-lap.sh` + bước "Nối vòng sau" gọi lại workflow bằng quyền `actions: write`), không còn dựa vào lịch cron của GitHub; cron chỉ còn mỗi giờ làm dự phòng. Chi tiết và cách dừng / bật ở `docs/DONG_BO_365.md`.
 
+## Số dòng báo lỗi của đồng bộ 365 phải là số dòng THẬT trong Excel (anh Sỹ 25/12/2026: web báo "Dòng 189 (TBA)" mà dòng 189 trong file trống, không cần SQL)
+- **Nguyên nhân**: `docBangTuExcel` bỏ các dòng trống (`blankrows: false`) và bắt đầu từ vùng dữ liệu, nên "dòng N" là thứ tự trong bảng đã bỏ dòng trống chứ không phải số dòng Excel; mỗi dòng trống phía trên làm lệch thêm một dòng.
+- **Sửa**: `scripts/dong-bo-365/doc-excel.mjs` trả thêm `soHang` (số dòng thật trong Excel của từng dòng giữ lại, tính cả dòng trống và vùng bắt đầu không ở dòng 1); `lapKeHoach` / `dongBoBang` nhận `soHang` để báo đúng số dòng; dòng lỗi ghi thêm **tên tàu + bến** ("Dòng 195 (TBA · bến HH2)") và lỗi "Vừa có Hàng nhập vừa có Hàng xuất" ghi rõ nội dung hai ô. Kiểm thử `doc_excel_tau.test.js`.
+

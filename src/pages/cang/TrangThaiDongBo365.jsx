@@ -40,7 +40,7 @@ export default function TrangThaiDongBo365() {
           {(ct.moCoi || []).length > 0 && <div className="mt-2"><div className="font-medium text-warn">Chuyến còn trên web, file không có dòng nào nhận, nhưng ĐÃ CÓ DỮ LIỆU THỰC TẾ nên web không tự xóa (anh kiểm tra, hủy chuyến nếu không còn):</div>
             <ul className="mt-0.5 grid max-h-28 gap-0.5 overflow-auto">{ct.moCoi.slice(0, 12).map((x) => <li key={x.ma}>{x.tau} ({x.ma}){x.ben ? ` · ${x.ben}` : ""}</li>)}</ul></div>}
           {(ct.loi || []).length > 0 && <div className="mt-2"><div className="font-medium text-warn">Dòng bị bỏ qua (sửa trong file Excel, lần sau tự đọc lại):</div>
-            <ul className="mt-0.5 grid gap-0.5">{ct.loi.slice(0, 12).map((x) => <li key={x.dong}>Dòng {x.dong}{x.tenTau ? ` (${x.tenTau})` : ""}: {x.loi.join("; ")}</li>)}</ul></div>}
+            <ul className="mt-0.5 grid gap-0.5">{ct.loi.slice(0, 12).map((x) => <li key={x.dong}>Dòng {x.dong}{x.tenTau || x.ben ? ` (${[x.tenTau, x.ben].filter(Boolean).join(" · bến ")})` : ""}: {x.loi.join("; ")}</li>)}</ul></div>}
           {/* Không liệt kê các chuyến đã ghi (anh Sỹ 25/12/2026): chỉ hiện số lượng ở dòng "Kết quả" */}
           <div className="mt-2 text-muted-foreground">Chỉ thêm tàu mới và cập nhật các ô có nội dung trong file; chuyến không còn trong file mà chưa có dữ liệu thực tế (chưa NOR / ATB…, chưa có khoảng dừng, sự kiện, trả hàng, sổ kho) thì bị xóa; chuyến đã có dữ liệu thực tế không bị xóa; không đụng mốc giờ thực tế (ATB, ATD…).</div>
         </div>)}
