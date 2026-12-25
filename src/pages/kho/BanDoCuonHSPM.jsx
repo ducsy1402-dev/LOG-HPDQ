@@ -9,7 +9,7 @@ import { mucDay } from "./khoUi";
 import { so, pct, plain } from "@/lib/format";
 import { ngayStr, NGUONG_KHO } from "@/lib/kho";
 import { cn } from "@/lib/utils";
-import { NGUONG_TUOI, LOAI_CANH_BAO, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
+import { NGUONG_TUOI, LOAI_CANH_BAO, doiSoatCuon, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
 import { xuatExcel } from "@/lib/xuatExcel";
 import { boCuc3D } from "@/lib/hspm3d";
 import { boCuc2D } from "@/lib/hspm2d";
@@ -114,7 +114,7 @@ function NhapFile({ sua, homNay, onXong }) {
     } catch (e) { fail(e); } finally { setDang(false); }
   };
   const cuon = useMemo(() => (f ? docCuon(f.dong, anhXa, { donVi }) : []), [f, anhXa, donVi]);
-  const hopLe = cuon.filter((c) => phanTichViTri(c.v)).length, coNgay = cuon.filter((c) => c.n).length;
+  const coNgay = cuon.filter((c) => c.n).length, ds = useMemo(() => (cuon.length ? doiSoatCuon(dungSoDo(cuon, { homNay })) : null), [cuon, homNay]); // cùng cách phân loại với sơ đồ
   const luu = async () => {
     if (!cuon.length) return toast("Chưa có cuộn nào để lưu", "warn");
     setDang(true);
@@ -141,8 +141,8 @@ function NhapFile({ sua, homNay, onXong }) {
           <Field label="Đơn vị khối lượng"><NativeSelect value={donVi} onChange={(e) => setDonVi(e.target.value)} options={[["tu_dong", "Tự nhận"], ["kg", "kg"], ["tan", "tấn"]]} /></Field>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span><b className="text-foreground">{cuon.length}</b> cuộn đọc được</span>
-          <span className={cn(hopLe < cuon.length && "text-warn")}><b>{hopLe}</b> có vị trí đúng quy định</span>
+          <span><b className="text-foreground">{cuon.length}</b> cuộn lấy vào</span>
+          {ds?.nhom.map((x) => <span key={x.k} className={cn(x.k !== "ve" && x.n > 0 && "text-warn")}>= <b>{so(x.n, 0)}</b> {x.ten.toLowerCase()}</span>)}
           <span className={cn(coNgay < cuon.length && "text-warn")}><b>{coNgay}</b> có ngày lưu chứa</span>
           <span>Tổng <b className="text-foreground">{T(cuon.reduce((s, c) => s + (c.t || 0), 0), 0)}</b> t</span>
         </div>
@@ -323,6 +323,28 @@ export default function BanDoCuonHSPM({ sua }) {
         <The nhan={`Tồn lâu ≥ ${nguong[2]} ngày`} gt={so(t.theoBac[3], 0)} phu={`${T(t.tanTheoBac[3], 0)} t`} tone={t.theoBac[3] ? "bad" : undefined} />
         <The nhan="Dữ liệu tồn ngày" gt={ngayVN(du?.ngay)} phu={du ? `${so(du.so_cuon ?? du.cuon.length, 0)} cuộn trong file` : "chưa có"} />
       </div>
+
+      {du && (() => {
+        const r = doiSoatCuon(sd), moTab = { trung: "trung", sai: "sai", khac: "khac", khongViTri: "khongViTri" };
+        return (
+          <div className="rounded-lg border bg-card p-3" title="Mọi cuộn trong file thuộc đúng một nhóm, tổng các nhóm bằng số cuộn lấy vào">
+            <div className="mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+              <b className="text-sm text-foreground">Đối soát số cuộn lấy vào</b>
+              <span>Tồn ngày {ngayVN(du.ngay)} · <b className="text-foreground tabular-nums">{so(r.tong, 0)}</b> cuộn · <b className="text-foreground tabular-nums">{T(r.tongTan, 0)}</b> t</span>
+              {!r.khop && <span className="font-semibold text-bad">Tổng các nhóm không khớp, báo lại để kiểm tra</span>}
+            </div>
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+              {r.nhom.map((x, i) => x.n > 0 && <div key={x.k} style={{ width: `${(x.n / Math.max(1, r.tong)) * 100}%`, background: ["#3b82f6", "#f59e0b", "#ef4444", "#64748b", "#a855f7"][i] }} />)}
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+              {r.nhom.map((x, i) => (
+                <button key={x.k} type="button" disabled={x.k === "ve" || !x.n} onClick={() => setXem(moTab[x.k])} className={cn("inline-flex items-center gap-1.5", x.k !== "ve" && x.n > 0 && "underline decoration-dotted")} title={x.k === "ve" ? "Đã nằm trên sơ đồ" : "Bấm để xem danh sách"}>
+                  <i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: ["#3b82f6", "#f59e0b", "#ef4444", "#64748b", "#a855f7"][i] }} />{x.ten} <b className="tabular-nums">{so(x.n, 0)}</b><span className="text-muted-foreground tabular-nums">· {T(x.t, 0)} t</span>
+                </button>))}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         {che === "tuoi" ? <>

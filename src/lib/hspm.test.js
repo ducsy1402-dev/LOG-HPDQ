@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { phanTichViTri, viTriLop, sucChuaLine, CUON_MOI_PALLET, chuanNgay, soNgay, bacTuoi, doanCot, docCuon, dungSoDo, cuonTonLau, canhBaoViTri, nhomViTriKhac } from "./hspm";
+import { phanTichViTri, viTriLop, sucChuaLine, CUON_MOI_PALLET, chuanNgay, soNgay, bacTuoi, doanCot, docCuon, dungSoDo, cuonTonLau, canhBaoViTri, nhomViTriKhac, doiSoatCuon } from "./hspm";
 
 const HOM_NAY = "2026-12-22";
 describe("mã vị trí HSPM", () => {
@@ -108,3 +108,21 @@ describe("danh sách cảnh báo vị trí", () => {
     expect(nhomViTriKhac(so.khac).map((x) => x.dang).sort()).toEqual(["A9.9", "A9A9"]);               // KB03X05 → A9A9 · HC4.02 → A9.9
   });
 });
+
+describe("đối soát số cuộn", () => {
+  const cu = (i, v, t = 20) => ({ i, v, t, n: "2026-12-01", h: "HRC" });
+  const so = dungSoDo([cu("A", "HA01X01"), cu("B", "HA01X03"), cu("C", "HA01X03", 21), cu("D", "HA01X03", 22), cu("E", "HB05Y41"), cu("F", "KB03X05"), cu("G", "HC4.02"), cu("H", ""), cu("I", "HA02X05")], { homNay: "2026-12-22" });
+  it("mọi cuộn đọc được thuộc đúng một nhóm: tổng các nhóm = số cuộn lấy vào", () => {
+    const r = doiSoatCuon(so), n = Object.fromEntries(r.nhom.map((x) => [x.k, x.n]));
+    expect(r.tong).toBe(9); expect(r.khop).toBe(true);
+    expect(n).toEqual({ ve: 3, trung: 2, sai: 1, khac: 2, khongViTri: 1 });   // A, B(đại diện ô X03), I vẽ được; C, D cùng ô X03
+    expect(r.tongTan).toBeCloseTo(20 * 7 + 21 + 22, 5);                         // cộng tấn mọi nhóm = tấn mọi cuộn
+  });
+  it("số cuộn 'đã vẽ' bằng số cuộn của tổng toàn kho (không lệch với số cuộn có vị trí đúng quy định)", () => {
+    const r = doiSoatCuon(so);
+    expect(r.nhom[0].n).toBe(so.tong.coCuon);
+    const dungDang = 5;   // A, B, C, D, I khớp dạng mã HA..X..; E sai quy định, F/G kho khác, H không vị trí
+    expect(r.nhom[0].n + r.nhom[1].n).toBe(dungDang);
+  });
+});
+

@@ -219,3 +219,21 @@ export function nhomViTriKhac(khac) {
   }
   return [...m.values()].sort((a, b) => b.soCuon - a.soCuon);
 }
+
+// ĐỐI SOÁT SỐ CUỘN (anh Sỹ 25/12/2026: "số cuộn đúng vị trí và số cuộn toàn kho lệch nhau, không có nơi xem tổng số cuộn lấy vào"):
+// MỌI cuộn đọc từ file thuộc ĐÚNG MỘT nhóm nên tổng các nhóm luôn bằng số cuộn lấy vào:
+//   ve = đã vẽ lên sơ đồ (mỗi ô một cuộn) · trung = CÙNG Ô với cuộn khác (chỉ một cuộn vẽ được, các cuộn thừa không vẽ) · sai = vị trí giống mã HSPM nhưng sai quy định ·
+//   khac = vị trí không thuộc sơ đồ HSPM (kho / khu khác) · khongViTri = chưa có vị trí. Mỗi nhóm có số cuộn (n) và tấn (t).
+export function doiSoatCuon(so) {
+  const tan = (ds) => ds.reduce((s, c) => s + (c.t || 0), 0);
+  const trungThua = so.trung.flatMap((g) => g.cuon.slice(1));   // cuộn đầu của mỗi ô đã được vẽ (đếm ở "ve")
+  const nhom = [
+    { k: "ve", ten: "Vẽ lên sơ đồ", n: so.tong.coCuon, t: so.tong.tan },
+    { k: "trung", ten: "Trùng ô (không vẽ được)", n: trungThua.length, t: tan(trungThua) },
+    { k: "sai", ten: "Sai quy định", n: so.ngoai.length, t: tan(so.ngoai) },
+    { k: "khac", ten: "Kho / khu khác", n: so.khac.length, t: tan(so.khac) },
+    { k: "khongViTri", ten: "Chưa có vị trí", n: so.khongViTri.length, t: tan(so.khongViTri) },
+  ];
+  return { tong: so.tong.tongCuon, tongTan: nhom.reduce((s, x) => s + x.t, 0), nhom, khop: nhom.reduce((s, x) => s + x.n, 0) === so.tong.tongCuon };
+}
+
