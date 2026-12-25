@@ -158,11 +158,16 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       expect(kh.dsHopLe.find((a) => a.v.huong === "xuat").shifts.length).toBe(1);
       expect(kh.dsHopLe.find((a) => a.v.huong === "nhap").shifts.length).toBe(0);
     });
-    it("dòng SHIFT không có dòng chính, hoặc giờ ngoài khoảng ETB–ETD: báo lỗi dòng đó", () => {
+    it("dòng SHIFT không có dòng chính: báo lỗi; ETB của SHIFT ngoài khoảng ETB–ETD của chuyến vẫn ghi chuyển bến (anh Sỹ 25/12/2026)", () => {
       const a = lapKeHoach({ bang: [TD, dong({ ben: "B08", etb: "22/12/2026" , loai_dong: "SHIFT" }), dong({ ten_tau: "OCEAN KING" })], berths, voyages: [], now });
       expect(a.dsLoi[0].loi[0]).toMatch(/không có dòng chính/);
-      const b = lapKeHoach({ bang: [TD, dong(), dong({ ben: "B08", etb: "30/12/2026" , loai_dong: "SHIFT" })], berths, voyages: [], now });
-      expect(b.dsLoi[0].loi[0]).toMatch(/không nằm trong khoảng ETB/);
+      const b = lapKeHoach({ bang: [TD, dong(), dong({ ben: "B08", etb: "30/12/2026" , loai_dong: "SHIFT" })], berths, voyages: [], now });   // sau ETD (24/12)
+      expect(b.dsLoi).toEqual([]); const sea = b.dsHopLe[0];
+      expect(sea.shifts.length).toBe(1); expect(sea.shifts[0]).toMatchObject({ ben_cu: "B05", ben_ma: "B08" }); expect(sea.ghiChu.join(" ")).toMatch(/ngoài khoảng ETB – ETD/);
+      const c = lapKeHoach({ bang: [TD, dong(), dong({ ben: "B08", etb: "19/12/2026" , loai_dong: "SHIFT" })], berths, voyages: [], now });   // trước ETB (21/12)
+      expect(c.dsLoi).toEqual([]); expect(c.dsHopLe[0].shifts.length).toBe(1); expect(+new Date(c.dsHopLe[0].shifts[0].tu)).toBeLessThan(+new Date(c.dsHopLe[0].shifts[0].den));
+      const d = lapKeHoach({ bang: [TD, dong({ etb: "21/12/2026", etd: "23/12/2026" }), dong({ hang_nhap: "", hang_xuat: "Thép", etb: "27/12/2026", etd: "30/12/2026", eta: "26/12/2026" }), dong({ ben: "B08", etb: "25/12/2026", loai_dong: "SHIFT" })], berths, voyages: [], now });   // ngoài cả hai chuyến: gắn chuyến có ETB gần nhất (27/12)
+      expect(d.dsHopLe.find((x) => x.v.huong === "xuat").shifts.length).toBe(1); expect(d.dsHopLe.find((x) => x.v.huong === "nhap").shifts.length).toBe(0);
     });
     it("báo chuyến còn trên web mà file không dòng nào nhận (không xóa)", async () => {
       const api = apiGia();

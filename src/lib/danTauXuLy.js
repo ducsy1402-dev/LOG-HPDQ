@@ -94,11 +94,13 @@ export function tinhKetQuaDan({ dong, cot, berths = [], voyages = [], now = Date
     const ungVien = out.filter((e) => e && !e.loi.length && plain(e.v.ten_tau) === ten);
     if (!loi.length && !ungVien.length) loi.push(`Dòng SHIFT không có dòng chính của tàu ${sh.v.ten_tau} (cùng tên tàu, không lỗi) trong bảng`);
     if (loi.length) { loiShift(i, sh.v, ...loi); continue; }
+    // Dòng SHIFT chỉ cần cùng tên tàu (anh Sỹ 25/12/2026): KHÔNG bắt buộc ETB của SHIFT nằm trong khoảng ETB – ETD của chuyến. Chọn chuyến chính: ưu tiên chuyến có khoảng ETB–ETD chứa giờ đó
+    // (nhiều chuyến thì ETB gần nhất trước giờ đó); không có thì chuyến có ETB gần giờ cập bến mới nhất.
     const trong = ungVien.filter((e) => ms(e.v.etb) < den && (ms(e.v.etd) == null || den < ms(e.v.etd))).sort((x, y) => ms(y.v.etb) - ms(x.v.etb));
-    const ch = trong[0];
-    if (!ch) { loiShift(i, sh.v, `Giờ cập bến mới (ETB của dòng SHIFT) không nằm trong khoảng ETB – ETD của chuyến nào của tàu ${sh.v.ten_tau}`); continue; }
-    const etb0 = ms(ch.v.etb);
-    const tu = Math.max(den - GIO_CHUYEN_BEN * 3600e3, etb0 + (den - etb0) / 2); // giờ rời bến cũ
+    const ch = trong[0] || [...ungVien].sort((x, y) => Math.abs(ms(x.v.etb) - den) - Math.abs(ms(y.v.etb) - den))[0];
+    const etb0 = ms(ch.v.etb), ngoai = !trong.length;
+    const tu = den > etb0 ? Math.max(den - GIO_CHUYEN_BEN * 3600e3, etb0 + (den - etb0) / 2) : den - GIO_CHUYEN_BEN * 3600e3; // giờ rời bến cũ
+    if (ngoai) ch.ghiChu = [...(ch.ghiChu || []), `Dòng SHIFT (sang ${sh.v.ben_ma}) có ETB nằm ngoài khoảng ETB – ETD của chuyến: vẫn ghi chuyển bến (kiểm tra lại ETD nếu thanh tàu không hiện đủ)`];
     ch.shifts.push({ i, v: sh.v, ben_ma: sh.v.ben_ma, ben_phu: sh.v.ben_phu || null, tu: iso(tu), den: iso(den) });
   }
   // Sắp theo giờ, xác định bến cũ của từng lần chuyển; nếu đã chuyển xong (giờ cập bến mới đã qua) thì bến hiện tại của chuyến là bến mới (như nút Shifting trên web)

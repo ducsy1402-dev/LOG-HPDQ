@@ -102,3 +102,7 @@
 - Mã: `lib/dongBoTau.js` (`coDuLieuThuc`, `GIOI_HAN_XOA = 20`, `PHUT_MOI_TAO = 30`, `dongBoBang` xóa sau cùng); adapter `docChuyenCoLienKet(ids)` (sự kiện, khoảng dừng, trả hàng, sổ kho gắn chuyến); kết quả ở `dong_bo_365.chi_tiet.daXoa` / `canhBaoXoa`, hiện trong nút 365. Kiểm thử `tu_xoa_ngoai_file.test.js`. Ngoại lệ ghi ở CLAUDE.md (quy tắc an toàn dữ liệu).
 - Lịch chạy `.github/workflows/dong-bo-365.yml`: `*/5 * * * *` (kho công khai nên không tính phút Actions; GitHub có thể trễ vài phút).
 
+## Dòng SHIFT: bỏ điều kiện ETB nằm trong khoảng ETB–ETD (anh Sỹ 25/12/2026, không cần SQL)
+- Chỉ cần dòng SHIFT cùng TÊN TÀU với một dòng chính là ghi nhận chuyển bến (shifting), không còn báo lỗi "không nằm trong khoảng ETB – ETD" (`tinhKetQuaDan`, `danTauXuLy.js`). Tàu có nhiều chuyến: gắn chuyến có khoảng ETB–ETD chứa giờ cập bến mới như cũ; không chuyến nào chứa thì chuyến có ETB gần giờ đó nhất. Giờ rời bến cũ = giờ cập bến mới trừ 1 giờ (SHIFT trước ETB của chuyến thì cũng trừ 1 giờ). Dòng SHIFT vẫn báo lỗi nếu không có dòng chính cùng tên tàu, thiếu BẾN hoặc ETB.
+- Dòng SHIFT ngoài khoảng ETB–ETD có ghi chú trên dòng chính. Lưu ý hiển thị: Linetime chỉ vẽ đoạn chuyển bến nằm trong khoảng ETB–ETD của chuyến (`doanBen`), nên SHIFT sau ETD vẫn được GHI nhưng thanh tàu chưa hiện đoạn bến mới cho tới khi ETD được cập nhật.
+
