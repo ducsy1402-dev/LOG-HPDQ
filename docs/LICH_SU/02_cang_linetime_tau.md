@@ -106,3 +106,8 @@
 - Chỉ cần dòng SHIFT cùng TÊN TÀU với một dòng chính là ghi nhận chuyển bến (shifting), không còn báo lỗi "không nằm trong khoảng ETB – ETD" (`tinhKetQuaDan`, `danTauXuLy.js`). Tàu có nhiều chuyến: gắn chuyến có khoảng ETB–ETD chứa giờ cập bến mới như cũ; không chuyến nào chứa thì chuyến có ETB gần giờ đó nhất. Giờ rời bến cũ = giờ cập bến mới trừ 1 giờ (SHIFT trước ETB của chuyến thì cũng trừ 1 giờ). Dòng SHIFT vẫn báo lỗi nếu không có dòng chính cùng tên tàu, thiếu BẾN hoặc ETB.
 - Dòng SHIFT ngoài khoảng ETB–ETD có ghi chú trên dòng chính. Lưu ý hiển thị: Linetime chỉ vẽ đoạn chuyển bến nằm trong khoảng ETB–ETD của chuyến (`doanBen`), nên SHIFT sau ETD vẫn được GHI nhưng thanh tàu chưa hiện đoạn bến mới cho tới khi ETD được cập nhật.
 
+## SHIFT không có dòng chính; bỏ danh sách "Đã ghi"; lịch 5 phút (anh Sỹ 25/12/2026, không cần SQL)
+- **Dòng SHIFT không có dòng chính trong file**: không báo lỗi; ghi chuyển bến cho chuyến CÙNG TÊN TÀU đang có trên web (chuyến có khoảng ETB–ETD chứa giờ SHIFT, không có thì chuyến có ETB gần nhất; chuyến đó cũng không bị coi là "mồ côi" nên không bị tự xóa); chuyến đã ở bến mới rồi thì không ghi thêm, lần đã ghi không bị sửa lại (`chiThem`); web cũng không có chuyến nào của tàu thì bỏ qua dòng SHIFT (`soloBoQua`). Vẫn báo lỗi khi SHIFT thiếu BẾN hoặc ETB. Kiểm thử `dong_bo_tau.test.js`.
+- **Nút 365 không còn liệt kê các chuyến "Đã ghi"** (chỉ giữ số lượng thêm / cập nhật / xóa, dòng lỗi, chuyến đã xóa, chuyến ngoài lineup có dữ liệu thực).
+- **Nút 365 hiện "3 giờ trước"**: nhật ký chạy cho thấy GitHub chạy lịch cách nhau 5–7 tiếng dù đặt 30 hay 5 phút (GitHub không bảo đảm lịch cron). Cách xử lý: bộ hẹn giờ bên ngoài (cron-job.org) gọi `workflow_dispatch` mỗi 5 phút, hướng dẫn ở `docs/DONG_BO_365.md`.
+

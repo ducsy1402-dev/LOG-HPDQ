@@ -43,7 +43,7 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
   const n = td.cot.length;
   const dong = b.slice(td.vt + 1).map((r) => Array.from({ length: n }, (_, i) => r[i] ?? ""));
   const soDong = (i) => td.vt + 2 + i; // số dòng trong file (bắt đầu từ 1)
-  const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28 });
+  const kq = tinhKetQuaDan({ dong, cot: td.cot, berths, voyages, now, hangHoa, coSql19, coSql28, stops });
   const dsHopLe = [], dsLoi = [];
   kq.forEach((x, i) => {
     if (!x) return;

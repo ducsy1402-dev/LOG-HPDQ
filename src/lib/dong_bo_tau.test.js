@@ -158,9 +158,9 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
       expect(kh.dsHopLe.find((a) => a.v.huong === "xuat").shifts.length).toBe(1);
       expect(kh.dsHopLe.find((a) => a.v.huong === "nhap").shifts.length).toBe(0);
     });
-    it("dòng SHIFT không có dòng chính: báo lỗi; ETB của SHIFT ngoài khoảng ETB–ETD của chuyến vẫn ghi chuyển bến (anh Sỹ 25/12/2026)", () => {
+    it("dòng SHIFT không có dòng chính: KHÔNG báo lỗi; ETB của SHIFT ngoài khoảng ETB–ETD của chuyến vẫn ghi chuyển bến (anh Sỹ 25/12/2026)", () => {
       const a = lapKeHoach({ bang: [TD, dong({ ben: "B08", etb: "22/12/2026" , loai_dong: "SHIFT" }), dong({ ten_tau: "OCEAN KING" })], berths, voyages: [], now });
-      expect(a.dsLoi[0].loi[0]).toMatch(/không có dòng chính/);
+      expect(a.dsLoi).toEqual([]); expect(a.them).toBe(1);   // web không có chuyến SEA STAR: bỏ qua dòng SHIFT, không lỗi
       const b = lapKeHoach({ bang: [TD, dong(), dong({ ben: "B08", etb: "30/12/2026" , loai_dong: "SHIFT" })], berths, voyages: [], now });   // sau ETD (24/12)
       expect(b.dsLoi).toEqual([]); const sea = b.dsHopLe[0];
       expect(sea.shifts.length).toBe(1); expect(sea.shifts[0]).toMatchObject({ ben_cu: "B05", ben_ma: "B08" }); expect(sea.ghiChu.join(" ")).toMatch(/ngoài khoảng ETB – ETD/);
@@ -225,3 +225,31 @@ describe("đồng bộ bảng tàu từ Excel 365", () => {
     expect(kq.chiTiet.ghi[0].doi).toEqual(["bến phụ"]);
   });
 });
+
+describe("dòng SHIFT không có dòng chính trong file", () => {
+  const now = new Date(2026, 11, 18).getTime();
+  const webV = (o = {}) => ({ id: 9, ma_chuyen: "SEA STAR / 2026 / 0001", ten_tau: "SEA STAR", ben_ma: "B05", huong: "nhap", khoi_luong: 50000, eta: new Date(2026, 11, 20).toISOString(), etb: new Date(2026, 11, 21).toISOString(), etd: new Date(2026, 11, 24).toISOString(), huy: false, ...o });
+  const shift = (o = {}) => dong({ ben: "B08", etb: "22/12/2026 10:00", loai_dong: "SHIFT", ...o });
+  const khac = dong({ ten_tau: "OCEAN KING", ben: "B08" });
+  it("có chuyến cùng tên tàu trên web: ghi chuyển bến vào chuyến đó, chuyến đó không bị coi là mồ côi", () => {
+    const kh = lapKeHoach({ bang: [TD, shift(), khac], berths, voyages: [webV()], now, stops: [] });
+    expect(kh.dsLoi).toEqual([]); const x = kh.dsHopLe.find((e) => e.goc?.id === 9);
+    expect(x.shiftGhi).toHaveLength(1); expect(x.shiftGhi[0].s).toMatchObject({ ben_cu: "B05", ben_ma: "B08" }); expect(x.patch).toEqual({});
+    expect(kh.moCoiId).toEqual([]);
+  });
+  it("chạy lại khi chuyển bến đã ghi rồi: không ghi thêm, không sửa", () => {
+    const luc = (h) => new Date(2026, 11, 22, h).toISOString();
+    const stops = [{ id: 5, voyage_id: 9, loai: "shifting", ben_cu: "B05", ben_moi: "B08", tu: luc(9), den: luc(10) }];
+    const kh = lapKeHoach({ bang: [TD, shift(), khac], berths, voyages: [webV({ ben_ma: "B08" })], now, stops });
+    expect(kh.dsLoi).toEqual([]); expect(kh.dsHopLe.find((e) => e.goc?.id === 9)?.shiftGhi || []).toEqual([]);
+  });
+  it("web cũng không có chuyến nào của tàu: bỏ qua dòng SHIFT, không lỗi, không thêm chuyến", () => {
+    const kh = lapKeHoach({ bang: [TD, shift({ ten_tau: "TAU LA" }), khac], berths, voyages: [webV()], now, stops: [] });
+    expect(kh.dsLoi).toEqual([]); expect(kh.them).toBe(1);
+  });
+  it("vẫn báo lỗi khi dòng SHIFT thiếu BẾN hoặc ETB", () => {
+    const kh = lapKeHoach({ bang: [TD, shift({ ben: "" }), khac], berths, voyages: [webV()], now, stops: [] });
+    expect(kh.dsLoi[0].loi[0]).toMatch(/thiếu BẾN/);
+  });
+});
+
