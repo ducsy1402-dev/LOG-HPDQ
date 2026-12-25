@@ -23,7 +23,7 @@ export default function TrangThaiDongBo365() {
     <div className="relative">
       <button type="button" onClick={() => setMo((v) => !v)} title={tt} aria-label="Trạng thái đồng bộ từ 365" aria-expanded={mo}
         className={cn("inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors hover:bg-accent", loi ? "border-bad/50 text-bad" : d.bo_qua ? "border-warn/50 text-warn" : "text-muted-foreground")}>
-        <Ic className="h-4 w-4" />365 · {truoc(d.kiem_tra_luc || d.chay_luc)}{!loi && (d.them || d.sua) ? ` · +${d.them} ~${d.sua}` : ""}{d.bo_qua ? ` · ${d.bo_qua} lỗi` : ""}
+        <Ic className="h-4 w-4" />365 · {truoc(d.kiem_tra_luc || d.chay_luc)}{!loi && (d.them || d.sua || ct.daXoa?.length) ? ` · +${d.them} ~${d.sua}${ct.daXoa?.length ? ` −${ct.daXoa.length}` : ""}` : ""}{d.bo_qua ? ` · ${d.bo_qua} lỗi` : ""}
       </button>
       {mo && (
         <div className="absolute right-0 top-10 z-30 w-[min(30rem,90vw)] rounded-md border bg-card p-3 text-xs shadow-lg" role="dialog" aria-label="Chi tiết đồng bộ 365">
@@ -34,13 +34,16 @@ export default function TrangThaiDongBo365() {
             <div>Kết quả: thêm <b className="text-foreground">{d.them}</b> · cập nhật <b className="text-foreground">{d.sua}</b>{ct.giuNguyen ? <> · giữ nguyên <b className="text-foreground">{ct.giuNguyen}</b> (giống hệt file)</> : null} · bỏ qua <b className="text-foreground">{d.bo_qua}</b> dòng lỗi</div>
           </div>
           {d.thong_bao && <div className="mt-2 rounded border border-bad/40 bg-bad/5 px-2 py-1 text-bad">{d.thong_bao}</div>}
-          {(ct.moCoi || []).length > 0 && <div className="mt-2"><div className="font-medium text-warn">Chuyến còn trên web nhưng file không có dòng nào nhận (web không tự xóa):</div>
+          {(ct.canhBaoXoa || []).length > 0 && <div className="mt-2 rounded border border-warn/40 bg-warn/5 px-2 py-1 text-warn">{ct.canhBaoXoa.map((x, i) => <div key={i}>{x}</div>)}</div>}
+          {(ct.daXoa || []).length > 0 && <div className="mt-2"><div className="font-medium text-bad">Đã xóa khỏi web ở lần xử lý này (không còn trong file, chưa có dữ liệu thực tế): {ct.daXoa.length} chuyến</div>
+            <ul className="mt-0.5 grid max-h-28 gap-0.5 overflow-auto">{ct.daXoa.slice(0, 20).map((x) => <li key={x.id}>{x.tau} ({x.ma}){x.ben ? ` · ${x.ben}` : ""}</li>)}</ul></div>}
+          {(ct.moCoi || []).length > 0 && <div className="mt-2"><div className="font-medium text-warn">Chuyến còn trên web, file không có dòng nào nhận, nhưng ĐÃ CÓ DỮ LIỆU THỰC TẾ nên web không tự xóa (anh kiểm tra, hủy chuyến nếu không còn):</div>
             <ul className="mt-0.5 grid max-h-28 gap-0.5 overflow-auto">{ct.moCoi.slice(0, 12).map((x) => <li key={x.ma}>{x.tau} ({x.ma}){x.ben ? ` · ${x.ben}` : ""}</li>)}</ul></div>}
           {(ct.loi || []).length > 0 && <div className="mt-2"><div className="font-medium text-warn">Dòng bị bỏ qua (sửa trong file Excel, lần sau tự đọc lại):</div>
             <ul className="mt-0.5 grid gap-0.5">{ct.loi.slice(0, 12).map((x) => <li key={x.dong}>Dòng {x.dong}{x.tenTau ? ` (${x.tenTau})` : ""}: {x.loi.join("; ")}</li>)}</ul></div>}
           {(ct.ghi || []).length > 0 && <div className="mt-2"><div className="font-medium">Đã ghi:</div>
             <ul className="mt-0.5 grid max-h-40 gap-0.5 overflow-auto">{ct.ghi.map((x) => <li key={x.dong}>Dòng {x.dong}: {x.tau} → {x.viec}{x.ma ? ` (${x.ma})` : ""}{x.doi?.length ? ` · đổi: ${x.doi.join(", ")}` : ""}</li>)}</ul></div>}
-          <div className="mt-2 text-muted-foreground">Chỉ thêm tàu mới và cập nhật các ô có nội dung trong file; không xóa chuyến nào, không đụng mốc giờ thực tế (ATB, ATD…).</div>
+          <div className="mt-2 text-muted-foreground">Chỉ thêm tàu mới và cập nhật các ô có nội dung trong file; chuyến không còn trong file mà chưa có dữ liệu thực tế (chưa NOR / ATB…, chưa có khoảng dừng, sự kiện, trả hàng, sổ kho) thì bị xóa; chuyến đã có dữ liệu thực tế không bị xóa; không đụng mốc giờ thực tế (ATB, ATD…).</div>
         </div>)}
     </div>
   );

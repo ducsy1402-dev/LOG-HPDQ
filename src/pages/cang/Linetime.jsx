@@ -79,7 +79,7 @@ export default function Linetime() {
           {tab === "ds" && <NativeSelect className="w-40" value={f.thang} onChange={(e) => chonThang(e.target.value)} placeholder="Mọi tháng đang tải" options={thangs.map((t) => [t, tenThang(t)])} />}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">{loc.length} chuyến</span>
-            {nNgoai > 0 && <Button variant="outline" size="sm" onClick={doiAn} className={cn(!anNgoai && "border-fuchsia-400/60 text-fuchsia-500")} title={`${nNgoai} chuyến còn trên web nhưng KHÔNG có trong file lineup 365 (lần đồng bộ gần nhất). Web không tự xóa chuyến. Đang ${anNgoai ? "ẨN" : "hiện (viền tím đứt)"}; bấm để ${anNgoai ? "hiện lại" : "ẩn"}.`}>{anNgoai ? "Đang ẩn" : "Ngoài lineup 365"} · {nNgoai}</Button>}
+            {nNgoai > 0 && <Button variant="outline" size="sm" onClick={doiAn} className={cn(!anNgoai && "border-fuchsia-400/60 text-fuchsia-500")} title={`${nNgoai} chuyến KHÔNG có trong file lineup 365 mà đã có dữ liệu thực tế (hoặc vừa thêm tay) nên web không tự xóa; chuyến chưa có dữ liệu thực tế thì đồng bộ tự xóa. Đang ${anNgoai ? "ẨN" : "hiện (viền tím đứt)"}; bấm để ${anNgoai ? "hiện lại" : "ẩn"}.`}>{anNgoai ? "Đang ẩn" : "Ngoài lineup 365"} · {nNgoai}</Button>}
             <TrangThaiDongBo365 />
             {quyen.quanTri && <Button variant="outline" className="text-bad hover:text-bad" onClick={() => setReset(true)} title="Xóa toàn bộ các tàu trong line tàu cập (cần nhập mã xác nhận)"><Trash2 />Reset line tàu</Button>}
             {quyen.nhap && <><Button variant="outline" onClick={() => setDan(true)}><ClipboardPaste />Dán nhanh</Button><Button onClick={() => setThem(true)}><Plus />Thêm chuyến</Button></>}

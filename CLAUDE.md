@@ -8,6 +8,7 @@ Chủ dự án: Lê Đức Sỹ, không phải lập trình viên. **Trả lời
 - **TUYỆT ĐỐI không xóa / ghi đè / làm mất dữ liệu đang có** trong CSDL Supabase thật, kể cả "dọn dẹp", chạy thử, chuyển đổi hay khôi phục. Không `drop`/`truncate`/`delete` hàng loạt, không `--clean`. Thử nghiệm chỉ trên CSDL thử do mình dựng (PostgreSQL cục bộ / CI).
 - Khi không chắc thì **tạm dừng** project Supabase, đừng xóa (project cũ từng bị xóa nhầm, mất hết). Mọi lệnh ghi hàng loạt phải được anh Sỹ duyệt từng lần.
 - Sao lưu tự động lên Google Drive (`docs/VAN_HANH.md`); sao lưu chỉ đọc, chỉ thêm file, không xóa.
+- **Ngoại lệ DUY NHẤT đã được anh Sỹ duyệt (25/12/2026)**: đồng bộ 365 (`src/lib/dongBoTau.js`, `docs/DONG_BO_365.md`) tự XÓA chuyến tàu không còn trong file Excel mà chưa có dữ liệu thực tế (không NOR / ATB…, không khoảng dừng / sự kiện / trả hàng / sổ kho), có chốt chặn tối đa 20 chuyến một lần. Mọi việc xóa khác vẫn phải được duyệt từng lần.
 
 ## Cách làm việc (đã chốt)
 1. Làm trên nhánh riêng, cho anh Sỹ xem bản demo (`?demo`; thử vai trò `?demo=xem` hoặc `?demo=<mục chỉnh sửa>`).

@@ -9,6 +9,12 @@ import { chuyenDaRoi } from "./linetime";
 import { ms } from "./format";
 
 export const GIOI_HAN_THEM = 30;
+// TỰ XÓA chuyến không còn trong file (anh Sỹ 25/12/2026, ngoại lệ có chủ đích của quy tắc không xóa dữ liệu): chuyến CÒN TRÊN WEB mà file không có dòng nào nhận VÀ chưa có dữ liệu thực tế thì XÓA ngay (không chờ, không hủy).
+// Không xóa: chuyến đã có mốc thực tế (NOR, ATB, bắt đầu / kết thúc làm hàng, ATD), đã có tấn làm hàng, khoảng dừng, sự kiện, trả hàng hay sổ kho đi kèm (chỉ gắn cờ "ngoài lineup"); chuyến đã rời, đã hủy;
+// chuyến vừa tạo trong PHUT_MOI_TAO phút (thêm tay chờ kịp ghi vào Excel). Một lần xóa quá GIOI_HAN_XOA chuyến thì DỪNG xóa và báo (nghi file đọc sai): đề phòng xóa hàng loạt.
+export const GIOI_HAN_XOA = 20;
+export const PHUT_MOI_TAO = 30;
+export const coDuLieuThuc = (c, stops = []) => !!(c.atb || c.atd || c.nor || c.bd_lam_hang || c.kt_lam_hang || +c.da_lam > 0 || (stops || []).some((x) => x.voyage_id === c.id));
 const SO_DONG_TIM_TIEU_DE = 30;
 
 // Ô bất kỳ -> chữ như khi dán từ Excel (xuống dòng trong ô nối bằng "; ")
@@ -70,8 +76,11 @@ export function lapKeHoach({ bang, berths, voyages, now = Date.now(), hangHoa = 
   const moCoiDs = voyages.filter((c) => !c.huy && !chuyenDaRoi(c, now) && !nhan.has(c.id)).sort((a, c) => String(a.eta || "").localeCompare(String(c.eta || "")));
   const moCoi = moCoiDs.slice(0, 30).map((c) => ({ ma: c.ma_chuyen, tau: c.ten_tau, ben: c.ben_ma, huong: c.huong, eta: c.eta }));
   const moCoiId = moCoiDs.map((c) => c.id); // ĐỦ danh sách chuyến không có trong file (web dùng để đánh dấu "ngoài lineup 365" trên Linetime, anh Sỹ 24/12/2026)
+  // Ứng viên bị XÓA: chưa có dữ liệu thực trên chuyến (còn phải kiểm tra sổ kho / sự kiện / trả hàng ở CSDL, xem dongBoBang) và không phải chuyến vừa tạo
+  const moiTao = (c) => c.created_at && now - (ms(c.created_at) ?? 0) < PHUT_MOI_TAO * 60000;
+  const ungVienXoa = moCoiDs.filter((c) => !coDuLieuThuc(c, stops) && !moiTao(c));
   const them = dsHopLe.filter((x) => !x.goc).length, sua = dsHopLe.filter((x) => x.goc && !x.khongDoi).length, giuNguyen = dsHopLe.filter((x) => x.khongDoi).length, chiGhiAnh = dsHopLe.filter((x) => x.chiAnh).length;
-  const r = { loi: [], dsHopLe, dsLoi, them, sua, giuNguyen, chiGhiAnh, moCoi, moCoiId, nhap: kq.nhap || 0, soDongDoc: kq.filter(Boolean).length };
+  const r = { loi: [], dsHopLe, dsLoi, them, sua, giuNguyen, chiGhiAnh, moCoi, moCoiId, ungVienXoa, nhap: kq.nhap || 0, soDongDoc: kq.filter(Boolean).length };
   if (!coSql26 && dsHopLe.some((x) => x.shifts?.length)) r.loi.push("File có dòng SHIFT nhưng CSDL chưa chạy SQL 26 (chuyển bến): chưa ghi gì. Chạy sql/26 hoặc bỏ dòng SHIFT.");
   if (!dsHopLe.length) r.loi.push(dsLoi.length ? "Mọi dòng của bảng đều có lỗi, chưa ghi gì." : "Bảng không có dòng tàu nào.");
   else if (them > gioiHanThem) { r.loi.push(`Lần này sẽ THÊM ${them} chuyến mới (quá giới hạn ${gioiHanThem} chuyến một lần): có thể chọn nhầm sheet hoặc cột bị lệch. Chưa ghi gì; xem lại file hoặc dán thủ công bằng nút Dán nhanh.`); r.dsHopLe = []; r.them = 0; r.sua = 0; }
@@ -85,10 +94,26 @@ export function chiTietKeHoach(kh, toiDa = 60) {
   return { ghi, loi: kh.dsLoi.slice(0, toiDa), giuNguyen: kh.giuNguyen || 0, moCoi: kh.moCoi || [], moCoiId: kh.moCoiId || [], nhap: kh.nhap || 0 };
 }
 
-// Lập kế hoạch rồi GHI (api như api của web: docMaChuyen, insertVoyages, updateVoyage, upsertRows). Trả { trangThai: "ok" | "loi", them, sua, boQua, loi, chiTiet }
-export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, coMaExcel, stops, gioiHanThem }) {
+// Lập kế hoạch rồi GHI (api như api của web: docMaChuyen, insertVoyages, updateVoyage, upsertRows, deleteVoyage, docChuyenCoLienKet). Trả { trangThai: "ok" | "loi", them, sua, xoa, boQua, loi, chiTiet }
+// Thêm / cập nhật trước, XÓA sau cùng (chuyến mồ côi chưa có dữ liệu thực, xem GIOI_HAN_XOA). Không kiểm tra được sổ kho / sự kiện của chuyến thì KHÔNG xóa chuyến nào.
+export async function dongBoBang({ api, bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, coMaExcel, stops, gioiHanThem, gioiHanXoa = GIOI_HAN_XOA }) {
   const kh = lapKeHoach({ bang, berths, voyages, now, hangHoa, coSql19, coSql28, coCotDan, coSql26, coFileGoc, coMaExcel, stops, gioiHanThem });
-  if (kh.loi.length) return { trangThai: "loi", them: 0, sua: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } };
+  if (kh.loi.length) return { trangThai: "loi", them: 0, sua: 0, xoa: 0, boQua: kh.dsLoi?.length || 0, loi: kh.loi, chiTiet: kh.dsLoi ? chiTietKeHoach(kh) : { ghi: [], loi: [] } };
   const kq = await ghiKetQuaDan(api, { dsDong: kh.dsHopLe.filter((x) => !x.khongDoi || x.chiAnh), voyages, xoaTBA: [], stops, coSql28 });
-  return { trangThai: "ok", them: kh.them, sua: kh.sua, shift: kq.shift, giuNguyen: kh.giuNguyen, boQua: kh.dsLoi.length, loi: [], chiTiet: chiTietKeHoach(kh) };
+  const chiTiet = chiTietKeHoach(kh), canhBao = [], daXoa = [];
+  if (kh.ungVienXoa?.length) {
+    try {
+      const lk = typeof api.docChuyenCoLienKet === "function" ? await api.docChuyenCoLienKet(kh.ungVienXoa.map((c) => c.id)) : null;
+      if (!lk) canhBao.push(`Có ${kh.ungVienXoa.length} chuyến không còn trong file nhưng chưa kiểm tra được dữ liệu đi kèm nên CHƯA xóa.`);
+      else {
+        const xoa = kh.ungVienXoa.filter((c) => !lk.has(c.id));
+        if (xoa.length > gioiHanXoa) canhBao.push(`Có ${xoa.length} chuyến không còn trong file (quá giới hạn xóa ${gioiHanXoa} chuyến một lần): CHƯA xóa chuyến nào. Kiểm tra file (đúng sheet, đủ dòng?) rồi chạy lại.`);
+        else for (const c of xoa) { await api.deleteVoyage(c.id); daXoa.push({ id: c.id, ma: c.ma_chuyen, tau: c.ten_tau, ben: c.ben_ma, huong: c.huong, eta: c.eta }); }
+      }
+    } catch (e) { canhBao.push(`Không xóa được chuyến không còn trong file: ${String(e.message || e).slice(0, 200)}`); }
+  }
+  const idXoa = new Set(daXoa.map((x) => x.id));
+  chiTiet.daXoa = daXoa.slice(0, 60); chiTiet.canhBaoXoa = canhBao;
+  chiTiet.moCoiId = chiTiet.moCoiId.filter((id) => !idXoa.has(id)); chiTiet.moCoi = chiTiet.moCoi.filter((m) => !daXoa.some((x) => x.ma === m.ma));
+  return { trangThai: "ok", them: kh.them, sua: kh.sua, xoa: daXoa.length, shift: kq.shift, giuNguyen: kh.giuNguyen, boQua: kh.dsLoi.length, loi: [], chiTiet };
 }

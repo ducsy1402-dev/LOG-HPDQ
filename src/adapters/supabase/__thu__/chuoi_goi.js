@@ -69,7 +69,7 @@ export const MAU_GOI = {
   "addGiaoDich": [[R1, { ...R1, id: 2 }]], "updateGiaoDich": [4, { so_luong: 9 }], "deleteGiaoDich": [4],
   "saveLo": [[{ so_lo: "L1", hang: "T" }]],
   "loadGiaoDichBai": [["Kho F", "Kho G", ""]], "loadGiaoDichKhoang": ["2026-11-01", "2026-12-20"],
-  "deleteVoyage": [7], "deleteAllVoyages": [],
+  "deleteVoyage": [7], "docChuyenCoLienKet": [[7, 8]], "deleteAllVoyages": [],
   "addEvent": [{ voyage_id: 1, loai: "x" }], "deleteEvent": [2],
   "addTraHang": [{ voyage_id: 1, khoi_luong: 3 }], "deleteTraHang": [2],
   "addStop": [{ voyage_id: 1, loai: "stop" }], "updateStop": [2, { den: "x" }], "deleteStop": [2],

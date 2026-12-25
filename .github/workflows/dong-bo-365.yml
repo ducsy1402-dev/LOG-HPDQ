@@ -1,10 +1,10 @@
 # Đồng bộ nền timeline tàu cập từ file Excel trên 365 (anh Sỹ 18/12/2026). Hướng dẫn cài đặt: docs/DONG_BO_365.md
-# Chạy theo lịch (30 phút một lần) CHỈ KHI đã bật: GitHub › Settings › Secrets and variables › Actions › Variables › DONG_BO_BAT = true.
+# Chạy theo lịch (5 phút một lần; GitHub có thể trễ vài phút, đây là mức nhanh nhất GitHub cho phép) CHỈ KHI đã bật: GitHub › Settings › Secrets and variables › Actions › Variables › DONG_BO_BAT = true.
 # Chạy tay: tab Actions › "Đồng bộ timeline tàu từ 365" › Run workflow (mặc định chỉ XEM THỬ, không ghi vào web).
 name: Đồng bộ timeline tàu từ 365
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       chi_xem_thu:
@@ -57,3 +57,4 @@ jobs:
           CHI_XEM_THU: ${{ github.event_name == 'workflow_dispatch' && inputs.chi_xem_thu && '1' || '0' }}
           XEM_TAU: ${{ github.event_name == 'workflow_dispatch' && inputs.xem_tau || '' }}
           CHAY_LAI: ${{ github.event_name == 'workflow_dispatch' && inputs.chay_lai && '1' || '0' }}
+          GIOI_HAN_XOA: ${{ vars.GIOI_HAN_XOA }} # tùy chọn: số chuyến tối đa được tự xóa một lần (mặc định 20)

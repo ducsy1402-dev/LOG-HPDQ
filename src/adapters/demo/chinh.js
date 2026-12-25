@@ -115,6 +115,8 @@ export function makeDemoApi() {
       for (const v of db.voyages) ghi("voyages", v.id, "DELETE", v, null);
       db.voyages = []; db.stops = []; db.traHang = []; db.events = []; db.tien = []; db.keHoachNgay = [];
     },
+    // Demo: chuyến có khoảng dừng / sự kiện / trả hàng thì coi như có dữ liệu đi kèm (như CSDL thật)
+    async docChuyenCoLienKet(ids) { await wait(20); const k = new Set(); for (const bang of [db.stops, db.events, db.traHang]) for (const r of bang || []) if (ids.includes(r.voyage_id)) k.add(r.voyage_id); return k; },
     async deleteVoyage(id) {
       can("quan_ly"); await wait();
       ghi("voyages", id, "DELETE", db.voyages.find((x) => x.id === id), null);

@@ -9,7 +9,7 @@
 3. **Máy chỉ làm một việc:** dòng nào đã có TÊN TÀU mà ô MÃ CHUYẾN còn trống thì ghi mã tiếp theo (`LT26-0001`, `LT26-0002`…). Không sửa ô khác, không xóa gì, chạy lại bao nhiêu lần cũng an toàn.
 4. **Mã đi theo dòng:** sắp xếp, chèn, kéo dòng đi chỗ khác thì mã vẫn nằm trên dòng đó. Đổi tên tàu / ETA / bến / khối lượng không ảnh hưởng mã.
 5. **Web ghép chuyến theo mã trước, theo tên tàu sau.** Dòng có mã: web tìm chuyến mang mã đó (đổi tên thì chỉ đổi tên chuyến, không sinh chuyến mới). Dòng chưa có mã (hoặc chuyến cũ chưa có mã): ghép theo tên tàu như hiện nay và gắn mã vào chuyến.
-6. **Tàu hủy: không xóa dòng, ghi `HỦY` vào cột LOẠI DÒNG.** Web đánh dấu chuyến đó là HỦY (không xóa dữ liệu, có thể khôi phục trên web). Dòng HỦY có thể xóa khỏi Excel sau vài ngày.
+6. **Tàu bỏ lineup:** (a) tàu **chưa có dữ liệu thực tế** (chưa NOR / ATB, chưa nhập sự kiện): xóa dòng khỏi Excel, **web tự XÓA chuyến trong vòng ~5 phút** sau khi file được lưu (anh Sỹ 25/12/2026); (b) tàu **đã có dữ liệu thực tế** (đã đến neo, cập bến, làm hàng…): web KHÔNG tự xóa (chỉ gắn cờ "Ngoài lineup"), muốn hủy thì ghi `HỦY` vào cột LOẠI DÒNG hoặc hủy trên web.
 7. **Copy dòng để làm chuyến mới thì xóa ô mã của dòng copy**, máy sẽ gán mã mới. Hai dòng cùng mã thì web báo lỗi ở dòng sau (không ghi đè), Excel tô màu hai ô trùng.
 
 ## B. CHUẨN BỊ (làm một lần, có thể nhờ IT hỗ trợ)
@@ -58,7 +58,8 @@ Nếu trong Excel trên web không thấy thẻ **Automate (Tự động hóa)**
 | Thêm tàu mới | Điền tên tàu, bến, ETA… **Không gõ mã**: trong 5 phút mã tự hiện |
 | Đổi tên tàu / ETA / bến / khối lượng | Sửa thẳng ô đó, **mã giữ nguyên** |
 | TBA có tên thật | Sửa tên TBA thành tên thật, mã giữ nguyên |
-| Tàu hủy / bỏ lineup | **Không xóa dòng.** Ghi `HỦY` ở cột LOẠI DÒNG |
+| Tàu bỏ lineup, chưa cập | **Xóa dòng**: web tự xóa chuyến trong ~5 phút |
+| Tàu hủy khi đã có giờ thực tế (đã cập / làm hàng) | Ghi `HỦY` ở cột LOẠI DÒNG (web không tự xóa chuyến có dữ liệu thực) |
 | Cùng tàu cập lần hai | Dòng mới (ô mã trống), có mã mới |
 | Copy dòng để làm tàu khác | **Xóa ô MÃ CHUYẾN** của dòng copy |
 | Sắp xếp / chèn / kéo dòng | Thoải mái, mã đi theo dòng |

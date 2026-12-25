@@ -15,7 +15,7 @@ export const HOP_DONG = {
   // Cảng: chuyến tàu, khoảng dừng, trả hàng, sự kiện
   cang: [
     "loadEvents", "loadEventsMany", "loadAudit", "insertVoyages", "docMaChuyen",
-    "updateVoyage", "deleteVoyage", "deleteAllVoyages", "addEvent", "deleteEvent",
+    "updateVoyage", "deleteVoyage", "docChuyenCoLienKet", "deleteAllVoyages", "addEvent", "deleteEvent",
     "addTraHang", "deleteTraHang", "addStop", "updateStop", "deleteStop",
   ],
   // Sản lượng, mục tiêu, kế hoạch

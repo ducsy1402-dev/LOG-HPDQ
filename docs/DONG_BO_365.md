@@ -1,14 +1,14 @@
 # Đồng bộ timeline tàu cập từ 365 (tự động, chạy nền)
 
-Mục tiêu: file Excel **timeline tàu cập** lưu trên tài khoản chung của tổ điều độ (365). Cứ khoảng 30 phút một lần, một máy chủ nền (GitHub Actions) đọc file, **thêm tàu mới và cập nhật tàu đã có** vào Linetime, kể cả khi không ai mở web. Trang Linetime có nút **"365 · …"** báo lần cuối đồng bộ, thêm / cập nhật bao nhiêu chuyến, dòng nào lỗi.
+Mục tiêu: file Excel **timeline tàu cập** lưu trên tài khoản chung của tổ điều độ (365). Cứ **5 phút** một lần (GitHub có thể trễ vài phút), một máy chủ nền (GitHub Actions) đọc file, **thêm tàu mới, cập nhật tàu đã có và xóa tàu không còn trong file mà chưa có dữ liệu thực tế** (xem mục "Tự xóa" bên dưới) trong Linetime, kể cả khi không ai mở web. Trang Linetime có nút **"365 · …"** báo lần cuối đồng bộ, thêm / cập nhật bao nhiêu chuyến, dòng nào lỗi.
 
 ## Cách hoạt động
 - Web KHÔNG giữ mật khẩu 365 và không ghi gì lên 365. Có **hai cách lấy file** (chọn một):
   - **Cách 1 (khuyên dùng khi không phải quản trị 365): liên kết chia sẻ công khai.** Chia sẻ file ở chế độ "Bất kỳ ai có liên kết đều xem được", máy chủ nền tải file qua liên kết đó. Không cần đăng ký ứng dụng, không cần quản trị. Đổi lại: ai có liên kết đều xem được file (nội dung chỉ là lịch tàu), nên chỉ để liên kết ở GitHub Secrets.
   - **Cách 2: ứng dụng Entra ID** (quyền chỉ ĐỌC, cần quản trị 365 bấm cho phép). Chặt hơn vì không cần công khai file.
 - Đọc đúng **form mẫu của nút Dán nhanh bảng tàu** (BẾN · TÊN TÀU · DRAFT · LOA · DWT · GEAR · HÀNG NHẬP · HÀNG XUẤT · KHỐI LƯỢNG · CAM KẾT · DEM/day · PT. Vận chuyển · Kho-Bãi · PT. Kho Bãi · LAYTIME · LSD · Ghi chú · ETA · ETB · ETD), cùng quy tắc khớp chuyến: cùng tên tàu và cùng lần cập thì **cập nhật**, không có thì **thêm mới**; tàu TBA khớp theo bến + hướng + khối lượng.
-- **An toàn**: không bao giờ xóa chuyến; chỉ ghi các ô CÓ nội dung trong Excel (ô trống không xóa dữ liệu trên web); không đụng mốc giờ thực tế (ATB, ATD…); dòng lỗi bị bỏ qua và báo lại (các dòng đúng vẫn ghi); sai cấu trúc bảng (mất dòng tiêu đề, thiếu cột bắt buộc) thì không ghi gì; một lần định thêm hơn 30 chuyến mới thì dừng để người xem lại (phòng chọn nhầm sheet).
-- Chỉ xử lý khi file **có thay đổi** (so dấu phiên bản eTag của 365; với liên kết công khai thì so dấu vân tay nội dung file). Vì vậy số anh sửa tay trên web không bị ghi đè lại mỗi 30 phút; chỉ khi file Excel được lưu lại thì các ô có nội dung trong file mới được áp lại lên web.
+- **An toàn**: chỉ xóa chuyến theo đúng quy tắc "Tự xóa" bên dưới (chuyến đã có dữ liệu thực tế không bao giờ bị xóa); chỉ ghi các ô CÓ nội dung trong Excel (ô trống không xóa dữ liệu trên web); không đụng mốc giờ thực tế (ATB, ATD…); dòng lỗi bị bỏ qua và báo lại (các dòng đúng vẫn ghi); sai cấu trúc bảng (mất dòng tiêu đề, thiếu cột bắt buộc) thì không ghi gì; một lần định thêm hơn 30 chuyến mới thì dừng để người xem lại (phòng chọn nhầm sheet).
+- Chỉ xử lý khi file **có thay đổi** (so dấu phiên bản eTag của 365; với liên kết công khai thì so dấu vân tay nội dung file). Vì vậy số anh sửa tay trên web không bị ghi đè lại mỗi 5 phút; chỉ khi file Excel được lưu lại thì các ô có nội dung trong file mới được áp lại lên web.
 - Giờ trong file là giờ Việt Nam (máy chủ nền đã đặt múi giờ Asia/Ho_Chi_Minh).
 
 ## Cài đặt (làm một lần)
@@ -90,3 +90,12 @@ Lưu ý: GitHub chỉ chạy lịch từ nhánh `main`, nên chức năng này h
 
 ## Mở rộng sau này
 Cùng khuôn (tải file 365 → đọc bảng → ghi qua quy tắc sẵn có của web) sẽ dùng được cho các file khác (sản lượng thực tế, kế hoạch, tồn kho): mỗi nguồn một workflow / một dòng trong bảng `dong_bo_365`.
+
+## Tự xóa chuyến không còn trong file (anh Sỹ 25/12/2026)
+Ngoại lệ có chủ đích của quy tắc "không xóa dữ liệu", chỉ cho trường hợp này. Chuyến **còn trên web mà file không có dòng nào nhận** (không khớp theo MÃ CHUYẾN hay tên tàu) và **chưa có dữ liệu thực tế** thì bị **XÓA ngay** (không chờ, không hủy):
+- Chuyến **KHÔNG bị xóa** (chỉ gắn cờ "Ngoài lineup 365" để người điều độ quyết định): đã có mốc thực tế (NOR, ATB, bắt đầu / kết thúc làm hàng, ATD), đã có tấn làm hàng, hoặc còn khoảng dừng, sự kiện, trả hàng, sổ kho đi kèm; chuyến đã rời bến, đã hủy; chuyến vừa tạo dưới 30 phút (thêm tay, chờ kịp ghi vào Excel).
+- **Chốt chặn**: một lần xóa quá 20 chuyến (biến GitHub `GIOI_HAN_XOA` đổi được) thì không xóa chuyến nào và báo trên nút 365 (nghi file đọc sai: sai sheet, thiếu dòng). Không kiểm tra được dữ liệu đi kèm của chuyến (lỗi CSDL) thì không xóa. File sai cấu trúc thì không ghi và không xóa gì.
+- Nút **365** hiện danh sách chuyến đã xóa ở lần xử lý gần nhất và log chạy ghi từng chuyến. Chạy tay ở chế độ xem thử chỉ liệt kê "SẼ XÓA", không xóa. Sao lưu hằng ngày lên Google Drive (docs/VAN_HANH.md) là lưới an toàn cuối.
+- **Chuyến thêm tay trên web mà không có trong Excel sẽ bị xóa ở lần đồng bộ sau** (sau 30 phút, nếu chưa có dữ liệu thực tế): muốn giữ thì ghi tàu vào Excel.
+- Chỉ chạy khi file Excel được lưu lại (file không đổi thì bỏ qua như trước).
+
