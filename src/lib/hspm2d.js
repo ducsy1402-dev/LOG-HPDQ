@@ -59,39 +59,62 @@ export function boCuc2D(gianHien, rayCua = () => null, opts = {}) {
 }
 
 // ---- HRC1 / HRC2: bố cục theo bản đặc tả (hrc.js: BO_CUC_*). Hàng xếp từ trên xuống, khối xếp từ trái sang phải; khối chữ (nhà máy, cửa, dây chuyền, bàn con lăn) chỉ để chú thích.
+// Khối `{ g, so, ray, duoi }`: khu `so` của gian `g`; `ray` = gian ray vẽ NGAY TRÊN khu đó, cùng cột (HRC1: ray khu n song song khu n); `duoi` = ray vẽ ngay DƯỚI gian (HRC2).
+// Các hàng có cửa được chia thành các cột theo cửa: cửa thứ n của mọi hàng nằm CÙNG vị trí ngang (HRC2: cửa 07 đối xứng cửa 03, 08 ↔ 02, 09 ↔ 01).
 // tatCa: mọi gian của sơ đồ (kể cả ray, KB4); opts.chiGian: chỉ hiện một gian (kèm ray, KB4 của nó, không hiện chú thích) ----
 export function boCucKho(tatCa, spec, opts = {}) {
-  const { chiGian = null, ...rest } = opts, ctx = ctxMoi({ khuMin: 340, ...rest }), T = ctx.T, gians = [], nhan = [], bang = [];
+  const { chiGian = null, ...rest } = opts, ctx = ctxMoi({ khuMin: 340, ...rest }), T = ctx.T, d = T.d, gians = [], nhan = [], bang = [];
   const tim = (ma) => tatCa.find((g) => g.ma === ma), thuoc = (g) => g.nam?.gian ?? g.ma, hien = (ma) => { const g = tim(ma); return !!g && (!chiGian || thuoc(g) === chiGian); };
-  const x0 = spec.nhanGian ? T.gianW + T.gap : T.gap;
-  let y = T.gap, rong = x0;
+  const x0 = spec.nhanGian ? T.gianW + T.gap : T.gap, hRay = 2 * T.pad + T.hdr + ctx.hLine;
+  const rongK = (k) => Math.max(2 * T.pad + Math.max(...k.lines.map((l) => l.p)) * d + T.lblW, T.khuMin);
+  // Bước 1: chọn khối của từng hàng, tính bề rộng để dóng cột theo cửa
+  const hangs = [];
   for (const hg of spec.hang) {
-    if (hg.bang) { if (!chiGian) { bang.push({ y, ten: hg.bang }); y += T.bangH + T.gapGian; } continue; }
-    const khoi = hg.khoi.filter((b) => (b.g ? hien(b.g) : !chiGian));
-    if (!khoi.some((b) => b.g)) continue;
-    const yTop = y;
-    if (hg.rayTren && hien(hg.rayTren)) { // dải ray tàu hỏa phía trên gian: mỗi khu một ray (một line), xếp từ khu lớn nhất ở trái; khu phụ (an) chỉ hiện khi có cuộn
-      const rg = tim(hg.rayTren); let rx = x0, rh = 0;
-      for (const k of [...rg.khu].sort((a, b) => b.so - a.so)) { if (k.an && !k.coCuon) continue; const r = khoiKhu(ctx, rg.ma, k, rx, y, { tieuDe: `Ray khu ${k.so}` }); rh = Math.max(rh, r.h); rx += r.w + T.gap; }
-      if (rh) y += rh + T.gapRay; rong = Math.max(rong, rx);
+    if (hg.bang) { if (!chiGian) hangs.push({ bang: hg.bang }); continue; }
+    const items = [];
+    for (const b of hg.khoi) {
+      if (!b.g) { if (!chiGian) items.push({ loai: b.cua ? "cua" : "tt", ten: b.tt || b.cua, w: b.w || (b.cua ? T.cuaW : T.ttW) }); continue; }
+      if (!hien(b.g)) continue;
+      const g = tim(b.g), k = b.so ? g.khu.find((z) => z.so === b.so) : g.khu[0];
+      const rayG = b.ray && hien(b.ray) ? tim(b.ray) : null, rt = rayG?.khu.find((z) => z.so === b.so) || null, rayTren = rt && !(rt.an && !rt.coCuon) ? rt : null; // khu phụ (an) chỉ hiện khi có cuộn
+      const rd = b.duoi && hien(b.duoi) ? tim(b.duoi) : null;
+      if (!k && !rayTren) continue;
+      items.push({ loai: "khu", g, k, rayG, rayTren, rd, w: Math.max(k ? rongK(k) : 0, rayTren ? rongK(rayTren) : 0, rd ? rongK(rd.khu[0]) : 0) });
     }
-    const yHang = y, chuThich = []; let x = x0, hMax = 0;
-    for (const b of khoi) {
-      if (b.g) {
-        const g = tim(b.g), k = b.so ? g.khu.find((z) => z.so === b.so) : g.khu[0]; if (!k) continue;
-        const r = khoiKhu(ctx, g.ma, k, x, yHang, { tieuDe: spec.nhanGian ? null : g.ten }); let h = r.h, w = r.w;
-        if (b.duoi && hien(b.duoi)) { const rg = tim(b.duoi), r2 = khoiKhu(ctx, rg.ma, rg.khu[0], x, yHang + r.h + T.gapRay, { tieuDe: rg.ten }); h += T.gapRay + r2.h; w = Math.max(w, r2.w); } // ray nằm dưới gian của nó
-        hMax = Math.max(hMax, h); x += w + T.gap;
-      } else { const w = b.w || (b.cua ? T.cuaW : T.ttW); chuThich.push({ x, y: yHang, w, ten: b.tt || b.cua, loai: b.cua ? "cua" : "tt" }); x += w + T.gap; }
-    }
-    for (const c of chuThich) nhan.push({ ...c, h: hMax });
-    if (spec.nhanGian && hg.gian) {
-      const g = tim(hg.gian), con = tatCa.filter((r) => r.nam?.gian === hg.gian), cong = (f) => (g[f] || 0) + con.reduce((s, r) => s + (r[f] || 0), 0);
-      gians.push({ ma: g.ma, ten: g.ten, x: 0, y: yTop, w: T.gianW, h: yHang + hMax - yTop, coCuon: cong("coCuon"), o: cong("o") });
-    }
-    rong = Math.max(rong, x); y = yHang + hMax + T.gapGian;
+    if (!items.some((i) => i.loai === "khu")) continue;
+    const seg = [[]], cua = []; for (const it of items) { if (it.loai === "cua") { cua.push(it); seg.push([]); } else seg[seg.length - 1].push(it); }
+    hangs.push({ hg, seg, cua, coRay: items.some((i) => i.rayTren), rongSeg: seg.map((ds) => ds.reduce((t, it) => t + it.w, 0) + T.gap * Math.max(0, ds.length - 1)) });
   }
-  for (const b of bang) nhan.push({ x: x0, y: b.y, w: Math.max(200, rong - x0 - T.gap), h: T.bangH, ten: b.ten, loai: "bang" });
+  const soCot = Math.max(0, ...hangs.map((h) => h.seg?.length || 0)), colW = Array(soCot).fill(0), cuaW = Array(soCot).fill(0), colX = [];
+  for (const h of hangs) if (h.seg) { h.rongSeg.forEach((w, i) => { colW[i] = Math.max(colW[i], w); }); h.cua.forEach((c, i) => { cuaW[i] = Math.max(cuaW[i], c.w); }); }
+  colW.forEach((w, i) => { colX[i] = i ? colX[i - 1] + colW[i - 1] + T.gap + cuaW[i - 1] + T.gap : x0; });
+  // Bước 2: vẽ từng hàng
+  let y = T.gap, rong = x0;
+  for (const h of hangs) {
+    if (h.bang) { bang.push({ y, ten: h.bang }); y += T.bangH + T.gapGian; continue; }
+    const yTop = y, yK = y + (h.coRay ? hRay + T.gapRay : 0), chu = []; let yMax = yK;
+    h.seg.forEach((ds, i) => {
+      let x = colX[i];
+      for (const it of ds) {
+        if (it.loai !== "khu") { chu.push({ x, y: yTop, w: it.w, ten: it.ten, loai: "tt" }); x += it.w + T.gap; continue; }
+        if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}` }); // ray song song, ngay trên khu cùng số
+        let cuoi = yK;
+        if (it.k) { cuoi = yK + khoiKhu(ctx, it.g.ma, it.k, x, yK, { tieuDe: spec.nhanGian ? null : it.g.ten }).h; }
+        if (it.rd) cuoi += T.gapRay + khoiKhu(ctx, it.rd.ma, it.rd.khu[0], x, cuoi + T.gapRay, { tieuDe: it.rd.ten }).h; // ray nằm dưới gian của nó
+        yMax = Math.max(yMax, cuoi); x += it.w + T.gap;
+      }
+      rong = Math.max(rong, colX[i] + h.rongSeg[i]);
+    });
+    const hMax = yMax - yTop;
+    h.cua.forEach((c, i) => { const cx = colX[i] + colW[i] + T.gap; chu.push({ x: cx, y: yTop, w: c.w, ten: c.ten, loai: "cua" }); rong = Math.max(rong, cx + c.w); });
+    for (const c of chu) nhan.push({ ...c, h: hMax });
+    if (spec.nhanGian && h.hg.gian) {
+      const g = tim(h.hg.gian), con = tatCa.filter((r) => r.nam?.gian === h.hg.gian), cong = (f) => (g[f] || 0) + con.reduce((s, r) => s + (r[f] || 0), 0);
+      gians.push({ ma: g.ma, ten: g.ten, x: 0, y: yTop, w: T.gianW, h: hMax, coCuon: cong("coCuon"), o: cong("o") });
+    }
+    y = yTop + hMax + T.gapGian;
+  }
+  for (const b of bang) nhan.push({ x: x0, y: b.y, w: Math.max(200, rong - x0), h: T.bangH, ten: b.ten, loai: "bang" });
   return ketQua(ctx, rong, y - T.gapGian, gians, nhan);
 }
 

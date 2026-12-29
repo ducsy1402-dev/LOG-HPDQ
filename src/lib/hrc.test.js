@@ -106,7 +106,8 @@ describe("bố cục mặt bằng HRC", () => {
     expect(l1.gians.map((g) => g.ma)).toEqual(["KA", "KB", "KC"]); expect(l1.gians[1].y).toBeGreaterThan(l1.gians[0].y);
     const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
     expect(k("KB", 1).x).toBeGreaterThan(k("KB", 2).x); expect(k("KB", 2).x).toBeGreaterThan(k("KB", 3).x); expect(k("KB", 3).x).toBeGreaterThan(k("KB4", 4).x);
-    const ray = l1.khus.find((z) => z.gian === "KBRAY"); expect(ray.y).toBeLessThan(k("KB", 1).y); expect(l1.khus.filter((z) => z.gian === "KBRAY")).toHaveLength(3);
+    const ray = (so) => l1.khus.find((z) => z.gian === "KBRAY" && z.so === so); expect(l1.khus.filter((z) => z.gian === "KBRAY")).toHaveLength(3);
+    for (const so of [1, 2, 3]) { expect(ray(so).x).toBe(k("KB", so).x); expect(ray(so).w).toBe(k("KB", so).w); expect(ray(so).y).toBeLessThan(k("KB", so).y); }   // ray khu n song song, ngay trên khu n
     expect(l1.nhan.filter((n) => n.loai === "tt").map((n) => n.ten)).toEqual(["NHÀ MÁY\nRECOIL", "NHÀ MÁY\nSKIN"]);
     expect(l1.gians[1].coCuon).toBe(3);                                                     // KB gồm cả KB4 và ray của nó
   });
@@ -116,6 +117,9 @@ describe("bố cục mặt bằng HRC", () => {
     expect(k("NA").x).toBeLessThan(k("ND").x); expect(k("ND").x).toBeLessThan(k("NG").x); expect(k("NDRAY").x).toBe(k("ND").x); expect(k("NDRAY").y).toBeGreaterThan(k("ND").y + k("ND").h - 1); expect(k("NDRAY").y).toBeLessThan(bang.y);
     expect(k("NB").x).toBeLessThan(k("NC").x); expect(k("NC").x).toBeLessThan(k("NE").x); expect(k("NE").x).toBeLessThan(k("NF").x);
     expect(l2.nhan.filter((n) => n.loai === "cua")).toHaveLength(6); expect(l2.gians).toEqual([]);
+    const cua = (t) => l2.nhan.find((n) => n.ten === `CỬA SỐ\n${t}`);                                                                    // cửa đối xứng trên / dưới: 07 ↔ 03, 08 ↔ 02, 09 ↔ 01
+    for (const [tren, duoi] of [["07", "03"], ["08", "02"], ["09", "01"]]) { expect(cua(tren).x).toBe(cua(duoi).x); expect(cua(tren).y).toBeLessThan(cua(duoi).y); }
+    expect(cua("07").x).toBeGreaterThan(k("NA").x + k("NA").w - 1); expect(cua("07").x).toBeGreaterThan(k("NB").x + k("NB").w - 1); expect(k("ND").x).toBeGreaterThan(cua("07").x); expect(k("NC").x).toBeGreaterThan(cua("03").x);
   });
   it("xem riêng một gian: chỉ khối của gian đó (kèm ray, KB4), bỏ chú thích", () => {
     const kb = boCucKho(s1.gian, BO_CUC_HRC1, { d: 22, chiGian: "KB" }); expect([...new Set(kb.khus.map((k) => k.gian))].sort()).toEqual(["KB", "KB4", "KBRAY"]); expect(kb.nhan).toEqual([]);

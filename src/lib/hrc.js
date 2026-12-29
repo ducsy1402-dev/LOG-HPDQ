@@ -90,9 +90,9 @@ export const CAU_TRUC_HRC2 = [
 
 // ---- Bố cục mặt bằng (đọc bởi boCucKho ở hspm2d.js). Khối xếp TRÁI → PHẢI trong mỗi hàng; hàng xếp TỪ TRÊN XUỐNG. `g` = mã gian, `so` = số khu; tt / cua / bang = chữ chú thích (không có cuộn) ----
 export const BO_CUC_HRC1 = { nhanGian: true, hang: [
-  { gian: "KA", rayTren: "KARAY", khoi: [{ g: "KA", so: 2 }, { tt: "NHÀ MÁY\nRECOIL", w: 150 }, { g: "KA", so: 1 }] },
-  { gian: "KB", rayTren: "KBRAY", khoi: [{ g: "KB4" }, { g: "KB", so: 3 }, { g: "KB", so: 2 }, { g: "KB", so: 1 }] },
-  { gian: "KC", rayTren: "KCRAY", khoi: [{ g: "KC", so: 2 }, { tt: "NHÀ MÁY\nSKIN", w: 150 }, { g: "KC", so: 1 }] },
+  { gian: "KA", khoi: [{ g: "KA", so: 3, ray: "KARAY" }, { g: "KA", so: 2, ray: "KARAY" }, { tt: "NHÀ MÁY\nRECOIL", w: 150 }, { g: "KA", so: 1, ray: "KARAY" }] },
+  { gian: "KB", khoi: [{ g: "KB4" }, { g: "KB", so: 3, ray: "KBRAY" }, { g: "KB", so: 2, ray: "KBRAY" }, { g: "KB", so: 1, ray: "KBRAY" }] },
+  { gian: "KC", khoi: [{ g: "KC", so: 3, ray: "KCRAY" }, { g: "KC", so: 2, ray: "KCRAY" }, { tt: "NHÀ MÁY\nSKIN", w: 150 }, { g: "KC", so: 1, ray: "KCRAY" }] },
 ] };
 export const BO_CUC_HRC2 = { nhanGian: false, hang: [
   { khoi: [{ g: "NA" }, { cua: "CỬA SỐ\n07" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n08" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n09" }] },
