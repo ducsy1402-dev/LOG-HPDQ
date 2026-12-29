@@ -65,7 +65,7 @@ const nhomCot = (...ds) => ds.flat();
 const lap = (p, n) => Array(n).fill(p);
 const BAC = [4, 14, 15, 18, ...lap(20, 5)];            // KA01–09, KC01–09 và KB01–09 (khu 1)
 const khu1 = { ten: "01–09", so: 1, line: 9, cot: BAC };
-// Ray HRC1 (anh Sỹ 29/12/2026): KA02RAY = gian KA · Ray · khu 02; mỗi khu MỘT ray = một line một lớp X, số cuộn lớp 1 bằng số cột của khu đó. Khu `an` = chưa có trong bản vẽ (KA03, KC03 có trong SAP): lấy số cột lớn nhất của gian, chỉ hiện khi có cuộn
+// Ray HRC1 (anh Sỹ 29/12/2026): KA02RAY = gian KA · Ray · khu 02; mỗi khu MỘT ray = một line một lớp X, số cuộn lớp 1 bằng số cột của khu đó. Khu `an` = chưa có trong bản vẽ (KA03, KC03 có trong SAP): lấy bằng ray khu 3 của KB (20 cột), chỉ hiện khi có cuộn
 const rayK = (ghep, ps, an = []) => ({ ma: `${ghep}RAY`, ten: `Ray ${ghep}`, nam: { gian: ghep }, maLine: (n) => `${ghep}${pad2(n)}RAY`, khu: ps.map((p, i) => ({ ten: `${ghep}${pad2(i + 1)}RAY`, so: i + 1, line: 1, cot: [p], lop: 1, an: an.includes(i + 1) })) });
 const rayGian = (ma, ten, ghep, p) => ({ ma, ten, nam: { gian: ghep }, maLine: () => ma, khu: [{ ten: ma, so: 1, line: 1, cot: [p], lop: 1 }] });
 export const CAU_TRUC_HRC1 = [
@@ -73,7 +73,7 @@ export const CAU_TRUC_HRC1 = [
   { ma: "KB", ten: "Gian KB", khu: [{ ...khu1, ten: "KB01–KB09" }, { ten: "KB10–KB18", so: 2, line: 9, cot: lap(21, 9) }, { ten: "KB19–KB27", so: 3, line: 9, cot: nhomCot(lap(20, 5), lap(8, 4)) }] },
   { ma: "KC", ten: "Gian KC", khu: [{ ...khu1, ten: "KC01–KC09" }, { ten: "KC10–KC18", so: 2, line: 9, cot: lap(20, 9) }] },
   { ma: "KB4", ten: "Khu KB4", nam: { gian: "KB" }, maLine: (n) => `KB4.${n}`, khu: [{ ten: "KB4.1–KB4.6", so: 4, line: 6, cot: lap(17, 6) }] },
-  rayK("KA", [20, 23, 23], [3]), rayK("KB", [20, 21, 20]), rayK("KC", [20, 20, 20], [3]),
+  rayK("KA", [20, 23, 20], [3]), rayK("KB", [20, 21, 20]), rayK("KC", [20, 20, 20], [3]),
 ];
 const n2 = (ds) => ds.map((n) => (n + 1) / 2);          // "Số cuộn" (hai lớp) → số cột
 const khuN = (ma, ds) => ({ ma, ten: `Khu ${ma}`, khu: [{ ten: `${ma}01–${ma}${pad2(ds.length)}`, so: 1, line: ds.length, cot: n2(ds) }] });
