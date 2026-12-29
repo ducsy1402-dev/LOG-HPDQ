@@ -27,6 +27,13 @@ describe("bố cục 2D (Canvas)", () => {
     expect(l("HAR01").ray).toBe(true); expect(l("HA02").y).toBeLessThan(l("HAR01").y); expect(l("HAR01").y).toBeLessThan(l("HA03").y);
     expect(lay.rays).toHaveLength(3);
   });
+  it("khu KHÔNG có dãy Ray (khu 3 gian A) không chừa khoảng trống: các line nối liền, khu thấp bằng khu có ray", () => {
+    const l = (ma) => lay.lines.find((x) => x.ma === ma), buoc = l("HA02").y - l("HA01").y;
+    expect(l("HA21").y - l("HA20").y).toBeCloseTo(buoc);                                  // line 20 → 21 của khu 3 liền nhau (trước đây cách một khoảng bằng dãy ray)
+    expect(l("HA30").y + 0).toBeGreaterThan(l("HA19").y);
+    const k = (so_) => lay.khus.find((z) => z.gian === "A" && z.so === so_);
+    expect(Math.abs(k(3).h - k(1).h)).toBeLessThan(buoc * 3);                              // khu 3 (12 line) cao gần bằng khu 1 (9 line + dãy ray 3 line)
+  });
   it("tìm cuộn dưới con trỏ", () => {
     const i = lay.cellByMa.get("HA01Y02"), c = lay.cells[i];
     expect(oTaiDiem(lay, c.cx, c.cy)).toBe(i); expect(oTaiDiem(lay, c.cx + 1, c.cy - 1)).toBe(i); expect(oTaiDiem(lay, -50, -50)).toBe(-1);

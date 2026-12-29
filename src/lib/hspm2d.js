@@ -26,9 +26,9 @@ export function boCuc2D(gianHien, rayCua = () => null, opts = {}) {
       };
       const tren = r ? k.lines.slice(0, sauLine) : k.lines, duoi = r ? k.lines.slice(sauLine) : [];
       tren.forEach((l) => datLine(l, false));
-      if (r) {
+      if (ray) { // khu CÓ dãy Ray: chen dãy ray giữa line `sauLine` và line kế. Khu KHÔNG có ray (VD khu 3 gian A) không chừa khoảng trống: các line nối liền, khu thấp bằng các khu còn lại (anh Sỹ 29/12/2026)
         const ry = y; y += T.rayHdr + T.rayPad;
-        if (ray) { ray.lines.forEach((l) => datLine(l, true)); rays.push({ x: kx + 3, y: ry, w: w - 6, h: y - ry - T.gapLine + T.rayPad, ten: `Gian Ray ĐS (${ray.coCuon}/${ray.o})` }); } else y += 3 * buoc;
+        ray.lines.forEach((l) => datLine(l, true)); rays.push({ x: kx + 3, y: ry, w: w - 6, h: y - ry - T.gapLine + T.rayPad, ten: `Gian Ray ĐS (${ray.coCuon}/${ray.o})` });
         y += T.rayPad;
       }
       duoi.forEach((l) => datLine(l, false));
