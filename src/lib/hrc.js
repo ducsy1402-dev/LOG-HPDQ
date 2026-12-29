@@ -65,15 +65,15 @@ const nhomCot = (...ds) => ds.flat();
 const lap = (p, n) => Array(n).fill(p);
 const BAC = [4, 14, 15, 18, ...lap(20, 5)];            // KA01–09, KC01–09 và KB01–09 (khu 1)
 const khu1 = { ten: "01–09", so: 1, line: 9, cot: BAC };
-// Ray HRC1 (anh Sỹ 29/12/2026): KA02RAY = gian KA · Ray · khu 02; mỗi khu MỘT ray = một line một lớp X, số cuộn lớp 1 bằng số cột của khu đó. Khu `an` = chưa có trong bản vẽ (KA03, KC03 có trong SAP): lấy bằng ray khu 3 của KB (20 cột), chỉ hiện khi có cuộn
-const rayK = (ghep, ps, an = []) => ({ ma: `${ghep}RAY`, ten: `Ray ${ghep}`, nam: { gian: ghep }, maLine: (n) => `${ghep}${pad2(n)}RAY`, khu: ps.map((p, i) => ({ ten: `${ghep}${pad2(i + 1)}RAY`, so: i + 1, line: 1, cot: [p], lop: 1, an: an.includes(i + 1) })) });
+// Ray HRC1 (anh Sỹ 29/12/2026): KA02RAY = gian KA · Ray · khu 02; mỗi khu MỘT ray = một line một lớp X, số cuộn lớp 1 bằng số cột của khu đó. KA, KC: khu 2 là NHÀ MÁY (RECOIL / SKIN), khu 1 và khu 3 (KA10–KA18, KC10–KC18) là hai khu có cuộn; số cột ray của KA, KC lấy bằng KB (anh Sỹ 29/12/2026)
+const rayK = (ghep, ps) => ({ ma: `${ghep}RAY`, ten: `Ray ${ghep}`, nam: { gian: ghep }, maLine: (n) => `${ghep}${pad2(n)}RAY`, khu: ps.map((p, i) => ({ ten: `${ghep}${pad2(i + 1)}RAY`, so: i + 1, line: 1, cot: [p], lop: 1 })) });
 const rayGian = (ma, ten, ghep, p) => ({ ma, ten, nam: { gian: ghep }, maLine: () => ma, khu: [{ ten: ma, so: 1, line: 1, cot: [p], lop: 1 }] });
 export const CAU_TRUC_HRC1 = [
-  { ma: "KA", ten: "Gian KA", khu: [{ ...khu1, ten: "KA01–KA09" }, { ten: "KA10–KA18", so: 2, line: 9, cot: nhomCot(lap(23, 8), [11]) }] },
+  { ma: "KA", ten: "Gian KA", khu: [{ ...khu1, ten: "KA01–KA09" }, { ten: "KA10–KA18", so: 3, line: 9, cot: nhomCot(lap(23, 8), [11]) }] },   // khu 2 của KA, KC là NHÀ MÁY (anh Sỹ 29/12/2026)
   { ma: "KB", ten: "Gian KB", khu: [{ ...khu1, ten: "KB01–KB09" }, { ten: "KB10–KB18", so: 2, line: 9, cot: lap(21, 9) }, { ten: "KB19–KB27", so: 3, line: 9, cot: nhomCot(lap(20, 5), lap(8, 4)) }] },
-  { ma: "KC", ten: "Gian KC", khu: [{ ...khu1, ten: "KC01–KC09" }, { ten: "KC10–KC18", so: 2, line: 9, cot: lap(20, 9) }] },
+  { ma: "KC", ten: "Gian KC", khu: [{ ...khu1, ten: "KC01–KC09" }, { ten: "KC10–KC18", so: 3, line: 9, cot: lap(20, 9) }] },
   { ma: "KB4", ten: "Khu KB4", nam: { gian: "KB" }, maLine: (n) => `KB4.${n}`, khu: [{ ten: "KB4.1–KB4.6", so: 4, line: 6, cot: lap(17, 6) }] },
-  rayK("KA", [20, 23, 20], [3]), rayK("KB", [20, 21, 20]), rayK("KC", [20, 20, 20], [3]),
+  rayK("KA", [20, 21, 20]), rayK("KB", [20, 21, 20]), rayK("KC", [20, 21, 20]),
 ];
 const n2 = (ds) => ds.map((n) => (n + 1) / 2);          // "Số cuộn" (hai lớp) → số cột
 const khuN = (ma, ds) => ({ ma, ten: `Khu ${ma}`, khu: [{ ten: `${ma}01–${ma}${pad2(ds.length)}`, so: 1, line: ds.length, cot: n2(ds) }] });
@@ -89,11 +89,12 @@ export const CAU_TRUC_HRC2 = [
 ];
 
 // ---- Bố cục mặt bằng (đọc bởi boCucKho ở hspm2d.js). Khối xếp TRÁI → PHẢI trong mỗi hàng; hàng xếp TỪ TRÊN XUỐNG. `g` = mã gian, `so` = số khu; tt / cua / bang = chữ chú thích (không có cuộn) ----
-// HRC1: cột `c` đánh số sẵn để khu cùng số ở KA, KB, KC nằm CÙNG cột (đối xứng): 0 = KB4 · 1 = khu 3 · 2 = khu 2 · 3 = nhà máy · 4 = khu 1
+// HRC1 (anh Sỹ 29/12/2026): khu cùng số ở KA, KB, KC nằm CÙNG cột. Khu 2 của KA và KC là NHÀ MÁY (RECOIL / SKIN), khu 2 của KB là KB10–KB18; khu 3 của KA, KC là KA10–KA18, KC10–KC18.
+// Cột `c`: 0 = KB4 (khu 4) · 1 = khu 3 · 2 = khu 2 · 3 = khu 1. `ray` = gian ray vẽ ngay trên khối (ray khu n song song khu n)
 export const BO_CUC_HRC1 = { nhanGian: true, hang: [
-  { gian: "KA", khoi: [{ g: "KA", so: 3, ray: "KARAY", c: 1 }, { g: "KA", so: 2, ray: "KARAY", c: 2 }, { tt: "NHÀ MÁY\nRECOIL", w: 150, c: 3 }, { g: "KA", so: 1, ray: "KARAY", c: 4 }] },
-  { gian: "KB", khoi: [{ g: "KB4", c: 0 }, { g: "KB", so: 3, ray: "KBRAY", c: 1 }, { g: "KB", so: 2, ray: "KBRAY", c: 2 }, { g: "KB", so: 1, ray: "KBRAY", c: 4 }] },
-  { gian: "KC", khoi: [{ g: "KC", so: 3, ray: "KCRAY", c: 1 }, { g: "KC", so: 2, ray: "KCRAY", c: 2 }, { tt: "NHÀ MÁY\nSKIN", w: 150, c: 3 }, { g: "KC", so: 1, ray: "KCRAY", c: 4 }] },
+  { gian: "KA", khoi: [{ g: "KA", so: 3, ray: "KARAY", c: 1 }, { tt: "NHÀ MÁY\nRECOIL", so: 2, ray: "KARAY", c: 2 }, { g: "KA", so: 1, ray: "KARAY", c: 3 }] },
+  { gian: "KB", khoi: [{ g: "KB4", c: 0 }, { g: "KB", so: 3, ray: "KBRAY", c: 1 }, { g: "KB", so: 2, ray: "KBRAY", c: 2 }, { g: "KB", so: 1, ray: "KBRAY", c: 3 }] },
+  { gian: "KC", khoi: [{ g: "KC", so: 3, ray: "KCRAY", c: 1 }, { tt: "NHÀ MÁY\nSKIN", so: 2, ray: "KCRAY", c: 2 }, { g: "KC", so: 1, ray: "KCRAY", c: 3 }] },
 ] };
 export const BO_CUC_HRC2 = { nhanGian: false, hang: [
   { khoi: [{ g: "NA" }, { cua: "CỬA SỐ\n07" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n08" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n09" }] },

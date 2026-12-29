@@ -61,6 +61,10 @@ describe("kho HRC1: gian KA, KB, KC, KB4 và ray", () => {
     const l = so.lineCua("KA", 10); expect(l.p).toBe(23); expect([l.o.X.length, l.o.Y.length, l.o.Z.length]).toEqual([23, 22, 21]); expect(l.soO).toBe(66);
     expect(so.lineCua("KB", 24).p).toBe(8); expect(so.lineCua("KB", 12).p).toBe(21); expect(so.lineCua("KA", 1).p).toBe(4);
   });
+  it("khu 2 của KA và KC là nhà máy: KA10–KA18 và KC10–KC18 là khu 3", () => {
+    for (const g of ["KA", "KC"]) expect(so.gian.find((x) => x.ma === g).khu.map((k) => k.so)).toEqual([1, 3]);
+    expect(so.gian.find((x) => x.ma === "KB").khu.map((k) => k.so)).toEqual([1, 2, 3]);
+  });
   it("sức chứa theo bản vẽ: KA01 = 9 (3 lớp), KA05 = 57; KC01X27 vượt sức chứa → Sai quy định", () => {
     expect(so.lineCua("KA", 1).soO).toBe(9); expect(so.lineCua("KA", 5).soO).toBe(57); expect(so.lineCua("KB", 24).soO).toBe(21);
     expect(so.ngoai.map((x) => x.i)).toEqual(["A5"]); expect(so.tong.coCuon).toBe(4);
@@ -85,7 +89,7 @@ describe("kho HRC1: gian KA, KB, KC, KB4 và ray", () => {
     expect(r.theoId.get("a1").vt.ma).toBe("KB03RAYX01"); expect(r.theoId.get("a2").vt.ma).toBe("KB03RAYX03"); expect(r.theoId.get("a3").vt.ma).toBe("KA02RAYX01");
     expect(r.theoId.get("a4").vt.ma).toBe("KA03RAYX01"); expect(r.theoMa.get("KB02RAYX05").i).toBe("A5");
     expect(r.ngoai.map((x) => x.i)).toEqual(["A6"]);                                                                                 // ray chỉ có lớp X
-    expect(r.gian.find((g) => g.ma === "KARAY").khu[2].an).toBe(true); expect(r.gian.find((g) => g.ma === "KCRAY").o).toBe(40);       // KC03 chưa có cuộn: không tính ô
+    expect(r.gian.find((g) => g.ma === "KCRAY").o).toBe(61); expect(r.gian.find((g) => g.ma === "KARAY").o).toBe(61);                  // ray KA, KC có số cột bằng KB: 20 + 21 + 20
     const day = dungSoDo(Array.from({ length: 22 }, (_, i) => cu(`D${i}`, "KB03RAY")), { homNay: HN, kho: KHO_HRC1 });
     expect(day.ngoai).toHaveLength(2); expect(day.ngoai[0].lyDo).toContain("đã đầy");                                                // ray chỉ 20 ô lớp 1
   });
@@ -127,8 +131,9 @@ describe("bố cục mặt bằng HRC", () => {
   });
   it("HRC1: khu cùng số ở KA, KB, KC nằm cùng cột và cùng bề rộng (đối xứng)", () => {
     const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
-    for (const so of [1, 2, 3]) { const xs = ["KA", "KB", "KC"].map((g) => k(g, so)).filter(Boolean); expect(new Set(xs.map((z) => z.x)).size).toBe(1); expect(new Set(xs.map((z) => z.w)).size).toBe(1); }
-    expect(k("KB", 2).x).toBe(k("KA", 2).x); expect(k("KB4", 4).x).toBeLessThan(k("KA", 2).x);
+    for (const so of [1, 3]) { const xs = ["KA", "KB", "KC"].map((g) => k(g, so)).filter(Boolean); expect(xs).toHaveLength(3); expect(new Set(xs.map((z) => z.x)).size).toBe(1); expect(new Set(xs.map((z) => z.w)).size).toBe(1); }
+    expect(k("KB4", 4).x).toBeLessThan(k("KA", 3).x);
+    for (const [ten, g] of [["NHÀ MÁY\nRECOIL", "KA"], ["NHÀ MÁY\nSKIN", "KC"]]) { const nm = l1.nhan.find((n) => n.ten === ten); expect(nm.x).toBe(k("KB", 2).x); expect(nm.w).toBe(k("KB", 2).w); expect(k(g, 2)).toBeUndefined(); expect(nm.y).toBeGreaterThan(l1.khus.find((z) => z.gian === `${g}RAY` && z.so === 2).y); }   // nhà máy = khu 2, đối xứng khu 2 của KB, ray khu 2 ở trên
     const ray = (g, so) => l1.khus.find((z) => z.gian === `${g}RAY` && z.so === so); expect(ray("KB", 1).x).toBe(k("KA", 1).x);
   });
   it("HRC2: khối đứng một mình trong cột được kéo dài cho bằng cột (ND và ray ND không trống bên phải)", () => {

@@ -73,7 +73,12 @@ export function boCucKho(tatCa, spec, opts = {}) {
     if (hg.bang) { if (!chiGian) hangs.push({ bang: hg.bang }); continue; }
     const items = [];
     for (const b of hg.khoi) {
-      if (!b.g) { if (!chiGian) items.push({ loai: b.cua ? "cua" : "tt", ten: b.tt || b.cua, w: b.w || (b.cua ? T.cuaW : T.ttW), c: b.c }); continue; }
+      if (!b.g) {
+        // khối chữ có ray ở trên (nhà máy = khu 2 của KA, KC): giữ lại khi xem riêng gian của ray đó
+        const rayG = b.ray && hien(b.ray) ? tim(b.ray) : null, rt = rayG?.khu.find((z) => z.so === b.so) || null;
+        if (!chiGian || rt) items.push({ loai: b.cua ? "cua" : "tt", ten: b.tt || b.cua, w: Math.max(b.w || (b.cua ? T.cuaW : T.ttW), rt ? rongK(rt) : 0), c: b.c, rayG, rayTren: rt });
+        continue;
+      }
       if (!hien(b.g)) continue;
       const g = tim(b.g), k = b.so ? g.khu.find((z) => z.so === b.so) : g.khu[0];
       const rayG = b.ray && hien(b.ray) ? tim(b.ray) : null, rt = rayG?.khu.find((z) => z.so === b.so) || null, rayTren = rt && !(rt.an && !rt.coCuon) ? rt : null; // khu phụ (an) chỉ hiện khi có cuộn
@@ -99,7 +104,10 @@ export function boCucKho(tatCa, spec, opts = {}) {
       let x = colX[i];
       const wMin = ds.length === 1 ? colW[i] : 0; // một khối một cột: kéo dài cho bằng bề rộng cột (không để trống bên phải, các hàng đối xứng nhau)
       for (const it of ds) {
-        if (it.loai !== "khu") { const w = wMin || it.w; chu.push({ x, y: yTop, w, ten: it.ten, loai: "tt" }); x += w + T.gap; continue; }
+        if (it.loai !== "khu") {
+          const w = wMin || it.w; if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin });
+          chu.push({ x, y: it.rayTren ? yK : yTop, w, ten: it.ten, loai: "tt" }); x += w + T.gap; continue;
+        }
         if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin }); // ray song song, ngay trên khu cùng số
         let cuoi = yK;
         if (it.k) { cuoi = yK + khoiKhu(ctx, it.g.ma, it.k, x, yK, { tieuDe: spec.nhanGian ? null : it.g.ten, wMin }).h; }
@@ -110,7 +118,7 @@ export function boCucKho(tatCa, spec, opts = {}) {
     });
     const hMax = yMax - yTop;
     h.cua.forEach((c, i) => { const cx = colX[i] + colW[i] + T.gap; chu.push({ x: cx, y: yTop, w: c.w, ten: c.ten, loai: "cua" }); rong = Math.max(rong, cx + c.w); });
-    for (const c of chu) nhan.push({ ...c, h: hMax });
+    for (const c of chu) nhan.push({ ...c, h: yTop + hMax - c.y });
     if (spec.nhanGian && h.hg.gian) {
       const g = tim(h.hg.gian), con = tatCa.filter((r) => r.nam?.gian === h.hg.gian), cong = (f) => (g[f] || 0) + con.reduce((s, r) => s + (r[f] || 0), 0);
       gians.push({ ma: g.ma, ten: g.ten, x: 0, y: yTop, w: T.gianW, h: hMax, coCuon: cong("coCuon"), o: cong("o") });
