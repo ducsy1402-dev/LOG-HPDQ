@@ -96,10 +96,12 @@ export const BO_CUC_HRC1 = { nhanGian: true, hang: [
   { gian: "KB", khoi: [{ g: "KB4", c: 0 }, { g: "KB", so: 3, ray: "KBRAY", c: 1 }, { g: "KB", so: 2, ray: "KBRAY", c: 2 }, { g: "KB", so: 1, ray: "KBRAY", c: 3 }] },
   { gian: "KC", khoi: [{ g: "KC", so: 3, ray: "KCRAY", c: 1 }, { tt: "NHÀ MÁY\nSKIN", so: 2, ray: "KCRAY", c: 2 }, { g: "KC", so: 1, ray: "KCRAY", c: 3 }] },
 ] };
+// HRC2 (anh Sỹ 29/12/2026): xoay 180° so với bản vẽ gốc: NA ở góc DƯỚI PHẢI, hàng trên là NF · NE · NC · NB, hàng dưới là NG · ND · NA; bàn con lăn ở giữa; ray vẫn nằm dưới gian của nó.
+// Cửa thứ n của hai hàng cùng vị trí ngang: 01 ↔ 09, 02 ↔ 08, 03 ↔ 07.
 export const BO_CUC_HRC2 = { nhanGian: false, hang: [
-  { khoi: [{ g: "NA" }, { cua: "CỬA SỐ\n07" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n08" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n09" }] },
+  { khoi: [{ cua: "CỬA SỐ\n01" }, { g: "NF", duoi: "NFRAY" }, { cua: "CỬA SỐ\n02" }, { g: "NE" }, { tt: "DÂY CHUYỀN\nNM CÁN" }, { g: "NC" }, { cua: "CỬA SỐ\n03" }, { g: "NB" }] },
   { bang: "BÀN CON LĂN" },
-  { khoi: [{ g: "NB" }, { cua: "CỬA SỐ\n03" }, { g: "NC" }, { tt: "DÂY CHUYỀN\nNM CÁN" }, { g: "NE" }, { cua: "CỬA SỐ\n02" }, { g: "NF", duoi: "NFRAY" }, { cua: "CỬA SỐ\n01" }] },
+  { khoi: [{ cua: "CỬA SỐ\n09" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n08" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n07" }, { g: "NA" }] },
 ] };
 
 const phanLoai1 = phanLoaiHRC("HRC1"), phanLoai2 = phanLoaiHRC("HRC2");

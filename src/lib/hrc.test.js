@@ -115,15 +115,17 @@ describe("bố cục mặt bằng HRC", () => {
     expect(l1.nhan.filter((n) => n.loai === "tt").map((n) => n.ten)).toEqual(["NHÀ MÁY\nRECOIL", "NHÀ MÁY\nSKIN"]);
     expect(l1.gians[1].coCuon).toBe(3);                                                     // KB gồm cả KB4 và ray của nó
   });
-  it("HRC2: NA, ND, NG hàng trên; bàn con lăn giữa; NB, NC, NE, NF hàng dưới; ray nằm DƯỚI gian; có cửa", () => {
+  it("HRC2 xoay 180°: NA ở góc DƯỚI PHẢI; hàng trên NF · NE · NC · NB, bàn con lăn giữa, hàng dưới NG · ND · NA; ray nằm DƯỚI gian; cửa 01↔09, 02↔08, 03↔07", () => {
     const k = (g) => l2.khus.find((z) => z.gian === g), bang = l2.nhan.find((n) => n.loai === "bang");
-    expect(bang.ten).toBe("BÀN CON LĂN"); expect(k("NA").y).toBeLessThan(bang.y); expect(bang.y).toBeLessThan(k("NB").y);
-    expect(k("NA").x).toBeLessThan(k("ND").x); expect(k("ND").x).toBeLessThan(k("NG").x); expect(k("NDRAY").x).toBe(k("ND").x); expect(k("NDRAY").y).toBeGreaterThan(k("ND").y + k("ND").h - 1); expect(k("NDRAY").y).toBeLessThan(bang.y);
-    expect(k("NB").x).toBeLessThan(k("NC").x); expect(k("NC").x).toBeLessThan(k("NE").x); expect(k("NE").x).toBeLessThan(k("NF").x);
+    expect(bang.ten).toBe("BÀN CON LĂN"); for (const g of ["NF", "NE", "NC", "NB"]) expect(k(g).y).toBeLessThan(bang.y); for (const g of ["NG", "ND", "NA"]) expect(k(g).y).toBeGreaterThan(bang.y);
+    expect(k("NG").x).toBeLessThan(k("ND").x); expect(k("ND").x).toBeLessThan(k("NA").x);                                           // hàng dưới: NG · ND · NA (NA ngoài cùng bên phải)
+    expect(k("NF").x).toBeLessThan(k("NE").x); expect(k("NE").x).toBeLessThan(k("NC").x); expect(k("NC").x).toBeLessThan(k("NB").x);   // hàng trên: NF · NE · NC · NB
+    for (const g of ["ND", "NG"]) { expect(k(`${g}RAY`).x).toBe(k(g).x); expect(k(`${g}RAY`).y).toBeGreaterThan(k(g).y + k(g).h - 1); }
+    expect(k("NFRAY").y).toBeGreaterThan(k("NF").y + k("NF").h - 1); expect(k("NFRAY").y).toBeLessThan(bang.y);
     expect(l2.nhan.filter((n) => n.loai === "cua")).toHaveLength(6); expect(l2.gians).toEqual([]);
-    const cua = (t) => l2.nhan.find((n) => n.ten === `CỬA SỐ\n${t}`);                                                                    // cửa đối xứng trên / dưới: 07 ↔ 03, 08 ↔ 02, 09 ↔ 01
-    for (const [tren, duoi] of [["07", "03"], ["08", "02"], ["09", "01"]]) { expect(cua(tren).x).toBe(cua(duoi).x); expect(cua(tren).y).toBeLessThan(cua(duoi).y); }
-    expect(cua("07").x).toBeGreaterThan(k("NA").x + k("NA").w - 1); expect(cua("07").x).toBeGreaterThan(k("NB").x + k("NB").w - 1); expect(k("ND").x).toBeGreaterThan(cua("07").x); expect(k("NC").x).toBeGreaterThan(cua("03").x);
+    const cua = (t) => l2.nhan.find((n) => n.ten === `CỬA SỐ\n${t}`);
+    for (const [tren, duoi] of [["01", "09"], ["02", "08"], ["03", "07"]]) { expect(cua(tren).x).toBe(cua(duoi).x); expect(cua(tren).y).toBeLessThan(cua(duoi).y); }   // cửa đối xứng trên / dưới
+    expect(k("NA").x).toBeGreaterThan(cua("07").x); expect(k("NB").x).toBeGreaterThan(cua("03").x); expect(k("ND").x).toBeGreaterThan(cua("08").x);
   });
   it("xem riêng một gian: chỉ khối của gian đó (kèm ray, KB4), bỏ chú thích", () => {
     const kb = boCucKho(s1.gian, BO_CUC_HRC1, { d: 22, chiGian: "KB" }); expect([...new Set(kb.khus.map((k) => k.gian))].sort()).toEqual(["KB", "KB4", "KBRAY"]); expect(kb.nhan).toEqual([]);
@@ -137,9 +139,9 @@ describe("bố cục mặt bằng HRC", () => {
     const ray = (g, so) => l1.khus.find((z) => z.gian === `${g}RAY` && z.so === so); expect(ray("KB", 1).x).toBe(k("KA", 1).x);
   });
   it("HRC2: khối đứng một mình trong cột được kéo dài cho bằng cột (ND và ray ND không trống bên phải)", () => {
-    const nho = boCucKho(s2.gian, BO_CUC_HRC2, { d: 6, gapLine: 12 }), k = (g) => nho.khus.find((z) => z.gian === g), nc = k("NC"), ne = k("NE");   // cỡ "Toàn cảnh": hàng dưới (NC + dây chuyền + NE) rộng hơn ND
-    const cotRong = ne.x + ne.w - nc.x;                                                          // bề rộng cột giữa
-    expect(k("ND").x + k("ND").w).toBeCloseTo(nc.x + cotRong); expect(k("ND").w).toBeGreaterThan(6 * 66 + 100); expect(k("NDRAY").w).toBe(k("ND").w); expect(k("NDRAY").x).toBe(k("ND").x);
+    const nho = boCucKho(s2.gian, BO_CUC_HRC2, { d: 6, gapLine: 12 }), k = (g) => nho.khus.find((z) => z.gian === g), nc = k("NC"), ne = k("NE");   // cỡ "Toàn cảnh": hàng trên (NE + dây chuyền + NC) rộng hơn ND
+    expect(k("ND").x).toBeCloseTo(ne.x); expect(k("ND").x + k("ND").w).toBeCloseTo(nc.x + nc.w);                          // ND kéo dài đúng bằng cột giữa
+    expect(k("ND").w).toBeGreaterThan(6 * 66 + 100); expect(k("NDRAY").w).toBe(k("ND").w); expect(k("NDRAY").x).toBe(k("ND").x);
     expect(k("NB").w).toBe(k("NA").w);
     const dong = nho.lines.find((l) => l.ma === "ND01"); expect(dong.lblX).toBeGreaterThan(k("ND").x + k("ND").w - 100);   // số line dạt về mép phải khối
   });
