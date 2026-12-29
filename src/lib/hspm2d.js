@@ -10,15 +10,15 @@ const ctxMoi = (opts) => {
   return { T, d, hLine, buoc: hLine + T.gapLine, cells: [], lines: [], khus: [], rays: [] };
 };
 // gm: mã gian chứa khu; trả { w, h }. ray (tuỳ chọn): khu ray chen sau `sauLine` line đầu (HSPM). tieuDe: tiêu đề thay cho "Khu n" (HRC2)
-function khoiKhu(ctx, gm, k, kx, y0, { ray = null, sauLine = 0, tieuDe = null } = {}) {
+function khoiKhu(ctx, gm, k, kx, y0, { ray = null, sauLine = 0, tieuDe = null, wMin = 0 } = {}) {
   const { T, d, hLine, buoc, cells, lines, khus, rays } = ctx;
   const cot = Math.max(...k.lines.map((l) => l.p), ...(ray ? ray.lines.map((l) => l.p) : [0]));
-  const w = Math.max(2 * T.pad + cot * d + T.lblW, T.khuMin), lx = kx + T.pad; // khuMin: đủ chỗ cho dòng tiêu đề khi cuộn vẽ nhỏ (HRC)
+  const w = Math.max(2 * T.pad + cot * d + T.lblW, T.khuMin, wMin), lx = kx + T.pad; // khuMin: đủ chỗ cho dòng tiêu đề khi cuộn vẽ nhỏ (HRC)
   let y = y0 + T.pad + T.hdr;
   const datLine = (l, laRay) => {
     const ly = y, iDau = cells.length;
     for (const lop of ["Z", "Y", "X"]) for (const c of l.o[lop]) cells.push({ ma: c.ma, lop, vt: c.vt, cx: lx + (c.vt - 1) * d / 2 + d / 2, cy: ly + T.linePy + HANG[lop] * T.he * d + d / 2, cuon: c.cuon, trung: c.trung });
-    lines.push({ ma: l.ma, line: l.line, ray: laRay, x: lx - 2, y: ly, w: l.p * d + 4, h: hLine, lblX: lx + cot * d + 8, coCuon: l.coCuon, soO: l.soO, lau: l.lau, iDau, iCuoi: cells.length });
+    lines.push({ ma: l.ma, line: l.line, ray: laRay, x: lx - 2, y: ly, w: l.p * d + 4, h: hLine, lblX: lx + Math.max(cot * d, w - 2 * T.pad - T.lblW) + 8, /* khối kéo dài (wMin): số line dạt về mép phải khối */  coCuon: l.coCuon, soO: l.soO, lau: l.lau, iDau, iCuoi: cells.length });
     y += buoc;
   };
   const tren = ray ? k.lines.slice(0, sauLine) : k.lines, duoi = ray ? k.lines.slice(sauLine) : [];
@@ -73,21 +73,23 @@ export function boCucKho(tatCa, spec, opts = {}) {
     if (hg.bang) { if (!chiGian) hangs.push({ bang: hg.bang }); continue; }
     const items = [];
     for (const b of hg.khoi) {
-      if (!b.g) { if (!chiGian) items.push({ loai: b.cua ? "cua" : "tt", ten: b.tt || b.cua, w: b.w || (b.cua ? T.cuaW : T.ttW) }); continue; }
+      if (!b.g) { if (!chiGian) items.push({ loai: b.cua ? "cua" : "tt", ten: b.tt || b.cua, w: b.w || (b.cua ? T.cuaW : T.ttW), c: b.c }); continue; }
       if (!hien(b.g)) continue;
       const g = tim(b.g), k = b.so ? g.khu.find((z) => z.so === b.so) : g.khu[0];
       const rayG = b.ray && hien(b.ray) ? tim(b.ray) : null, rt = rayG?.khu.find((z) => z.so === b.so) || null, rayTren = rt && !(rt.an && !rt.coCuon) ? rt : null; // khu phụ (an) chỉ hiện khi có cuộn
       const rd = b.duoi && hien(b.duoi) ? tim(b.duoi) : null;
       if (!k && !rayTren) continue;
-      items.push({ loai: "khu", g, k, rayG, rayTren, rd, w: Math.max(k ? rongK(k) : 0, rayTren ? rongK(rayTren) : 0, rd ? rongK(rd.khu[0]) : 0) });
+      items.push({ loai: "khu", c: b.c, g, k, rayG, rayTren, rd, w: Math.max(k ? rongK(k) : 0, rayTren ? rongK(rayTren) : 0, rd ? rongK(rd.khu[0]) : 0) });
     }
     if (!items.some((i) => i.loai === "khu")) continue;
-    const seg = [[]], cua = []; for (const it of items) { if (it.loai === "cua") { cua.push(it); seg.push([]); } else seg[seg.length - 1].push(it); }
+    const seg = [[]], cua = [];
+    if (items.some((it) => it.c != null)) { for (const it of items) { while (seg.length <= it.c) seg.push([]); seg[it.c].push(it); } } // cột đánh số sẵn (HRC1): khu cùng số ở các gian nằm CÙNG cột
+    else for (const it of items) { if (it.loai === "cua") { cua.push(it); seg.push([]); } else seg[seg.length - 1].push(it); }
     hangs.push({ hg, seg, cua, coRay: items.some((i) => i.rayTren), rongSeg: seg.map((ds) => ds.reduce((t, it) => t + it.w, 0) + T.gap * Math.max(0, ds.length - 1)) });
   }
   const soCot = Math.max(0, ...hangs.map((h) => h.seg?.length || 0)), colW = Array(soCot).fill(0), cuaW = Array(soCot).fill(0), colX = [];
   for (const h of hangs) if (h.seg) { h.rongSeg.forEach((w, i) => { colW[i] = Math.max(colW[i], w); }); h.cua.forEach((c, i) => { cuaW[i] = Math.max(cuaW[i], c.w); }); }
-  colW.forEach((w, i) => { colX[i] = i ? colX[i - 1] + colW[i - 1] + T.gap + cuaW[i - 1] + T.gap : x0; });
+  colW.forEach((w, i) => { colX[i] = i ? colX[i - 1] + colW[i - 1] + T.gap + (cuaW[i - 1] ? cuaW[i - 1] + T.gap : 0) : x0; });
   // Bước 2: vẽ từng hàng
   let y = T.gap, rong = x0;
   for (const h of hangs) {
@@ -95,13 +97,14 @@ export function boCucKho(tatCa, spec, opts = {}) {
     const yTop = y, yK = y + (h.coRay ? hRay + T.gapRay : 0), chu = []; let yMax = yK;
     h.seg.forEach((ds, i) => {
       let x = colX[i];
+      const wMin = ds.length === 1 ? colW[i] : 0; // một khối một cột: kéo dài cho bằng bề rộng cột (không để trống bên phải, các hàng đối xứng nhau)
       for (const it of ds) {
-        if (it.loai !== "khu") { chu.push({ x, y: yTop, w: it.w, ten: it.ten, loai: "tt" }); x += it.w + T.gap; continue; }
-        if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}` }); // ray song song, ngay trên khu cùng số
+        if (it.loai !== "khu") { const w = wMin || it.w; chu.push({ x, y: yTop, w, ten: it.ten, loai: "tt" }); x += w + T.gap; continue; }
+        if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin }); // ray song song, ngay trên khu cùng số
         let cuoi = yK;
-        if (it.k) { cuoi = yK + khoiKhu(ctx, it.g.ma, it.k, x, yK, { tieuDe: spec.nhanGian ? null : it.g.ten }).h; }
-        if (it.rd) cuoi += T.gapRay + khoiKhu(ctx, it.rd.ma, it.rd.khu[0], x, cuoi + T.gapRay, { tieuDe: it.rd.ten }).h; // ray nằm dưới gian của nó
-        yMax = Math.max(yMax, cuoi); x += it.w + T.gap;
+        if (it.k) { cuoi = yK + khoiKhu(ctx, it.g.ma, it.k, x, yK, { tieuDe: spec.nhanGian ? null : it.g.ten, wMin }).h; }
+        if (it.rd) cuoi += T.gapRay + khoiKhu(ctx, it.rd.ma, it.rd.khu[0], x, cuoi + T.gapRay, { tieuDe: it.rd.ten, wMin }).h; // ray nằm dưới gian của nó
+        yMax = Math.max(yMax, cuoi); x += (wMin || it.w) + T.gap;
       }
       rong = Math.max(rong, colX[i] + h.rongSeg[i]);
     });

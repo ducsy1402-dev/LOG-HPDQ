@@ -125,5 +125,18 @@ describe("bố cục mặt bằng HRC", () => {
     const kb = boCucKho(s1.gian, BO_CUC_HRC1, { d: 22, chiGian: "KB" }); expect([...new Set(kb.khus.map((k) => k.gian))].sort()).toEqual(["KB", "KB4", "KBRAY"]); expect(kb.nhan).toEqual([]);
     const nd = boCucKho(s2.gian, BO_CUC_HRC2, { d: 22, chiGian: "ND" }); expect(nd.khus.map((k) => k.gian).sort()).toEqual(["ND", "NDRAY"]);
   });
+  it("HRC1: khu cùng số ở KA, KB, KC nằm cùng cột và cùng bề rộng (đối xứng)", () => {
+    const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
+    for (const so of [1, 2, 3]) { const xs = ["KA", "KB", "KC"].map((g) => k(g, so)).filter(Boolean); expect(new Set(xs.map((z) => z.x)).size).toBe(1); expect(new Set(xs.map((z) => z.w)).size).toBe(1); }
+    expect(k("KB", 2).x).toBe(k("KA", 2).x); expect(k("KB4", 4).x).toBeLessThan(k("KA", 2).x);
+    const ray = (g, so) => l1.khus.find((z) => z.gian === `${g}RAY` && z.so === so); expect(ray("KB", 1).x).toBe(k("KA", 1).x);
+  });
+  it("HRC2: khối đứng một mình trong cột được kéo dài cho bằng cột (ND và ray ND không trống bên phải)", () => {
+    const nho = boCucKho(s2.gian, BO_CUC_HRC2, { d: 6, gapLine: 12 }), k = (g) => nho.khus.find((z) => z.gian === g), nc = k("NC"), ne = k("NE");   // cỡ "Toàn cảnh": hàng dưới (NC + dây chuyền + NE) rộng hơn ND
+    const cotRong = ne.x + ne.w - nc.x;                                                          // bề rộng cột giữa
+    expect(k("ND").x + k("ND").w).toBeCloseTo(nc.x + cotRong); expect(k("ND").w).toBeGreaterThan(6 * 66 + 100); expect(k("NDRAY").w).toBe(k("ND").w); expect(k("NDRAY").x).toBe(k("ND").x);
+    expect(k("NB").w).toBe(k("NA").w);
+    const dong = nho.lines.find((l) => l.ma === "ND01"); expect(dong.lblX).toBeGreaterThan(k("ND").x + k("ND").w - 100);   // số line dạt về mép phải khối
+  });
   it("hồ sơ kho theo mã", () => { expect(khoTheoMa("HRC1")).toBe(KHO_HRC1); expect(khoTheoMa("khác").ma).toBe("HSPM"); });
 });

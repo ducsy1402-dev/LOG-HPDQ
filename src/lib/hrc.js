@@ -89,10 +89,11 @@ export const CAU_TRUC_HRC2 = [
 ];
 
 // ---- Bố cục mặt bằng (đọc bởi boCucKho ở hspm2d.js). Khối xếp TRÁI → PHẢI trong mỗi hàng; hàng xếp TỪ TRÊN XUỐNG. `g` = mã gian, `so` = số khu; tt / cua / bang = chữ chú thích (không có cuộn) ----
+// HRC1: cột `c` đánh số sẵn để khu cùng số ở KA, KB, KC nằm CÙNG cột (đối xứng): 0 = KB4 · 1 = khu 3 · 2 = khu 2 · 3 = nhà máy · 4 = khu 1
 export const BO_CUC_HRC1 = { nhanGian: true, hang: [
-  { gian: "KA", khoi: [{ g: "KA", so: 3, ray: "KARAY" }, { g: "KA", so: 2, ray: "KARAY" }, { tt: "NHÀ MÁY\nRECOIL", w: 150 }, { g: "KA", so: 1, ray: "KARAY" }] },
-  { gian: "KB", khoi: [{ g: "KB4" }, { g: "KB", so: 3, ray: "KBRAY" }, { g: "KB", so: 2, ray: "KBRAY" }, { g: "KB", so: 1, ray: "KBRAY" }] },
-  { gian: "KC", khoi: [{ g: "KC", so: 3, ray: "KCRAY" }, { g: "KC", so: 2, ray: "KCRAY" }, { tt: "NHÀ MÁY\nSKIN", w: 150 }, { g: "KC", so: 1, ray: "KCRAY" }] },
+  { gian: "KA", khoi: [{ g: "KA", so: 3, ray: "KARAY", c: 1 }, { g: "KA", so: 2, ray: "KARAY", c: 2 }, { tt: "NHÀ MÁY\nRECOIL", w: 150, c: 3 }, { g: "KA", so: 1, ray: "KARAY", c: 4 }] },
+  { gian: "KB", khoi: [{ g: "KB4", c: 0 }, { g: "KB", so: 3, ray: "KBRAY", c: 1 }, { g: "KB", so: 2, ray: "KBRAY", c: 2 }, { g: "KB", so: 1, ray: "KBRAY", c: 4 }] },
+  { gian: "KC", khoi: [{ g: "KC", so: 3, ray: "KCRAY", c: 1 }, { g: "KC", so: 2, ray: "KCRAY", c: 2 }, { tt: "NHÀ MÁY\nSKIN", w: 150, c: 3 }, { g: "KC", so: 1, ray: "KCRAY", c: 4 }] },
 ] };
 export const BO_CUC_HRC2 = { nhanGian: false, hang: [
   { khoi: [{ g: "NA" }, { cua: "CỬA SỐ\n07" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n08" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n09" }] },
