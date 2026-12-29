@@ -1,0 +1,119 @@
+import { describe, it, expect } from "vitest";
+import { dungSoDo, doiSoatCuon, canhBaoViTri, khoTheoId } from "./hspm";
+import { KHO_HRC1, KHO_HRC2, DS_KHO, khoTheoMa, BO_CUC_HRC1, BO_CUC_HRC2 } from "./hrc";
+import { boCucKho } from "./hspm2d";
+
+const cu = (i, v, n = "2026-12-01") => ({ i, v, t: 23, n, h: "HRC" });
+const HN = "2026-12-22";
+
+describe("kho HRC: chọn kho cho cuộn chưa có vị trí theo chữ đầu của ID", () => {
+  it("A, C, D → HRC1; còn lại → HRC2", () => {
+    expect(["A1", "C1", "D1", "a1"].map(khoTheoId)).toEqual(["HRC1", "HRC1", "HRC1", "HRC1"]);
+    expect(["K1", "I1", "E1", "H1", "N1", "", null].map(khoTheoId)).toEqual(Array(7).fill("HRC2"));
+  });
+  it("cuộn không vị trí chỉ nằm ở MỘT kho, không bao giờ ở HSPM", () => {
+    const ds = [cu("A9", ""), cu("K9", "")];
+    expect(dungSoDo(ds, { homNay: HN, kho: KHO_HRC1 }).khongViTri.map((x) => x.i)).toEqual(["A9"]);
+    expect(dungSoDo(ds, { homNay: HN, kho: KHO_HRC2 }).khongViTri.map((x) => x.i)).toEqual(["K9"]);
+    expect(dungSoDo(ds, { homNay: HN }).khongViTri).toEqual([]);
+  });
+});
+
+describe("kho HRC2: khu N, 3 lớp, sức chứa theo bản vẽ", () => {
+  const so = dungSoDo([cu("K1", "NB01X05"), cu("K2", "NB01Y06"), cu("K3", "NB01Z07"), cu("K4", "NB01X05"), cu("K5", "NB01X02"), cu("K6", "NB02X99")], { homNay: HN, kho: KHO_HRC2 });
+  const nb1 = so.lineCua("NB", 1), nb2 = so.lineCua("NB", 2);
+  it("line NB01 ghi 69 cuộn (2 lớp) = 35 cột; NB02 ghi 77 = 39 cột; thêm lớp Z", () => {
+    expect([nb1.p, nb2.p]).toEqual([35, 39]);
+    expect([nb1.o.X.length, nb1.o.Y.length, nb1.o.Z.length]).toEqual([35, 34, 33]); expect(nb1.o.X.length + nb1.o.Y.length).toBe(69);
+    expect(nb2.o.X.length + nb2.o.Y.length).toBe(77);
+  });
+  it("mỗi line dài theo sức chứa riêng (không cân bằng như HSPM)", () => { expect(nb1.p).not.toBe(nb2.p); });
+  it("cuộn đúng vị trí được vẽ, trùng và sai quy định tách riêng", () => {
+    expect(so.theoMa.get("NB01X05").i).toBe("K1"); expect(so.theoId.get("k2").vt.ma).toBe("NB01Y06");
+    expect(so.trung.map((t) => [t.ma, t.cuon.length])).toEqual([["NB01X05", 2]]);
+    expect(so.ngoai.map((x) => x.i).sort()).toEqual(["K5", "K6"]);                       // X02 chẵn; NB02X99 vượt sức chứa (tối đa X77)
+    expect(so.ngoai.find((x) => x.i === "K6").lyDo).toContain("vượt sức chứa");
+    expect(so.theoId.get("k6").vt).toBeUndefined();                                      // cuộn sai không được định vị vào ô
+  });
+  it("ray: một line một lớp X, số cột bằng line dài nhất của gian; mã NDRAYX101, NF Ray21, RAY NG07", () => {
+    const r = dungSoDo([cu("K1", "NDRAYX101"), cu("K2", "NF Ray21"), cu("K3", "RAY NG07"), cu("K4", "NGray09"), cu("K5", "NDRAYY05")], { homNay: HN, kho: KHO_HRC2 });
+    expect(r.theoMa.get("NDRAYX101").i).toBe("K1"); expect(r.theoMa.get("NFRAYX21").i).toBe("K2"); expect(r.theoMa.get("NGRAYX07").i).toBe("K3"); expect(r.theoMa.get("NGRAYX09").i).toBe("K4");
+    expect(r.ngoai.map((x) => x.i)).toEqual(["K5"]);                                      // ray chỉ có lớp X
+    const nd = r.gian.find((g) => g.ma === "NDRAY"); expect(nd.nam).toEqual({ gian: "ND" });
+    expect(nd.khu[0].lines).toHaveLength(1); expect(nd.khu[0].lines[0].p).toBe(66); expect(nd.o).toBe(66);
+    expect(r.gian.find((g) => g.ma === "NFRAY").o).toBe(46);
+  });
+  it("mã chỉ ghi tới line (ND02), hậu tố (…CXL), vị trí không giống mã kho nào (HC4.02, A2, B1) → Sai quy định của kho theo ID", () => {
+    const ds = [cu("K1", "ND02"), cu("K2", "NB05Y32 CXL"), cu("K3", "HC4.02"), cu("A1", "A2"), cu("D1", "B1"), cu("K4", "HDKVT16H05")];
+    const h2 = dungSoDo(ds, { homNay: HN, kho: KHO_HRC2 }), h1 = dungSoDo(ds, { homNay: HN, kho: KHO_HRC1 });
+    expect(h2.ngoai.map((x) => x.i).sort()).toEqual(["K1", "K2", "K3", "K4"]); expect(h1.ngoai.map((x) => x.i).sort()).toEqual(["A1", "D1"]);
+    expect(h2.tong.coCuon).toBe(0);
+  });
+  it("vị trí thuộc kho khác là 'kho / khu khác'", () => {
+    const r = dungSoDo([cu("X1", "KB03X05"), cu("X2", "HA01X01")], { homNay: HN, kho: KHO_HRC2 });
+    expect(r.khac.map((x) => x.i)).toEqual(["X1", "X2"]); expect(r.ngoai).toEqual([]);
+  });
+});
+
+describe("kho HRC1: gian KA, KB, KC, KB4 và ray", () => {
+  const so = dungSoDo([cu("A1", "KA10X03"), cu("A2", "KA10Y04"), cu("A3", "KA10Z05"), cu("A4", "KB19X01"), cu("A5", "KC01X27")], { homNay: HN, kho: KHO_HRC1 });
+  it("p = số 'lớp 1' của bản vẽ: KA10 → 23 cột (X 23 + Y 22 + Z 21 = 66)", () => {
+    const l = so.lineCua("KA", 10); expect(l.p).toBe(23); expect([l.o.X.length, l.o.Y.length, l.o.Z.length]).toEqual([23, 22, 21]); expect(l.soO).toBe(66);
+    expect(so.lineCua("KB", 24).p).toBe(8); expect(so.lineCua("KB", 12).p).toBe(21); expect(so.lineCua("KA", 1).p).toBe(4);
+  });
+  it("sức chứa theo bản vẽ: KA01 = 9 (3 lớp), KA05 = 57; KC01X27 vượt sức chứa → Sai quy định", () => {
+    expect(so.lineCua("KA", 1).soO).toBe(9); expect(so.lineCua("KA", 5).soO).toBe(57); expect(so.lineCua("KB", 24).soO).toBe(21);
+    expect(so.ngoai.map((x) => x.i)).toEqual(["A5"]); expect(so.tong.coCuon).toBe(4);
+  });
+  it("cuộn ở khu K đúng nguyên tắc vẽ vào HRC1 dù ID bắt đầu chữ nào", () => {
+    const r = dungSoDo([cu("E1", "KB03X05"), cu("K1", "KC12X01")], { homNay: HN, kho: KHO_HRC1 }); expect(r.tong.coCuon).toBe(2);
+  });
+  it("KB4: 6 dòng × 17 ô, cuộn chỉ ghi KB4 xếp lần lượt; hết lớp 1 thì lên lớp trên và có cảnh báo", () => {
+    const b4 = Array.from({ length: 105 }, (_, i) => cu(`D${i}`, "KB4"));
+    const r = dungSoDo(b4, { homNay: HN, kho: KHO_HRC1 }), g = r.gian.find((x) => x.ma === "KB4");
+    expect(g.nam).toEqual({ gian: "KB" }); expect(g.khu[0].lines).toHaveLength(6); expect(g.khu[0].lines[0].o.X).toHaveLength(17);
+    expect(r.theoId.get("d0").vt.ma).toBe("KB4.1X01"); expect(r.theoId.get("d17").vt.ma).toBe("KB4.2X01"); expect(r.theoId.get("d101").vt.ma).toBe("KB4.6X33");
+    expect(r.theoId.get("d102").vt).toMatchObject({ lop: "Y", line: 1, vt: 2 });
+    expect(r.vuot.map((x) => x.i)).toEqual(["D102", "D103", "D104"]);
+    expect(canhBaoViTri(r).filter((x) => x.loai === "vuot")).toHaveLength(3); expect(r.tong.coCuon).toBe(105); expect(doiSoatCuon(r).khop).toBe(true);
+    expect(dungSoDo([cu("D1", "KB4")], { homNay: HN, kho: KHO_HRC1 }).vuot).toEqual([]);   // 7 cuộn thực tế (SAP 30/11) nằm gọn trong lớp 1
+  });
+  it("ray KA/KB/KC: có ô, nhưng mã 'KB03RAY' (không có vị trí trong ray) là sai quy định", () => {
+    const r = dungSoDo([cu("A1", "KB03RAY"), cu("A2", "KA02Ray"), cu("A3", "KBRAYX05")], { homNay: HN, kho: KHO_HRC1 });
+    expect(r.ngoai.map((x) => x.i).sort()).toEqual(["A1", "A2"]); expect(r.theoMa.get("KBRAYX05").i).toBe("A3");
+    expect(r.gian.find((g) => g.ma === "KBRAY").o).toBe(21);
+  });
+  it("đối soát: mọi cuộn thuộc đúng một nhóm ở cả 3 kho", () => {
+    const ds = [cu("A1", "KA10X03"), cu("K1", "NB01X05"), cu("H1", "HA01X01"), cu("A2", ""), cu("K2", ""), cu("A3", "B1"), cu("K3", "ND02"), cu("A4", "KB4"), cu("A5", "KA10X03")];
+    for (const kho of DS_KHO) { const r = doiSoatCuon(dungSoDo(ds, { homNay: HN, kho })); expect(r.tong).toBe(9); expect(r.khop).toBe(true); }
+  });
+});
+
+describe("bố cục mặt bằng HRC", () => {
+  const ds = [cu("A1", "KA10X03"), cu("A2", "KB19X01"), cu("A3", "KB4"), cu("K1", "NB01X05"), cu("K2", "NDRAYX101"), cu("K3", "NG03X01")];
+  const s1 = dungSoDo(ds, { homNay: HN, kho: KHO_HRC1 }), s2 = dungSoDo(ds, { homNay: HN, kho: KHO_HRC2 });
+  const l1 = boCucKho(s1.gian, BO_CUC_HRC1, { d: 22, gapLine: 12 }), l2 = boCucKho(s2.gian, BO_CUC_HRC2, { d: 22, gapLine: 12 });
+  it("mỗi ô của sơ đồ có đúng một toạ độ", () => {
+    for (const [lay, sd] of [[l1, s1], [l2, s2]]) { const tong = sd.gian.reduce((s, g) => s + g.o, 0); expect(lay.cells).toHaveLength(tong); expect(lay.cellByMa.size).toBe(tong); }
+  });
+  it("HRC1: gian KA, KB, KC từ trên xuống; khu 1 bên phải, khu 2, 3, 4 sang trái; ray phía trên gian", () => {
+    expect(l1.gians.map((g) => g.ma)).toEqual(["KA", "KB", "KC"]); expect(l1.gians[1].y).toBeGreaterThan(l1.gians[0].y);
+    const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
+    expect(k("KB", 1).x).toBeGreaterThan(k("KB", 2).x); expect(k("KB", 2).x).toBeGreaterThan(k("KB", 3).x); expect(k("KB", 3).x).toBeGreaterThan(k("KB4", 4).x);
+    const ray = l1.khus.find((z) => z.gian === "KBRAY"); expect(ray.y).toBeLessThan(k("KB", 1).y);
+    expect(l1.nhan.filter((n) => n.loai === "tt").map((n) => n.ten)).toEqual(["NHÀ MÁY\nRECOIL", "NHÀ MÁY\nSKIN"]);
+    expect(l1.gians[1].coCuon).toBe(2);                                                     // KB gồm cả KB4 và ray của nó
+  });
+  it("HRC2: NA, ND, NG hàng trên; bàn con lăn giữa; NB, NC, NE, NF hàng dưới; ray bên phải gian; có cửa", () => {
+    const k = (g) => l2.khus.find((z) => z.gian === g), bang = l2.nhan.find((n) => n.loai === "bang");
+    expect(bang.ten).toBe("BÀN CON LĂN"); expect(k("NA").y).toBeLessThan(bang.y); expect(bang.y).toBeLessThan(k("NB").y);
+    expect(k("NA").x).toBeLessThan(k("ND").x); expect(k("ND").x).toBeLessThan(k("NG").x); expect(k("NDRAY").x).toBeGreaterThan(k("ND").x); expect(k("NDRAY").x).toBeLessThan(k("NG").x);
+    expect(k("NB").x).toBeLessThan(k("NC").x); expect(k("NC").x).toBeLessThan(k("NE").x); expect(k("NE").x).toBeLessThan(k("NF").x);
+    expect(l2.nhan.filter((n) => n.loai === "cua")).toHaveLength(6); expect(l2.gians).toEqual([]);
+  });
+  it("xem riêng một gian: chỉ khối của gian đó (kèm ray, KB4), bỏ chú thích", () => {
+    const kb = boCucKho(s1.gian, BO_CUC_HRC1, { d: 22, chiGian: "KB" }); expect([...new Set(kb.khus.map((k) => k.gian))].sort()).toEqual(["KB", "KB4", "KBRAY"]); expect(kb.nhan).toEqual([]);
+    const nd = boCucKho(s2.gian, BO_CUC_HRC2, { d: 22, chiGian: "ND" }); expect(nd.khus.map((k) => k.gian).sort()).toEqual(["ND", "NDRAY"]);
+  });
+  it("hồ sơ kho theo mã", () => { expect(khoTheoMa("HRC1")).toBe(KHO_HRC1); expect(khoTheoMa("khác").ma).toBe("HSPM"); });
+});

@@ -9,10 +9,11 @@ import { mucDay } from "./khoUi";
 import { so, pct, plain } from "@/lib/format";
 import { ngayStr, NGUONG_KHO } from "@/lib/kho";
 import { cn } from "@/lib/utils";
-import { NGUONG_TUOI, LOAI_CANH_BAO, doiSoatCuon, dungSoDo, cuonTonLau, doanCot, docCuon, phanTichViTri, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
+import { NGUONG_TUOI, LOAI_CANH_BAO, doiSoatCuon, dungSoDo, cuonTonLau, doanCot, docCuon, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
+import { DS_KHO, khoTheoMa } from "@/lib/hrc";
 import { xuatExcel } from "@/lib/xuatExcel";
 import { boCuc3D } from "@/lib/hspm3d";
-import { boCuc2D } from "@/lib/hspm2d";
+import { boCuc2D, boCucKho } from "@/lib/hspm2d";
 import CanvasSoDo from "./CanvasSoDo";
 import { useKeoTay } from "./useKeoTay";
 
@@ -20,7 +21,7 @@ const CHO_PHEP_3D = false; // 3D đã làm xong nhưng TẠM ẨN (anh Sỹ 23/1
 
 const SoDo3D = lazy(() => import("./SoDo3DHSPM")); // three.js chỉ tải khi mở chế độ 3D
 
-// SƠ ĐỒ CUỘN KHO HSPM (anh Sỹ 22/12/2026): vẽ như mặt bằng 2D (gian A–D từ trên xuống, khu 1–4 từ phải qua trái, line từ trên xuống); mỗi cuộn là HÌNH TRÒN có số vị trí bên trong,
+// SƠ ĐỒ CUỘN KHO HSPM, HRC1, HRC2 (anh Sỹ 22/12/2026, thêm HRC1 / HRC2 ngày 29/12/2026): vẽ như mặt bằng 2D (gian A–D từ trên xuống, khu 1–4 từ phải qua trái, line từ trên xuống); mỗi cuộn là HÌNH TRÒN có số vị trí bên trong,
 // ba lớp xếp tổ ong (Z trên, Y giữa, X dưới) theo mã HA01X01. Vòng tròn trống = viền mờ; có cuộn = tô màu theo số ngày lưu chứa. Bấm vòng tròn xem cuộn; trùng vị trí có viền vàng.
 // Dữ liệu: ảnh chụp tồn SAP theo ID cuộn (SQL 46), nhập từ file Excel ngay trên màn hình này. Chỉ xem, không ghi vào sổ kho.
 const ZOOM = [["Toàn cảnh", 6], ["Nhỏ", 12], ["Chi tiết", 22], ["Lớn", 30]]; // đường kính cuộn (px): Toàn cảnh / Nhỏ để nhìn tổng thể (không ghi số), Chi tiết và Lớn ghi đủ lớp + vị trí (X01, Y02…); line dài 48 cột nên Chi tiết / Lớn phải kéo ngang
@@ -45,7 +46,19 @@ function The({ nhan, gt, phu, tone }) {
 
 // DANH SÁCH CẢNH BÁO CUỘN SAI VỊ TRÍ (anh Sỹ 22/12/2026): mỗi loại một thẻ có số lượng; bấm để xem bảng, lọc, bấm dòng để định vị trên sơ đồ, xuất Excel
 const MUC_TONE = { sai: "bad", nghi: "warn", tt: "outline" };
-function CanhBao({ cb, khac, tab, setTab, onChon, onDinhVi, ngayDL }) {
+// Giải thích từng loại cảnh báo theo kho
+const MO_TA_CB = (kho) => ({
+  trung: "Nhiều cuộn cùng một mã vị trí: chỉ một cuộn vẽ được lên sơ đồ. Kiểm tra SAP: cuộn nào đã xuất hoặc đã chuyển chỗ mà chưa cập nhật.",
+  sai: kho.ma === "HSPM"
+    ? "Vị trí nhìn giống mã HSPM nhưng sai quy định (lớp X và Z phải lẻ, lớp Y phải chẵn, Z từ 03, số vị trí tối đa 119). Gợi ý là ô gần nhất hợp lệ."
+    : `Cuộn thuộc ${kho.ma} nhưng vị trí sai quy định: thiếu lớp / vị trí (VD ND02, KA01), có chữ thừa (BBC, CXL, T11), lớp X và Z phải lẻ, lớp Y phải chẵn, vượt sức chứa line, hoặc không giống mã của kho nào trong 3 kho (HC4.02, A2, B1…: xếp vào kho theo chữ đầu của ID).`,
+  vuot: "KB4 chỉ ghi tên gian, không có lớp / vị trí: các cuộn được xếp lần lượt vào ô của KB4. Hết ô lớp 1 thì xếp lên lớp trên và báo ở đây.",
+  luLung: "Cuộn lớp Y (hoặc Z) phải nằm trên hai cuộn lớp dưới. Ô đỡ trống nghĩa là vị trí ghi sai, hoặc cuộn bên dưới đã xuất mà SAP chưa cập nhật.",
+  khongViTri: kho.ma === "HSPM" ? "Cuộn không có vị trí trong file SAP, nên chưa vẽ được." : "Cuộn không có vị trí trong file SAP: chữ đầu của ID là A, C, D thuộc HRC1, còn lại thuộc HRC2. Chưa vẽ được.",
+  khac: kho.ma === "HSPM" ? "Vị trí không phải mã HSPM (H + gian + line + lớp + vị trí): thường là kho / khu khác trong cùng file SAP. Nếu là cuộn của kho HSPM thì vị trí đang ghi sai quy định."
+    : "Cuộn thuộc kho khác trong cùng file SAP (HSPM hoặc kho HRC còn lại), hoặc cuộn chưa có vị trí nhưng theo chữ đầu của ID thuộc kho kia.",
+});
+function CanhBao({ cb, khac, kho, tab, setTab, onChon, onDinhVi, ngayDL }) {
   const { toast, fail } = useApp();
   const [loc, setLoc] = useState("");
   const dem = useMemo(() => { const m = {}; for (const x of cb) m[x.loai] = (m[x.loai] || 0) + 1; return m; }, [cb]);
@@ -54,7 +67,7 @@ function CanhBao({ cb, khac, tab, setTab, onChon, onDinhVi, ngayDL }) {
   const k = plain(loc);
   const ds = useMemo(() => (tab ? cb.filter((x) => x.loai === tab && (!k || plain(`${x.i} ${x.v} ${x.h} ${x.lyDo}`).includes(k))) : []), [cb, tab, k]);
   if (!cb.length) return <div className="rounded-lg border border-ok/40 bg-ok/5 p-2 text-xs text-ok">Không có cuộn nào sai vị trí.</div>;
-  const xuat = () => xuatExcel(`Canh-bao-vi-tri-HSPM-${ngayDL || ""}`, LOAI_CANH_BAO.filter(([m]) => dem[m]).map(([m, ten]) => ({
+  const xuat = () => xuatExcel(`Canh-bao-vi-tri-${kho.ma}-${ngayDL || ""}`, LOAI_CANH_BAO.filter(([m]) => dem[m]).map(([m, ten]) => ({
     ten, hang: [["Mức", "ID cuộn", "Vị trí ghi trong file", "Khối lượng (t)", "Hàng", "Ngày lưu chứa", "Số ngày", "Lý do", "Gợi ý"], ...cb.filter((x) => x.loai === m).map((x) => [x.muc === "sai" ? "Cần sửa" : x.muc === "nghi" ? "Nên kiểm tra" : "Để biết", x.i, x.v, x.t, x.h, ngayVN(x.n), x.tuoi ?? "", x.lyDo, x.goiY])],
   })), { toast, fail });
   return (
@@ -72,13 +85,7 @@ function CanhBao({ cb, khac, tab, setTab, onChon, onDinhVi, ngayDL }) {
         ))}
       </div>
       {tab && <>
-        <p className="text-xs text-muted-foreground">{{
-          trung: "Nhiều cuộn cùng một mã vị trí: chỉ một cuộn vẽ được lên sơ đồ. Kiểm tra SAP: cuộn nào đã xuất hoặc đã chuyển chỗ mà chưa cập nhật.",
-          sai: "Vị trí nhìn giống mã HSPM nhưng sai quy định (lớp X và Z phải lẻ, lớp Y phải chẵn, Z từ 03, số vị trí tối đa 119). Gợi ý là ô gần nhất hợp lệ.",
-          luLung: "Cuộn lớp Y (hoặc Z) phải nằm trên hai cuộn lớp dưới. Ô đỡ trống nghĩa là vị trí ghi sai, hoặc cuộn bên dưới đã xuất mà SAP chưa cập nhật.",
-          khongViTri: "Cuộn không có vị trí trong file SAP, nên chưa vẽ được.",
-          khac: "Vị trí không phải mã HSPM (H + gian + line + lớp + vị trí): thường là kho / khu khác trong cùng file SAP. Nếu là cuộn của kho HSPM thì vị trí đang ghi sai quy định.",
-        }[tab]}</p>
+        <p className="text-xs text-muted-foreground">{MO_TA_CB(kho)[tab]}</p>
         {tab === "khac" && nhomKhac.length > 0 && (
           <div className="flex flex-wrap gap-1.5 text-xs">{nhomKhac.slice(0, 12).map((g) => <span key={g.dang} className="rounded-md border bg-card px-2 py-1" title={`Ví dụ: ${g.vd.join(", ")}`}><b className="font-mono">{g.dang}</b> · {so(g.soCuon, 0)} cuộn · {so(g.tan, 0)} t <span className="text-muted-foreground">(VD {g.vd[0]})</span></span>)}</div>
         )}
@@ -114,7 +121,7 @@ function NhapFile({ sua, homNay, onXong }) {
     } catch (e) { fail(e); } finally { setDang(false); }
   };
   const cuon = useMemo(() => (f ? docCuon(f.dong, anhXa, { donVi }) : []), [f, anhXa, donVi]);
-  const coNgay = cuon.filter((c) => c.n).length, ds = useMemo(() => (cuon.length ? doiSoatCuon(dungSoDo(cuon, { homNay })) : null), [cuon, homNay]); // cùng cách phân loại với sơ đồ
+  const coNgay = cuon.filter((c) => c.n).length, dsKho = useMemo(() => (cuon.length ? DS_KHO.map((kho) => [kho, doiSoatCuon(dungSoDo(cuon, { homNay, kho }))]) : []), [cuon, homNay]); // cùng cách phân loại với sơ đồ từng kho
   const luu = async () => {
     if (!cuon.length) return toast("Chưa có cuộn nào để lưu", "warn");
     setDang(true);
@@ -128,8 +135,8 @@ function NhapFile({ sua, homNay, onXong }) {
   );
   return (
     <div className="grid gap-3 rounded-lg border bg-card p-3">
-      <div className="text-sm font-semibold">Nhập file tồn SAP kho HSPM</div>
-      <p className="text-xs text-muted-foreground">File Excel tồn kho theo ID từng cuộn (có cột vị trí dạng <b>HA01X01</b>). Web tự đoán cột, anh kiểm tra lại rồi bấm Lưu. Mỗi ngày lưu một ảnh chụp riêng; các ngày cũ được giữ nguyên.</p>
+      <div className="text-sm font-semibold">Nhập file tồn SAP (dùng chung cho HSPM, HRC1, HRC2)</div>
+      <p className="text-xs text-muted-foreground">File Excel tồn kho theo ID từng cuộn (có cột vị trí dạng <b>HA01X01</b>, <b>KB03X05</b>, <b>NB01X05</b>). Web tự đoán cột, anh kiểm tra lại rồi bấm Lưu. Mỗi ngày lưu một ảnh chụp riêng; các ngày cũ được giữ nguyên.</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="inline-flex"><input type="file" accept=".xlsx,.xls,.xlsm" className="sr-only" onChange={(e) => { doc(e.target.files?.[0]); e.target.value = ""; }} />
           <span className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium shadow-sm hover:bg-accent"><Upload className="h-4 w-4" />{f ? "Chọn file khác" : "Chọn file Excel"}</span></label>
@@ -142,9 +149,11 @@ function NhapFile({ sua, homNay, onXong }) {
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span><b className="text-foreground">{cuon.length}</b> cuộn lấy vào</span>
-          {ds?.nhom.map((x) => <span key={x.k} className={cn(x.k !== "ve" && x.n > 0 && "text-warn")}>= <b>{so(x.n, 0)}</b> {x.ten.toLowerCase()}</span>)}
           <span className={cn(coNgay < cuon.length && "text-warn")}><b>{coNgay}</b> có ngày lưu chứa</span>
           <span>Tổng <b className="text-foreground">{T(cuon.reduce((s, c) => s + (c.t || 0), 0), 0)}</b> t</span>
+        </div>
+        <div className="grid gap-0.5 text-xs text-muted-foreground">
+          {dsKho.map(([kho, r]) => <div key={kho.ma}><b className="text-foreground">{kho.ten}</b>: <b className="text-foreground">{so(r.nhom[0].n, 0)}</b> cuộn vẽ được{r.nhom.slice(1).filter((x) => x.n > 0 && x.k !== "khac").map((x) => <span key={x.k} className="text-warn"> · {so(x.n, 0)} {x.ten.toLowerCase()}</span>)}</div>)}
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Tồn của ngày"><Input type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} className="w-40" /></Field>
@@ -160,18 +169,20 @@ export default function BanDoCuonHSPM({ sua }) {
   const { api, fail } = useApp();
   const [du, setDu] = useState(undefined); // undefined = đang tải · null = chưa có dữ liệu / chưa chạy SQL 46
   const [nguong, setNguong] = useState(NGUONG_TUOI), [gianMa, setGianMa] = useState(null), [tim, setTim] = useState(""), [dich, setDich] = useState(null), [chon, setChon] = useState(null);
-  const [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(0), [che, setChe] = useState("tuoi"), [gianLine, setGianLine] = useState(1), [kieu, setKieu] = useState("2d"), [hienTrong, setHienTrong] = useState(false); // xem: "ngoai" | "trung" | "khong" | "lau"
+  const [khoMa, setKhoMa] = useState("HSPM"), [nhap, setNhap] = useState(false), [xem, setXem] = useState(null), [zoom, setZoom] = useState(0), [che, setChe] = useState("tuoi"), [gianLine, setGianLine] = useState(1), [kieu, setKieu] = useState("2d"), [hienTrong, setHienTrong] = useState(false); // xem: "ngoai" | "trung" | "khong" | "lau"
   const homNay = ngayStr(Date.now());
   const tai = () => api.docTonCuonHSPM().then(setDu).catch((e) => { setDu(null); fail(e); });
   useEffect(() => { tai(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
-  const sd = useMemo(() => dungSoDo(du?.cuon || [], { homNay, nguong }), [du, homNay, nguong]);
+  const kho = khoTheoMa(khoMa), laHSPM = kho.ma === "HSPM";
+  const sd = useMemo(() => dungSoDo(du?.cuon || [], { homNay, nguong, kho }), [du, homNay, nguong, kho]);
   const gianThuong = sd.gian.filter((g) => !g.nam), gianHien = gianMa ? gianThuong.filter((g) => g.ma === gianMa) : gianThuong, d = ZOOM[zoom][1];
-  const rayCua = (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null;
+  const conCua = (g) => sd.gian.filter((r) => r.nam?.gian === g.ma); // gian phụ của một gian: Gian Ray ĐS (HSPM), ray và KB4 (HRC)
+  const doiKho = (ma) => { setKhoMa(ma); setGianMa(null); setXem(null); setChon(null); setDich(null); setTim(""); vpRef.current?.scrollTo({ left: 0, top: 0 }); };
   const lau = useMemo(() => cuonTonLau(sd, 3, 100), [sd]);
   const cb = useMemo(() => canhBaoViTri(sd), [sd]);
   // Chế độ 3D (three.js): bố cục dựng khi mở 3D; màu cuộn theo chế độ xem
   const bc3d = useMemo(() => (kieu === "3d" ? boCuc3D(gianHien, (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null) : null), [kieu, sd, gianMa]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lay2d = useMemo(() => boCuc2D(gianHien, (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null, { d, gapLine: GIAN_LINE[gianLine][1] }), [sd, gianMa, d, gianLine]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lay2d = useMemo(() => (laHSPM ? boCuc2D(gianHien, (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null, { d, gapLine: GIAN_LINE[gianLine][1] }) : boCucKho(sd.gian, kho.boCuc, { d, gapLine: GIAN_LINE[gianLine][1], chiGian: gianMa })), [sd, gianMa, d, gianLine]); // eslint-disable-line react-hooks/exhaustive-deps
   const soDoRef = useRef(null);
   const mau3d = useCallback((x) => (che === "tuoi" ? mauO(x) : MAU_LAP.co), [che]);
   const nhan = NHAN_BAC(nguong), t = sd.tong;
@@ -180,7 +191,7 @@ export default function BanDoCuonHSPM({ sua }) {
 
   const dinhVi = (x) => { // chuyển tới gian của cuộn, chọn và cuộn tới ô
     if (!x?.vt) return;
-    setGianMa(sd.gian.find((g) => g.ma === x.vt.gian)?.nam?.gian || x.vt.gian); setChon(x); setDich(x.i); // cuộn ở Gian Ray → hiện gian chứa nó (A)
+    setGianMa(sd.gian.find((g) => g.ma === x.vt.gian)?.nam?.gian || x.vt.gian); setChon(x); setDich(x.i); // cuộn ở Gian Ray / ray / KB4 → hiện gian chứa nó
     setTimeout(() => soDoRef.current?.denO(x.vt.ma), 120); // chờ sơ đồ dựng lại theo gian rồi cuộn tới ô
     clearTimeout(cuRef.current); cuRef.current = setTimeout(() => setDich(null), 6000);
   };
@@ -203,7 +214,7 @@ export default function BanDoCuonHSPM({ sua }) {
       else if (k === "Home") lam(() => v?.scrollTo({ left: 0, top: 0, behavior: "smooth" }));
       else if (k === "End") lam(() => v?.scrollTo({ left: v.scrollWidth, top: v.scrollHeight, behavior: "smooth" }));
       else if (k === "0") lam(() => doiGian(null));
-      else if (/^[a-dA-D]$/.test(k) && ds.includes(k.toUpperCase())) lam(() => doiGian(k.toUpperCase()));
+      else if (/^[a-gA-G]$/.test(k) && ds.some((m) => m && m.slice(-1) === k.toUpperCase())) lam(() => doiGian(ds.find((m) => m && m.slice(-1) === k.toUpperCase())));
       else if (k === "[" || k === "PageUp") lam(() => doiGian(ds[(ds.indexOf(c.gianMa) - 1 + ds.length) % ds.length]));
       else if (k === "]" || k === "PageDown") lam(() => doiGian(ds[(ds.indexOf(c.gianMa) + 1) % ds.length]));
       else if (/^[1-4]$/.test(k)) lam(() => denKhu(+k));
@@ -233,7 +244,7 @@ export default function BanDoCuonHSPM({ sua }) {
   const timCuon = (e) => {
     e?.preventDefault();
     const k = tim.trim().toLowerCase(); if (!k) return;
-    const ma = phanTichViTri(tim); // gõ mã vị trí cũng được
+    const ma = kho.viTri(tim); // gõ mã vị trí cũng được
     const x = sd.theoId.get(k) || (ma && sd.theoMa.get(ma.ma)) || [...sd.theoId.values()].find((c) => String(c.i).toLowerCase().includes(k));
     if (!x) return setChon({ khongThay: tim.trim() });
     if (!x.vt) return setChon(x);
@@ -243,11 +254,12 @@ export default function BanDoCuonHSPM({ sua }) {
   // Cuộn đang đè lên cuộn đã chọn (phải lấy trước): lớp trên nằm giữa hai cuộn lớp dưới
   const denLen = (x) => {
     if (!x?.vt || x.vt.lop === "Z") return [];
-    const ma = `H${x.vt.gian}${String(x.vt.line).padStart(2, "0")}`, tren = x.vt.lop === "X" ? "Y" : "Z";
+    const ma = sd.lineCua(x.vt.gian, x.vt.line)?.ma, tren = x.vt.lop === "X" ? "Y" : "Z";
+    if (!ma || x.vt.xep) return [];
     return [x.vt.vt - 1, x.vt.vt + 1].map((v) => denO(ma, tren, v)).filter(Boolean);
   };
 
-  if (du === undefined) return <Empty>Đang tải sơ đồ kho HSPM…</Empty>;
+  if (du === undefined) return <Empty>Đang tải sơ đồ cuộn…</Empty>;
   const theChon = (
       chon && (
         <div className="flex flex-wrap items-start gap-x-6 gap-y-2 rounded-lg border bg-card p-3 text-sm">
@@ -265,9 +277,15 @@ export default function BanDoCuonHSPM({ sua }) {
         </div>
       )
   );
+  const chonKho = (
+      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chọn kho">
+        {DS_KHO.map((k) => <button key={k.ma} type="button" role="tab" aria-selected={k.ma === khoMa} onClick={() => doiKho(k.ma)} className={cn("rounded-md border px-4 py-1.5 text-sm font-semibold transition-colors", k.ma === khoMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{k.ma}</button>)}
+        <span className="text-xs text-muted-foreground">{laHSPM ? "Kho HSPM: gian A, B, C, D" : kho.ma === "HRC1" ? "Kho HRC1: gian KA, KB, KC" : "Kho HRC2: khu NA, NB, NC, ND, NE, NF, NG"} · dùng chung một file tồn SAP</span>
+      </div>
+  );
   const thanhGian = (
       <div className="flex flex-wrap items-center gap-1.5">
-        {[[null, "Toàn kho", t.coCuon, t.o], ...gianThuong.map((g) => { const r = rayCua(g); return [g.ma, g.ten, g.coCuon + (r?.coCuon || 0), g.o + (r?.o || 0)]; })].map(([ma, ten, co, o]) => (
+        {[[null, "Toàn kho", t.coCuon, t.o], ...gianThuong.map((g) => { const cs = conCua(g); return [g.ma, g.ten, g.coCuon + cs.reduce((a, r) => a + r.coCuon, 0), g.o + cs.reduce((a, r) => a + r.o, 0)]; })].map(([ma, ten, co, o]) => (
           <button key={ma ?? "all"} type="button" onClick={() => setGianMa(ma)} className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors", ma === gianMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
             {ten} <span className="ml-1 text-xs tabular-nums opacity-80">{co}/{o}</span>
           </button>
@@ -289,9 +307,10 @@ export default function BanDoCuonHSPM({ sua }) {
   );
   return (
     <div className="grid gap-3">
+      {!toanMan && chonKho}
       <div className="flex flex-wrap items-center gap-2">
         <form onSubmit={timCuon} className="flex items-center gap-1.5">
-          <div className="relative"><Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" /><Input ref={timRef} value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm ID cuộn hoặc vị trí (HA01X01)" className="w-64 pl-8" /></div>
+          <div className="relative"><Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" /><Input ref={timRef} value={tim} onChange={(e) => setTim(e.target.value)} placeholder={`Tìm ID cuộn hoặc vị trí (${kho.vd})`} className="w-64 pl-8" /></div>
           <Button type="submit" size="sm" variant="outline"><Crosshair />Định vị</Button>
         </form>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Số ngày lưu chứa để đổi sang màu vàng / cam / đỏ">
@@ -306,7 +325,7 @@ export default function BanDoCuonHSPM({ sua }) {
         <div className="grid gap-x-6 gap-y-1 rounded-lg border bg-card p-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
           <div className="col-span-full flex items-center justify-between text-sm font-semibold"><span><Hand className="mr-1.5 inline h-4 w-4" />Di chuyển và phím tắt</span><button type="button" onClick={() => setTroGiup(false)} className="text-xs font-normal text-muted-foreground underline">Đóng (phím ?)</button></div>
           {[["Kéo chuột trái", "di chuyển sơ đồ trực tiếp (bàn tay), thả ra trôi nhẹ"], ["← ↑ → ↓", "di chuyển (giữ Shift: nhanh gấp 3)"], ["Home / End", "về góc đầu / góc cuối"],
-            ["A B C D", "xem riêng gian A / B / C / D (A kèm Gian Ray)"], ["0", "xem toàn kho"], ["[  ]  hoặc PgUp / PgDn", "gian trước / gian sau"],
+            [laHSPM ? "A B C D" : kho.ma === "HRC1" ? "A B C" : "A … G", laHSPM ? "xem riêng gian A / B / C / D (A kèm Gian Ray)" : kho.ma === "HRC1" ? "xem riêng gian KA / KB / KC (kèm ray, KB4)" : "xem riêng khu NA … NG (kèm ray)"], ["0", "xem toàn kho"], ["[  ]  hoặc PgUp / PgDn", "gian trước / gian sau"],
             ["1 2 3 4", "nhảy tới khu 1 / 2 / 3 / 4"], ["+  -  hoặc Ctrl + lăn chuột", "đổi cỡ cuộn"], ["V", "đổi chế độ xem: tuổi tồn / lấp đầy"],
             ["M", "xem sơ đồ toàn màn hình (Esc để thoát)"], ["F hoặc /", "đặt con trỏ vào ô tìm ID cuộn"], ["?  hoặc H", "mở / đóng bảng này"]].map(([ph, nd]) => (
             <div key={ph} className="flex items-baseline gap-2"><kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[0.6875rem]">{ph}</kbd><span className="text-muted-foreground">{nd}</span></div>))}
@@ -314,7 +333,7 @@ export default function BanDoCuonHSPM({ sua }) {
       )}
       {nhap && <NhapFile sua={sua} homNay={homNay} onXong={() => { setNhap(false); tai(); }} />}
 
-      {!du && !nhap && <Empty>Chưa có dữ liệu tồn cuộn của kho HSPM. Bấm <b>Nhập file tồn SAP</b> (file có ID cuộn + vị trí) để xem sơ đồ; sơ đồ bên dưới đang để trống theo cấu trúc kho. Nếu đã nhập mà vẫn trống: cần chạy SQL 46 trong Supabase.</Empty>}
+      {!du && !nhap && <Empty>Chưa có dữ liệu tồn cuộn của {kho.ma}. Bấm <b>Nhập file tồn SAP</b> (file có ID cuộn + vị trí) để xem sơ đồ; sơ đồ bên dưới đang để trống theo cấu trúc kho. Nếu đã nhập mà vẫn trống: cần chạy SQL 46 trong Supabase.</Empty>}
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
         <The nhan="Vị trí theo sơ đồ" gt={so(t.o, 0)} phu={`${sd.gian.length} gian`} />
@@ -358,16 +377,17 @@ export default function BanDoCuonHSPM({ sua }) {
         <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full ring-2 ring-amber-400" />Trùng vị trí</span>
       </div>
 
-      <CanhBao cb={cb} khac={sd.khac} tab={xem} setTab={setXem} onChon={setChon} onDinhVi={dinhVi} ngayDL={du?.ngay} />
+      <CanhBao cb={cb} khac={sd.khac} kho={kho} tab={xem} setTab={setXem} onChon={setChon} onDinhVi={dinhVi} ngayDL={du?.ngay} />
 
       {!toanMan && theChon}
       {!toanMan && thanhGian}
 
       <div className={cn(toanMan ? "fixed inset-0 z-[60] flex flex-col gap-2 bg-background p-2" : "contents")}>
         {toanMan && <div className="flex flex-wrap items-center gap-2"><Button size="sm" onClick={() => setToanMan(false)}>Thoát toàn màn hình (M)</Button><span className="text-xs text-muted-foreground">Kéo chuột để di chuyển · phím ? xem phím tắt</span></div>}
+        {toanMan && chonKho}
         {toanMan && theChon}
         {toanMan && thanhGian}
-      {/* Mặt bằng 2D: gian A, B, C, D từ trên xuống; khu 1, 2, 3, 4 từ phải qua trái; line từ trên xuống; Gian Ray ĐS nằm giữa gian A */}
+      {/* Mặt bằng 2D. HSPM: gian A–D từ trên xuống, khu 1–4 từ phải qua trái, Gian Ray ĐS giữa gian A. HRC1: gian KA, KB, KC từ trên xuống, khu 1–4 từ phải qua trái, ray phía trên gian. HRC2: theo bản vẽ quy hoạch kho nóng, ray bên phải gian */}
       {kieu === "3d" && bc3d && (
         <Suspense fallback={<div className="grid h-64 place-items-center rounded-lg border text-sm text-muted-foreground">Đang tải chế độ 3D…</div>}>
           <SoDo3D bc={bc3d} mau={mau3d} hienTrong={hienTrong} chon={chon} dich={dich} onChon={setChon} />
@@ -385,7 +405,7 @@ export default function BanDoCuonHSPM({ sua }) {
             <tbody>{lau.map((c) => <tr key={c.i} className="cursor-pointer border-t hover:bg-accent/40" onClick={() => dinhVi(c)}><td className="p-1.5 font-mono">{c.vt?.ma || c.v}</td><td className="p-1.5 font-mono">{c.i}</td><td className="p-1.5">{c.h}</td><td className="p-1.5 text-right tabular-nums">{T(c.t, 2)}</td><td className="p-1.5">{ngayVN(c.n)}</td><td className="p-1.5 text-right font-semibold tabular-nums text-bad">{c.tuoi}</td></tr>)}</tbody></table></div>
         </details>
       )}
-      <p className="text-xs text-muted-foreground">Mặt bằng vẽ như bản vẽ 2D: gian A–D từ trên xuống, khu 1–4 từ phải qua trái; cuộn đánh số theo quy định vị trí <b>H · Gian · Line · Lớp X/Y/Z · Vị trí</b>. Màu theo số ngày từ ngày lưu chứa đến hôm nay. Chỉ xem, không ghi vào sổ kho.</p>
+      <p className="text-xs text-muted-foreground">Mặt bằng vẽ như bản vẽ 2D{laHSPM ? ": gian A–D từ trên xuống, khu 1–4 từ phải qua trái" : kho.ma === "HRC1" ? ": gian KA, KB, KC từ trên xuống, khu 1–4 từ phải qua trái, ray tàu hỏa phía trên gian" : " (quy hoạch kho nóng): khu NA–NG, ray bên phải gian, có bàn con lăn, dây chuyền NM cán và các cửa để biết vị trí"}; cuộn đánh số theo quy định vị trí <b>{kho.quyDinh}</b>. Màu theo số ngày từ ngày lưu chứa đến hôm nay. Chỉ xem, không ghi vào sổ kho.</p>
     </div>
   );
 }

@@ -36,10 +36,18 @@ const CanvasSoDo = forwardRef(function CanvasSoDo({ layout, mau, che, lapMuc, ch
     for (const k of lay.khus) {
       if (!thay(k.x, k.y, k.w, k.h)) continue;
       g.fillStyle = th.the; g.fillRect(k.x, k.y, k.w, k.h); g.strokeStyle = "rgba(239,68,68,.55)"; g.lineWidth = 2; g.strokeRect(k.x + 1, k.y + 1, k.w - 2, k.h - 2);
-      g.font = `700 12px ${th.font}`; g.fillStyle = th.chu; g.textAlign = "left"; g.fillText(`Khu ${k.so}`, k.x + 8, k.y + 17);
-      const t1 = g.measureText(`Khu ${k.so} `).width; g.font = `400 12px ${th.font}`; g.fillStyle = th.mo; g.fillText(`(${k.ten})`, k.x + 8 + t1, k.y + 17);
+      const tieuDe = k.tieuDe || `Khu ${k.so}`;
+      g.font = `700 12px ${th.font}`; g.fillStyle = th.chu; g.textAlign = "left"; g.fillText(tieuDe, k.x + 8, k.y + 17);
+      const t1 = g.measureText(`${tieuDe} `).width; g.font = `400 12px ${th.font}`; g.fillStyle = th.mo; g.fillText(`(${k.ten})`, k.x + 8 + t1, k.y + 17);
       g.textAlign = "right"; g.fillText(`${k.coCuon}/${k.o} · ${k.o ? Math.round((k.coCuon / k.o) * 1000) / 10 : 0}% · ${Math.round(k.tan).toLocaleString("vi-VN")} t`, k.x + k.w - 8 - (k.lau ? g.measureText(` ${k.lau} lâu`).width + 4 : 0), k.y + 17);
       if (k.lau) { g.fillStyle = MAU_BAD; g.font = `700 12px ${th.font}`; g.fillText(`${k.lau} lâu`, k.x + k.w - 8, k.y + 17); }
+    }
+    for (const nh of lay.nhan || []) { // khối chú thích (cửa, nhà máy, dây chuyền, bàn con lăn): chỉ cho biết vị trí, không có cuộn
+      if (!thay(nh.x, nh.y, nh.w, nh.h)) continue;
+      g.fillStyle = nh.loai === "bang" ? "rgba(59,130,246,.16)" : "rgba(148,163,184,.10)"; g.fillRect(nh.x, nh.y, nh.w, nh.h);
+      g.setLineDash([5, 4]); g.strokeStyle = nh.loai === "bang" ? "rgba(59,130,246,.6)" : "rgba(148,163,184,.5)"; g.lineWidth = 1; g.strokeRect(nh.x + 0.5, nh.y + 0.5, nh.w - 1, nh.h - 1); g.setLineDash([]);
+      g.font = `700 11px ${th.font}`; g.fillStyle = nh.loai === "bang" ? "#60a5fa" : th.mo; g.textAlign = "center";
+      const dong = nh.ten.split("\n"), cy = nh.y + nh.h / 2 - ((dong.length - 1) * 14) / 2; dong.forEach((t, i) => g.fillText(t, nh.x + nh.w / 2, cy + i * 14));
     }
     for (const ry of lay.rays) {
       if (!thay(ry.x, ry.y, ry.w, ry.h)) continue;

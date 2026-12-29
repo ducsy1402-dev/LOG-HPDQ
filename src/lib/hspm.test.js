@@ -68,8 +68,8 @@ describe("dựng sơ đồ", () => {
   it("vị trí trùng, sai quy định, kho khác, không vị trí được tách riêng", () => {
     expect(so.trung.map((t) => [t.ma, t.cuon.length])).toEqual([["HA01X05", 2]]); expect(l1.o.X[2].trung).toBe(1);
     expect(so.ngoai.map((x) => x.i)).toEqual(["F1"]);                              // giống mã HSPM nhưng X chẵn
-    expect(so.khac.map((x) => x.i)).toEqual(["G1"]);                               // "rác": không phải mã HSPM (kho khác) → chỉ báo số lượng
-    expect(so.khongViTri.map((x) => x.i)).toEqual(["H1"]);
+    expect(so.khac.map((x) => x.i)).toEqual(["G1", "H1"]);                         // "rác": không phải mã HSPM (kho khác) → chỉ báo số lượng; H1 chưa có vị trí: theo ID xếp vào HRC1 / HRC2 (anh Sỹ 29/12/2026), không thuộc HSPM
+    expect(so.khongViTri).toEqual([]);
     expect(dungSoDo([cu("Q", "HB05X548", null)], { homNay: HOM_NAY }).ngoai).toHaveLength(1);   // vị trí quá lớn: ghi sai, không làm sơ đồ giãn ra
   });
   it("vị trí ngoài cấu trúc: sơ đồ tự mở rộng, không mất cuộn", () => {
@@ -96,7 +96,7 @@ describe("danh sách cảnh báo vị trí", () => {
   const cb = canhBaoViTri(so), theo = (l) => cb.filter((x) => x.loai === l).map((x) => x.i).sort();
   it("phân loại đúng từng loại cảnh báo", () => {
     expect(theo("trung")).toEqual(["D1", "D2"]); expect(theo("sai")).toEqual(["S1", "S2", "S3"]); expect(theo("luLung")).toEqual(["L1"]);
-    expect(theo("khongViTri")).toEqual(["N1"]); expect(theo("khac")).toEqual(["K1", "K2"]);
+    expect(theo("khongViTri")).toEqual([]); expect(theo("khac")).toEqual(["K1", "K2", "N1"]);   // N1 chưa có vị trí: thuộc HRC1 / HRC2 theo ID
   });
   it("gợi ý ô gần nhất hợp lệ và ô trống gần nhất", () => {
     const g = (i) => cb.find((x) => x.i === i && x.loai !== "luLung").goiY;
@@ -105,7 +105,7 @@ describe("danh sách cảnh báo vị trí", () => {
     expect(cb.find((x) => x.i === "D1" && x.loai === "trung").lyDo).toContain("đang vẽ trên sơ đồ");
   });
   it("gom vị trí khác theo dạng mã", () => {
-    expect(nhomViTriKhac(so.khac).map((x) => x.dang).sort()).toEqual(["A9.9", "A9A9"]);               // KB03X05 → A9A9 · HC4.02 → A9.9
+    expect(nhomViTriKhac(so.khac).map((x) => x.dang).sort()).toEqual(["(trống)", "A9.9", "A9A9"]);     // KB03X05 → A9A9 · HC4.02 → A9.9 · chưa có vị trí → (trống)
   });
 });
 
@@ -115,7 +115,7 @@ describe("đối soát số cuộn", () => {
   it("mọi cuộn đọc được thuộc đúng một nhóm: tổng các nhóm = số cuộn lấy vào", () => {
     const r = doiSoatCuon(so), n = Object.fromEntries(r.nhom.map((x) => [x.k, x.n]));
     expect(r.tong).toBe(9); expect(r.khop).toBe(true);
-    expect(n).toEqual({ ve: 3, trung: 2, sai: 1, khac: 2, khongViTri: 1 });   // A, B(đại diện ô X03), I vẽ được; C, D cùng ô X03
+    expect(n).toEqual({ ve: 3, trung: 2, sai: 1, khac: 3, khongViTri: 0 });   // A, B(đại diện ô X03), I vẽ được; C, D cùng ô X03
     expect(r.tongTan).toBeCloseTo(20 * 7 + 21 + 22, 5);                         // cộng tấn mọi nhóm = tấn mọi cuộn
   });
   it("số cuộn 'đã vẽ' bằng số cuộn của tổng toàn kho (không lệch với số cuộn có vị trí đúng quy định)", () => {
