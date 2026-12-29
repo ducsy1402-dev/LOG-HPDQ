@@ -34,16 +34,6 @@ const mauO = (x) => (x.bac == null ? MAU_KHONG_NGAY : MAU[x.bac]);
 const T = (v, d = 1) => (v == null ? "—" : so(v, d));
 const ngayVN = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "—");
 
-function The({ nhan, gt, phu, tone }) {
-  return (
-    <div className="rounded-lg border bg-card p-3">
-      <div className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">{nhan}</div>
-      <div className={cn("mt-1 text-xl font-semibold tabular-nums", tone === "bad" && "text-bad", tone === "ok" && "text-ok", tone === "warn" && "text-warn")}>{gt}</div>
-      {phu && <div className="mt-0.5 text-xs text-muted-foreground">{phu}</div>}
-    </div>
-  );
-}
-
 // DANH SÁCH CẢNH BÁO CUỘN SAI VỊ TRÍ (anh Sỹ 22/12/2026): mỗi loại một thẻ có số lượng; bấm để xem bảng, lọc, bấm dòng để định vị trên sơ đồ, xuất Excel
 const MUC_TONE = { sai: "bad", nghi: "warn", tt: "outline" };
 // Giải thích từng loại cảnh báo theo kho
@@ -66,23 +56,21 @@ function CanhBao({ cb, khac, kho, tab, setTab, onChon, onDinhVi, ngayDL }) {
   const canSua = cb.filter((x) => x.muc === "sai").length, nghi = cb.filter((x) => x.muc === "nghi").length;
   const k = plain(loc);
   const ds = useMemo(() => (tab ? cb.filter((x) => x.loai === tab && (!k || plain(`${x.i} ${x.v} ${x.h} ${x.lyDo}`).includes(k))) : []), [cb, tab, k]);
-  if (!cb.length) return <div className="rounded-lg border border-ok/40 bg-ok/5 p-2 text-xs text-ok">Không có cuộn nào sai vị trí.</div>;
+  if (!cb.length) return <div className="rounded-lg border border-ok/40 bg-ok/5 px-3 py-1 text-xs text-ok">Không có cuộn nào sai vị trí.</div>;
   const xuat = () => xuatExcel(`Canh-bao-vi-tri-${kho.ma}-${ngayDL || ""}`, LOAI_CANH_BAO.filter(([m]) => dem[m]).map(([m, ten]) => ({
     ten, hang: [["Mức", "ID cuộn", "Vị trí ghi trong file", "Khối lượng (t)", "Hàng", "Ngày lưu chứa", "Số ngày", "Lý do", "Gợi ý"], ...cb.filter((x) => x.loai === m).map((x) => [x.muc === "sai" ? "Cần sửa" : x.muc === "nghi" ? "Nên kiểm tra" : "Để biết", x.i, x.v, x.t, x.h, ngayVN(x.n), x.tuoi ?? "", x.lyDo, x.goiY])],
   })), { toast, fail });
   return (
-    <div className="grid gap-2 rounded-lg border border-warn/40 bg-warn/5 p-2.5">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <TriangleAlert className="h-4 w-4 text-warn" /><b className="text-sm">Cảnh báo vị trí cuộn</b>
-        <span className="text-muted-foreground"><b className="text-bad">{canSua}</b> dòng cần sửa · <b className="text-warn">{nghi}</b> nên kiểm tra</span>
-        <Button size="sm" variant="outline" className="ml-auto" onClick={xuat}><Download />Xuất Excel</Button>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
+    <div className="grid gap-2 rounded-lg border border-warn/40 bg-warn/5 px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <TriangleAlert className="h-4 w-4 text-warn" /><b>Cảnh báo vị trí</b>
+        <span className="text-muted-foreground"><b className="text-bad">{canSua}</b> cần sửa · <b className="text-warn">{nghi}</b> nên kiểm tra</span>
         {LOAI_CANH_BAO.filter(([m]) => dem[m]).map(([m, ten, muc]) => (
-          <button key={m} type="button" onClick={() => setTab(tab === m ? null : m)} className={cn("rounded-md border px-2.5 py-1 text-xs font-medium transition-colors", tab === m ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
+          <button key={m} type="button" onClick={() => setTab(tab === m ? null : m)} className={cn("rounded-md border px-2 py-0.5 text-xs font-medium transition-colors", tab === m ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
             {ten} <Badge tone={MUC_TONE[muc]} className="ml-1">{so(dem[m], 0)}</Badge>
           </button>
         ))}
+        <Button size="sm" variant="outline" className="ml-auto h-7 px-2" onClick={xuat} title="Xuất cảnh báo ra Excel"><Download />Excel</Button>
       </div>
       {tab && <>
         <p className="text-xs text-muted-foreground">{MO_TA_CB(kho)[tab]}</p>
@@ -185,7 +173,7 @@ export default function BanDoCuonHSPM({ sua }) {
   const lay2d = useMemo(() => (laHSPM ? boCuc2D(gianHien, (g) => sd.gian.find((r) => r.nam?.gian === g.ma) || null, { d, gapLine: GIAN_LINE[gianLine][1] }) : boCucKho(sd.gian, kho.boCuc, { d, gapLine: GIAN_LINE[gianLine][1], chiGian: gianMa })), [sd, gianMa, d, gianLine]); // eslint-disable-line react-hooks/exhaustive-deps
   const soDoRef = useRef(null);
   const mau3d = useCallback((x) => (che === "tuoi" ? mauO(x) : MAU_LAP.co), [che]);
-  const nhan = NHAN_BAC(nguong), t = sd.tong;
+  const t = sd.tong;
   const cuRef = useRef(null), vpRef = useRef(null), timRef = useRef(null), tay = useKeoTay(vpRef);
   const [trogiup, setTroGiup] = useState(false), [toanMan, setToanMan] = useState(false);
 
@@ -278,48 +266,49 @@ export default function BanDoCuonHSPM({ sua }) {
       )
   );
   const chonKho = (
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chọn kho">
-        {DS_KHO.map((k) => <button key={k.ma} type="button" role="tab" aria-selected={k.ma === khoMa} onClick={() => doiKho(k.ma)} className={cn("rounded-md border px-4 py-1.5 text-sm font-semibold transition-colors", k.ma === khoMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{k.ma}</button>)}
-        <span className="text-xs text-muted-foreground">{laHSPM ? "Kho HSPM: gian A, B, C, D" : kho.ma === "HRC1" ? "Kho HRC1: gian KA, KB, KC" : "Kho HRC2: khu NA, NB, NC, ND, NE, NF, NG"} · dùng chung một file tồn SAP</span>
-      </div>
+    <div className="inline-flex shrink-0 overflow-hidden rounded-md border" role="tablist" aria-label="Chọn kho">
+      {DS_KHO.map((k) => <button key={k.ma} type="button" role="tab" aria-selected={k.ma === khoMa} onClick={() => doiKho(k.ma)} title={k.ma === "HSPM" ? "Kho HSPM: gian A, B, C, D" : k.ma === "HRC1" ? "Kho HRC1: gian KA, KB, KC" : "Kho HRC2: khu NA … NG"} className={cn("h-8 px-3 text-xs font-bold transition-colors", k.ma === khoMa ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{k.ma}</button>)}
+    </div>
   );
   const thanhGian = (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {[[null, "Toàn kho", t.coCuon, t.o], ...gianThuong.map((g) => { const cs = conCua(g); return [g.ma, g.ten, g.coCuon + cs.reduce((a, r) => a + r.coCuon, 0), g.o + cs.reduce((a, r) => a + r.o, 0)]; })].map(([ma, ten, co, o]) => (
-          <button key={ma ?? "all"} type="button" onClick={() => setGianMa(ma)} className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors", ma === gianMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
+          <button key={ma ?? "all"} type="button" onClick={() => setGianMa(ma)} className={cn("rounded-md border px-2.5 py-1 text-xs font-medium transition-colors", ma === gianMa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>
             {ten} <span className="ml-1 text-xs tabular-nums opacity-80">{co}/{o}</span>
           </button>
         ))}
-        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Chế độ xem">Chế độ xem
-          {[["tuoi", "Theo tuổi tồn"], ["lap", "Theo lấp đầy"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={che === k} onClick={() => setChe(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", che === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Chế độ xem" title="Chế độ xem (phím V)">Xem
+          {[["tuoi", "Tuổi tồn"], ["lap", "Lấp đầy"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={che === k} onClick={() => setChe(k)} className={cn("h-7 rounded-md border px-2 text-xs font-medium", che === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div>
         {CHO_PHEP_3D && <div className="flex items-center gap-1 text-xs text-muted-foreground" role="tablist" aria-label="Kiểu hiển thị">Kiểu
-          {[["2d", "2D"], ["3d", "3D"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={kieu === k} onClick={() => setKieu(k)} className={cn("h-8 rounded-md border px-2.5 font-medium", kieu === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
+          {[["2d", "2D"], ["3d", "3D"]].map(([k, ten]) => <button key={k} type="button" role="tab" aria-selected={kieu === k} onClick={() => setKieu(k)} className={cn("h-7 rounded-md border px-2 text-xs font-medium", kieu === k ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div>}
         {kieu === "3d" && <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={hienTrong} onChange={(e) => setHienTrong(e.target.checked)} />Hiện ô trống</label>}
-        {kieu === "2d" && <><div className="flex items-center gap-1 text-xs text-muted-foreground">Giãn line
-          {GIAN_LINE.map(([ten], i) => <button key={ten} type="button" onClick={() => setGianLine(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === gianLine ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        {kieu === "2d" && <><div className="flex items-center gap-1 text-xs text-muted-foreground" title="Khoảng cách giữa các line">Giãn
+          {GIAN_LINE.map(([ten], i) => <button key={ten} type="button" onClick={() => setGianLine(i)} className={cn("h-7 rounded-md border px-2 text-xs font-medium", i === gianLine ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">Cỡ cuộn
-          {ZOOM.map(([ten], i) => <button key={ten} type="button" onClick={() => setZoom(i)} className={cn("h-8 rounded-md border px-2.5 font-medium", i === zoom ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
+        <div className="flex items-center gap-1 text-xs text-muted-foreground" title="Cỡ cuộn (phím + / −, hoặc Ctrl + lăn chuột)">Cỡ
+          {ZOOM.map(([ten], i) => <button key={ten} type="button" onClick={() => setZoom(i)} className={cn("h-7 rounded-md border px-2 text-xs font-medium", i === zoom ? "border-primary bg-primary/15 text-primary" : "bg-card hover:bg-accent")}>{ten}</button>)}
         </div></>}
       </div>
   );
   return (
-    <div className="grid gap-3">
-      {!toanMan && chonKho}
-      <div className="flex flex-wrap items-center gap-2">
-        <form onSubmit={timCuon} className="flex items-center gap-1.5">
-          <div className="relative"><Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" /><Input ref={timRef} value={tim} onChange={(e) => setTim(e.target.value)} placeholder={`Tìm ID cuộn hoặc vị trí (${kho.vd})`} className="w-64 pl-8" /></div>
-          <Button type="submit" size="sm" variant="outline"><Crosshair />Định vị</Button>
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        {!toanMan && chonKho}
+        <form onSubmit={timCuon} className="flex items-center gap-1">
+          <div className="relative"><Search className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" /><Input ref={timRef} value={tim} onChange={(e) => setTim(e.target.value)} placeholder={`Tìm ID / vị trí (${kho.vd})`} className="h-8 w-52 pl-7 text-xs" /></div>
+          <Button type="submit" size="sm" variant="outline" className="h-8 px-2" title="Định vị cuộn trên sơ đồ"><Crosshair /></Button>
         </form>
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Số ngày lưu chứa để đổi sang màu vàng / cam / đỏ">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground" title="Số ngày lưu chứa để đổi sang màu vàng / cam / đỏ">
           Ngưỡng ngày
-          {[0, 1, 2].map((i) => <Input key={i} type="number" min={1} value={nguong[i]} onChange={(e) => setNguong((n) => { const m = [...n]; m[i] = Math.max(1, +e.target.value || 1); return m; })} className="h-8 w-16 px-1.5 text-center" />)}
+          {[0, 1, 2].map((i) => <Input key={i} type="number" min={1} value={nguong[i]} onChange={(e) => setNguong((n) => { const m = [...n]; m[i] = Math.max(1, +e.target.value || 1); return m; })} className="h-8 w-12 px-1 text-center text-xs" />)}
         </div>
-        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setToanMan(true)} title="Xem sơ đồ toàn màn hình (phím M)"><Maximize2 />Toàn màn hình</Button>
-        <Button size="sm" variant={trogiup ? "default" : "outline"} onClick={() => setTroGiup((v) => !v)} title="Phím tắt (phím ?)"><Keyboard />Phím tắt</Button>
-        <Button size="sm" variant={nhap ? "default" : "outline"} onClick={() => setNhap((v) => !v)}><Upload />Nhập file tồn SAP</Button>
+        <div className="ml-auto flex items-center gap-1">
+          <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => setToanMan(true)} title="Xem sơ đồ toàn màn hình (phím M)"><Maximize2 /></Button>
+          <Button size="sm" variant={trogiup ? "default" : "outline"} className="h-8 px-2" onClick={() => setTroGiup((v) => !v)} title="Phím tắt (phím ?)"><Keyboard /></Button>
+          <Button size="sm" variant={nhap ? "default" : "outline"} className="h-8" onClick={() => setNhap((v) => !v)}><Upload />Nhập file SAP</Button>
+        </div>
       </div>
       {trogiup && (
         <div className="grid gap-x-6 gap-y-1 rounded-lg border bg-card p-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
@@ -335,47 +324,38 @@ export default function BanDoCuonHSPM({ sua }) {
 
       {!du && !nhap && <Empty>Chưa có dữ liệu tồn cuộn của {kho.ma}. Bấm <b>Nhập file tồn SAP</b> (file có ID cuộn + vị trí) để xem sơ đồ; sơ đồ bên dưới đang để trống theo cấu trúc kho. Nếu đã nhập mà vẫn trống: cần chạy SQL 46 trong Supabase.</Empty>}
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-        <The nhan="Vị trí theo sơ đồ" gt={so(t.o, 0)} phu={`${sd.gian.length} gian`} />
-        <The nhan="Có cuộn" gt={so(t.coCuon, 0)} phu={`${T(t.tan, 0)} t · lấp đầy ${t.lapDay == null ? "—" : pct(t.lapDay)}`} tone="ok" />
-        <The nhan="Ô trống" gt={so(t.trong, 0)} phu="còn xếp được" />
-        <The nhan={`Tồn lâu ≥ ${nguong[2]} ngày`} gt={so(t.theoBac[3], 0)} phu={`${T(t.tanTheoBac[3], 0)} t`} tone={t.theoBac[3] ? "bad" : undefined} />
-        <The nhan="Dữ liệu tồn ngày" gt={ngayVN(du?.ngay)} phu={du ? `${so(du.so_cuon ?? du.cuon.length, 0)} cuộn trong file` : "chưa có"} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-1.5 text-xs">
+        <span title="Số vị trí theo sơ đồ"><b className="text-sm tabular-nums">{so(t.o, 0)}</b> <span className="text-muted-foreground">vị trí</span></span>
+        <span><b className="text-sm tabular-nums text-ok">{so(t.coCuon, 0)}</b> có cuộn <span className="text-muted-foreground">· {T(t.tan, 0)} t · lấp đầy {t.lapDay == null ? "—" : pct(t.lapDay)}</span></span>
+        <span><b className="text-sm tabular-nums">{so(t.trong, 0)}</b> <span className="text-muted-foreground">ô trống</span></span>
+        <span className={cn(t.theoBac[3] && "text-bad")}>tồn lâu ≥ {nguong[2]} ngày <b className="tabular-nums">{so(t.theoBac[3], 0)}</b> <span className="text-muted-foreground">· {T(t.tanTheoBac[3], 0)} t</span></span>
+        <span className="text-muted-foreground">Tồn ngày <b className="text-foreground">{ngayVN(du?.ngay)}</b> · {du ? `${so(du.so_cuon ?? du.cuon.length, 0)} cuộn` : "chưa có"}</span>
+        <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+          {che === "tuoi" ? <>
+            {[`< ${nguong[0]}`, `${nguong[0]}–${nguong[1] - 1}`, `${nguong[1]}–${nguong[2] - 1}`, `≥ ${nguong[2]}`].map((n, i) => <span key={n} className="inline-flex items-center gap-1" title={`${NHAN_BAC(nguong)[i]}: ${t.theoBac[i]} cuộn`}><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: MAU[i] }} />{n} <b className="tabular-nums">{t.theoBac[i]}</b></span>)}
+            {t.khongNgay > 0 && <span className="inline-flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: MAU_KHONG_NGAY }} />không ngày <b className="tabular-nums">{t.khongNgay}</b></span>}
+          </> : <span className="text-muted-foreground" title={`Số % cuối mỗi line = mức lấp đầy (xanh dưới ${pct(NGUONG_KHO.vang)}, vàng từ ${pct(NGUONG_KHO.vang)}, đỏ từ ${pct(NGUONG_KHO.do)})`}><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: MAU_LAP.co }} />có cuộn · % cuối line = lấp đầy</span>}
+          <span className="inline-flex items-center gap-1 text-muted-foreground"><i className="inline-block h-2.5 w-2.5 rounded-full border border-muted-foreground/40" />trống</span>
+          <span className="inline-flex items-center gap-1 text-muted-foreground"><i className="inline-block h-2.5 w-2.5 rounded-full ring-2 ring-amber-400" />trùng vị trí</span>
+        </span>
       </div>
 
       {du && (() => {
-        const r = doiSoatCuon(sd), moTab = { trung: "trung", sai: "sai", khac: "khac", khongViTri: "khongViTri" };
+        const r = doiSoatCuon(sd), moTab = { trung: "trung", sai: "sai", khac: "khac", khongViTri: "khongViTri" }, mauNhom = ["#3b82f6", "#f59e0b", "#ef4444", "#64748b", "#a855f7"], tenNgan = { ve: "Lên sơ đồ", trung: "Trùng ô", sai: "Sai quy định", khac: "Kho / khu khác", khongViTri: "Chưa có vị trí" };
         return (
-          <div className="rounded-lg border bg-card p-3" title="Mọi cuộn trong file thuộc đúng một nhóm, tổng các nhóm bằng số cuộn lấy vào">
-            <div className="mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-              <b className="text-sm text-foreground">Đối soát số cuộn lấy vào</b>
-              <span>Tồn ngày {ngayVN(du.ngay)} · <b className="text-foreground tabular-nums">{so(r.tong, 0)}</b> cuộn · <b className="text-foreground tabular-nums">{T(r.tongTan, 0)}</b> t</span>
-              {!r.khop && <span className="font-semibold text-bad">Tổng các nhóm không khớp, báo lại để kiểm tra</span>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-1.5 text-xs" title="Mọi cuộn trong file thuộc đúng một nhóm, tổng các nhóm bằng số cuộn lấy vào">
+            <b>Đối soát</b><span className="text-muted-foreground"><b className="text-foreground tabular-nums">{so(r.tong, 0)}</b> cuộn · {T(r.tongTan, 0)} t =</span>
+            <div className="flex h-2 w-36 overflow-hidden rounded-full bg-muted" aria-hidden>
+              {r.nhom.map((x, i) => x.n > 0 && <div key={x.k} style={{ width: `${(x.n / Math.max(1, r.tong)) * 100}%`, background: mauNhom[i] }} />)}
             </div>
-            <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-              {r.nhom.map((x, i) => x.n > 0 && <div key={x.k} style={{ width: `${(x.n / Math.max(1, r.tong)) * 100}%`, background: ["#3b82f6", "#f59e0b", "#ef4444", "#64748b", "#a855f7"][i] }} />)}
-            </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-              {r.nhom.map((x, i) => (
-                <button key={x.k} type="button" disabled={x.k === "ve" || !x.n} onClick={() => setXem(moTab[x.k])} className={cn("inline-flex items-center gap-1.5", x.k !== "ve" && x.n > 0 && "underline decoration-dotted")} title={x.k === "ve" ? "Đã nằm trên sơ đồ" : "Bấm để xem danh sách"}>
-                  <i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: ["#3b82f6", "#f59e0b", "#ef4444", "#64748b", "#a855f7"][i] }} />{x.ten} <b className="tabular-nums">{so(x.n, 0)}</b><span className="text-muted-foreground tabular-nums">· {T(x.t, 0)} t</span>
-                </button>))}
-            </div>
+            {r.nhom.map((x, i) => (
+              <button key={x.k} type="button" disabled={x.k === "ve" || !x.n} onClick={() => setXem(moTab[x.k])} className={cn("inline-flex items-center gap-1", x.k !== "ve" && x.n > 0 && "underline decoration-dotted")} title={x.k === "ve" ? `Đã nằm trên sơ đồ · ${T(x.t, 0)} t` : `Bấm để xem danh sách · ${T(x.t, 0)} t`}>
+                <i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: mauNhom[i] }} />{tenNgan[x.k]} <b className="tabular-nums">{so(x.n, 0)}</b>
+              </button>))}
+            {!r.khop && <span className="font-semibold text-bad">Tổng các nhóm không khớp, báo lại để kiểm tra</span>}
           </div>
         );
       })()}
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        {che === "tuoi" ? <>
-          {nhan.map((n, i) => <span key={n} className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full" style={{ background: MAU[i] }} />{n} <b className="tabular-nums">{t.theoBac[i]}</b></span>)}
-          <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full" style={{ background: MAU_KHONG_NGAY }} />Không có ngày <b className="tabular-nums">{t.khongNgay}</b></span>
-        </> : <>
-          <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full" style={{ background: MAU_LAP.co }} />Có cuộn <b className="tabular-nums">{t.coCuon}</b></span>
-          <span className="text-muted-foreground">Số % cuối mỗi line = mức lấp đầy (xanh dưới {pct(NGUONG_KHO.vang)}, vàng từ {pct(NGUONG_KHO.vang)}, đỏ từ {pct(NGUONG_KHO.do)})</span>
-        </>}
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full border border-muted-foreground/30" />Trống <b className="tabular-nums">{t.trong}</b></span>
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-full ring-2 ring-amber-400" />Trùng vị trí</span>
-      </div>
 
       <CanhBao cb={cb} khac={sd.khac} kho={kho} tab={xem} setTab={setXem} onChon={setChon} onDinhVi={dinhVi} ngayDL={du?.ngay} />
 
@@ -395,7 +375,7 @@ export default function BanDoCuonHSPM({ sua }) {
       )}
       <CanvasSoDo ref={soDoRef} vpRef={vpRef} layout={lay2d} mau={mau3d} che={che} lapMuc={mucDay} chon={chon} dich={dich} onChon={setChon} onPointerDown={tay.onPointerDown}
         title="Kéo chuột để di chuyển · phím ? xem phím tắt"
-        wrapClass={cn("rounded-lg border bg-muted/10", tay.dang ? "cursor-grabbing" : "cursor-grab", kieu === "3d" && "hidden", toanMan && "min-h-0 flex-1")} wrapStyle={toanMan ? undefined : { height: "min(76vh, 880px)", minHeight: 360 }} />
+        wrapClass={cn("rounded-lg border bg-muted/10", tay.dang ? "cursor-grabbing" : "cursor-grab", kieu === "3d" && "hidden", toanMan && "min-h-0 flex-1")} wrapStyle={toanMan ? undefined : { height: "max(440px, calc(100dvh - 300px))" }} />
       </div>
 
       {lau.length > 0 && (
