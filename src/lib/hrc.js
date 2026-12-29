@@ -100,7 +100,7 @@ export const BO_CUC_HRC1 = { nhanGian: true, hang: [
 // Cửa thứ n của hai hàng cùng vị trí ngang: 01 ↔ 09, 02 ↔ 08, 03 ↔ 07.
 export const BO_CUC_HRC2 = { nhanGian: false, hang: [
   { khoi: [{ cua: "CỬA SỐ\n01" }, { g: "NF", duoi: "NFRAY" }, { cua: "CỬA SỐ\n02" }, { g: "NE" }, { tt: "DÂY CHUYỀN\nNM CÁN" }, { g: "NC" }, { cua: "CỬA SỐ\n03" }, { g: "NB" }] },
-  { bang: "BÀN CON LĂN" },
+  { bang: "BÀN CON LĂN", cua: [1, 2] },   // chỉ dài từ cửa 08 đến cửa 07 (anh Sỹ 29/12/2026)
   { khoi: [{ cua: "CỬA SỐ\n09" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n08" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n07" }, { g: "NA" }] },
 ] };
 

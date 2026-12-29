@@ -125,6 +125,7 @@ describe("bố cục mặt bằng HRC", () => {
     expect(l2.nhan.filter((n) => n.loai === "cua")).toHaveLength(6); expect(l2.gians).toEqual([]);
     const cua = (t) => l2.nhan.find((n) => n.ten === `CỬA SỐ\n${t}`);
     for (const [tren, duoi] of [["01", "09"], ["02", "08"], ["03", "07"]]) { expect(cua(tren).x).toBe(cua(duoi).x); expect(cua(tren).y).toBeLessThan(cua(duoi).y); }   // cửa đối xứng trên / dưới
+    expect(bang.x).toBe(cua("08").x); expect(bang.x + bang.w).toBe(cua("07").x + cua("07").w);                         // bàn con lăn chỉ dài từ cửa 08 đến cửa 07
     expect(k("NA").x).toBeGreaterThan(cua("07").x); expect(k("NB").x).toBeGreaterThan(cua("03").x); expect(k("ND").x).toBeGreaterThan(cua("08").x);
   });
   it("xem riêng một gian: chỉ khối của gian đó (kèm ray, KB4), bỏ chú thích", () => {

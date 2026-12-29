@@ -70,7 +70,7 @@ export function boCucKho(tatCa, spec, opts = {}) {
   // Bước 1: chọn khối của từng hàng, tính bề rộng để dóng cột theo cửa
   const hangs = [];
   for (const hg of spec.hang) {
-    if (hg.bang) { if (!chiGian) hangs.push({ bang: hg.bang }); continue; }
+    if (hg.bang) { if (!chiGian) hangs.push({ bang: hg.bang, cua: hg.cua }); continue; }
     const items = [];
     for (const b of hg.khoi) {
       if (!b.g) {
@@ -98,7 +98,7 @@ export function boCucKho(tatCa, spec, opts = {}) {
   // Bước 2: vẽ từng hàng
   let y = T.gap, rong = x0;
   for (const h of hangs) {
-    if (h.bang) { bang.push({ y, ten: h.bang }); y += T.bangH + T.gapGian; continue; }
+    if (h.bang) { bang.push({ y, ten: h.bang, cua: h.cua }); y += T.bangH + T.gapGian; continue; }
     const yTop = y, yK = y + (h.coRay ? hRay + T.gapRay : 0), chu = []; let yMax = yK;
     h.seg.forEach((ds, i) => {
       let x = colX[i];
@@ -125,7 +125,11 @@ export function boCucKho(tatCa, spec, opts = {}) {
     }
     y = yTop + hMax + T.gapGian;
   }
-  for (const b of bang) nhan.push({ x: x0, y: b.y, w: Math.max(200, rong - x0), h: T.bangH, ten: b.ten, loai: "bang" });
+  const xCua = (i) => colX[i] + colW[i] + T.gap; // mép trái của cửa thứ i
+  for (const b of bang) { // bàn con lăn: `cua: [a, b]` = chỉ dài từ cửa thứ a đến hết cửa thứ b (HRC2: cửa 08 đến cửa 07); không có thì dài hết bề rộng
+    const [a, z] = b.cua || [], co = a != null && z != null && colX[a] != null && colX[z] != null;
+    nhan.push({ x: co ? xCua(a) : x0, y: b.y, w: co ? xCua(z) + cuaW[z] - xCua(a) : Math.max(200, rong - x0), h: T.bangH, ten: b.ten, loai: "bang" });
+  }
   return ketQua(ctx, rong, y - T.gapGian, gians, nhan);
 }
 
