@@ -10,7 +10,7 @@ const ctxMoi = (opts) => {
   return { T, d, hLine, buoc: hLine + T.gapLine, cells: [], lines: [], khus: [], rays: [] };
 };
 // gm: mã gian chứa khu; trả { w, h }. ray (tuỳ chọn): khu ray chen sau `sauLine` line đầu (HSPM). tieuDe: tiêu đề thay cho "Khu n" (HRC2)
-function khoiKhu(ctx, gm, k, kx, y0, { ray = null, sauLine = 0, tieuDe = null, wMin = 0 } = {}) {
+function khoiKhu(ctx, gm, k, kx, y0, { ray = null, sauLine = 0, tieuDe = null, wMin = 0, tuDuoi = false } = {}) {
   const { T, d, hLine, buoc, cells, lines, khus, rays } = ctx;
   const cot = Math.max(...k.lines.map((l) => l.p), ...(ray ? ray.lines.map((l) => l.p) : [0]));
   const w = Math.max(2 * T.pad + cot * d + T.lblW, T.khuMin, wMin), lx = kx + T.pad; // khuMin: đủ chỗ cho dòng tiêu đề khi cuộn vẽ nhỏ (HRC)
@@ -21,7 +21,8 @@ function khoiKhu(ctx, gm, k, kx, y0, { ray = null, sauLine = 0, tieuDe = null, w
     lines.push({ ma: l.ma, line: l.line, ray: laRay, x: lx - 2, y: ly, w: l.p * d + 4, h: hLine, lblX: lx + Math.max(cot * d, w - 2 * T.pad - T.lblW) + 8, /* khối kéo dài (wMin): số line dạt về mép phải khối */  coCuon: l.coCuon, soO: l.soO, lau: l.lau, iDau, iCuoi: cells.length });
     y += buoc;
   };
-  const tren = ray ? k.lines.slice(0, sauLine) : k.lines, duoi = ray ? k.lines.slice(sauLine) : [];
+  const dsLine = tuDuoi ? [...k.lines].reverse() : k.lines, // tuDuoi (HRC): line 01 ở DƯỚI cùng, đánh số lên trên
+    tren = ray ? dsLine.slice(0, sauLine) : dsLine, duoi = ray ? dsLine.slice(sauLine) : [];
   tren.forEach((l) => datLine(l, false));
   if (ray) { // khu CÓ dãy Ray: chen dãy ray giữa line `sauLine` và line kế. Khu KHÔNG có ray (VD khu 3 gian A) không chừa khoảng trống: các line nối liền, khu thấp bằng các khu còn lại (anh Sỹ 29/12/2026)
     const ry = y; y += T.rayHdr + T.rayPad;
@@ -65,7 +66,7 @@ export function boCuc2D(gianHien, rayCua = () => null, opts = {}) {
 export function boCucKho(tatCa, spec, opts = {}) {
   const { chiGian = null, ...rest } = opts, ctx = ctxMoi({ khuMin: 340, ...rest }), T = ctx.T, d = T.d, gians = [], nhan = [], bang = [];
   const tim = (ma) => tatCa.find((g) => g.ma === ma), thuoc = (g) => g.nam?.gian ?? g.ma, hien = (ma) => { const g = tim(ma); return !!g && (!chiGian || thuoc(g) === chiGian); };
-  const x0 = spec.nhanGian ? T.gianW + T.gap : T.gap, hRay = 2 * T.pad + T.hdr + ctx.hLine;
+  const tuDuoi = !!spec.lineTuDuoi, x0 = spec.nhanGian ? T.gianW + T.gap : T.gap, hRay = 2 * T.pad + T.hdr + ctx.hLine;
   const rongK = (k) => Math.max(2 * T.pad + Math.max(...k.lines.map((l) => l.p)) * d + T.lblW, T.khuMin);
   // Bước 1: chọn khối của từng hàng, tính bề rộng để dóng cột theo cửa
   const hangs = [];
@@ -105,13 +106,13 @@ export function boCucKho(tatCa, spec, opts = {}) {
       const wMin = ds.length === 1 ? colW[i] : 0; // một khối một cột: kéo dài cho bằng bề rộng cột (không để trống bên phải, các hàng đối xứng nhau)
       for (const it of ds) {
         if (it.loai !== "khu") {
-          const w = wMin || it.w; if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin });
+          const w = wMin || it.w; if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin, tuDuoi });
           chu.push({ x, y: it.rayTren ? yK : yTop, w, ten: it.ten, loai: "tt" }); x += w + T.gap; continue;
         }
-        if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin }); // ray song song, ngay trên khu cùng số
+        if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin, tuDuoi }); // ray song song, ngay trên khu cùng số
         let cuoi = yK;
-        if (it.k) { cuoi = yK + khoiKhu(ctx, it.g.ma, it.k, x, yK, { tieuDe: spec.nhanGian ? null : it.g.ten, wMin }).h; }
-        if (it.rd) cuoi += T.gapRay + khoiKhu(ctx, it.rd.ma, it.rd.khu[0], x, cuoi + T.gapRay, { tieuDe: it.rd.ten, wMin }).h; // ray nằm dưới gian của nó
+        if (it.k) { cuoi = yK + khoiKhu(ctx, it.g.ma, it.k, x, yK, { tieuDe: spec.nhanGian ? null : it.g.ten, wMin, tuDuoi }).h; }
+        if (it.rd) cuoi += T.gapRay + khoiKhu(ctx, it.rd.ma, it.rd.khu[0], x, cuoi + T.gapRay, { tieuDe: it.rd.ten, wMin, tuDuoi }).h; // ray nằm dưới gian của nó
         yMax = Math.max(yMax, cuoi); x += (wMin || it.w) + T.gap;
       }
       rong = Math.max(rong, colX[i] + h.rongSeg[i]);

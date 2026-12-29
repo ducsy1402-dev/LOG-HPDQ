@@ -91,15 +91,16 @@ export const CAU_TRUC_HRC2 = [
 // ---- Bố cục mặt bằng (đọc bởi boCucKho ở hspm2d.js). Khối xếp TRÁI → PHẢI trong mỗi hàng; hàng xếp TỪ TRÊN XUỐNG. `g` = mã gian, `so` = số khu; tt / cua / bang = chữ chú thích (không có cuộn) ----
 // HRC1 (anh Sỹ 29/12/2026): khu cùng số ở KA, KB, KC nằm CÙNG cột. Khu 2 của KA và KC là NHÀ MÁY (RECOIL / SKIN), khu 2 của KB là KB10–KB18; khu 3 của KA, KC là KA10–KA18, KC10–KC18.
 // Cột `c`: 0 = KB4 (khu 4) · 1 = khu 3 · 2 = khu 2 · 3 = khu 1. `ray` = gian ray vẽ ngay trên khối (ray khu n song song khu n)
-export const BO_CUC_HRC1 = { nhanGian: true, hang: [
-  { gian: "KA", khoi: [{ g: "KA", so: 3, ray: "KARAY", c: 1 }, { tt: "NHÀ MÁY\nRECOIL", so: 2, ray: "KARAY", c: 2 }, { g: "KA", so: 1, ray: "KARAY", c: 3 }] },
-  { gian: "KB", khoi: [{ g: "KB4", c: 0 }, { g: "KB", so: 3, ray: "KBRAY", c: 1 }, { g: "KB", so: 2, ray: "KBRAY", c: 2 }, { g: "KB", so: 1, ray: "KBRAY", c: 3 }] },
+// Anh Sỹ 29/12/2026: gian KC ở TRÊN, KB giữa, KA ở DƯỚI; số line đánh từ DƯỚI lên trên (`lineTuDuoi`: line 01 nằm dưới cùng của mỗi khu).
+export const BO_CUC_HRC1 = { nhanGian: true, lineTuDuoi: true, hang: [
   { gian: "KC", khoi: [{ g: "KC", so: 3, ray: "KCRAY", c: 1 }, { tt: "NHÀ MÁY\nSKIN", so: 2, ray: "KCRAY", c: 2 }, { g: "KC", so: 1, ray: "KCRAY", c: 3 }] },
+  { gian: "KB", khoi: [{ g: "KB4", c: 0 }, { g: "KB", so: 3, ray: "KBRAY", c: 1 }, { g: "KB", so: 2, ray: "KBRAY", c: 2 }, { g: "KB", so: 1, ray: "KBRAY", c: 3 }] },
+  { gian: "KA", khoi: [{ g: "KA", so: 3, ray: "KARAY", c: 1 }, { tt: "NHÀ MÁY\nRECOIL", so: 2, ray: "KARAY", c: 2 }, { g: "KA", so: 1, ray: "KARAY", c: 3 }] },
 ] };
-// HRC2 (anh Sỹ 29/12/2026): xoay 180° so với bản vẽ gốc: NA ở góc DƯỚI PHẢI, hàng trên là NF · NE · NC · NB, hàng dưới là NG · ND · NA; bàn con lăn ở giữa; ray vẫn nằm dưới gian của nó.
+// HRC2 (anh Sỹ 29/12/2026): xoay 180° so với bản vẽ gốc: NA ở góc DƯỚI PHẢI, hàng trên là NF · NE · NC · NB, hàng dưới là NG · ND · NA; bàn con lăn ở giữa; ray NF nằm TRÊN khu NF (anh Sỹ 29/12/2026), ray ND, NG vẫn nằm dưới gian; số line đánh từ DƯỚI lên trên.
 // Cửa thứ n của hai hàng cùng vị trí ngang: 01 ↔ 09, 02 ↔ 08, 03 ↔ 07.
-export const BO_CUC_HRC2 = { nhanGian: false, hang: [
-  { khoi: [{ cua: "CỬA SỐ\n01" }, { g: "NF", duoi: "NFRAY" }, { cua: "CỬA SỐ\n02" }, { g: "NE" }, { tt: "DÂY CHUYỀN\nNM CÁN" }, { g: "NC" }, { cua: "CỬA SỐ\n03" }, { g: "NB" }] },
+export const BO_CUC_HRC2 = { nhanGian: false, lineTuDuoi: true, hang: [
+  { khoi: [{ cua: "CỬA SỐ\n01" }, { g: "NF", so: 1, ray: "NFRAY" }, { cua: "CỬA SỐ\n02" }, { g: "NE" }, { tt: "DÂY CHUYỀN\nNM CÁN" }, { g: "NC" }, { cua: "CỬA SỐ\n03" }, { g: "NB" }] },
   { bang: "BÀN CON LĂN", cua: [1, 2] },   // chỉ dài từ cửa 08 đến cửa 07 (anh Sỹ 29/12/2026)
   { khoi: [{ cua: "CỬA SỐ\n09" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n08" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n07" }, { g: "NA" }] },
 ] };

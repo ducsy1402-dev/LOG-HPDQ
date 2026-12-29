@@ -106,13 +106,13 @@ describe("bố cục mặt bằng HRC", () => {
   it("mỗi ô của sơ đồ có đúng một toạ độ", () => {
     for (const [lay, sd] of [[l1, s1], [l2, s2]]) { const tong = sd.gian.reduce((s, g) => s + g.o, 0); expect(lay.cells).toHaveLength(tong); expect(lay.cellByMa.size).toBe(tong); }
   });
-  it("HRC1: gian KA, KB, KC từ trên xuống; khu 1 bên phải, khu 2, 3, 4 sang trái; ray phía trên gian", () => {
-    expect(l1.gians.map((g) => g.ma)).toEqual(["KA", "KB", "KC"]); expect(l1.gians[1].y).toBeGreaterThan(l1.gians[0].y);
+  it("HRC1: gian KC, KB, KA từ trên xuống; khu 1 bên phải, khu 2, 3, 4 sang trái; ray phía trên gian", () => {
+    expect(l1.gians.map((g) => g.ma)).toEqual(["KC", "KB", "KA"]); expect(l1.gians[1].y).toBeGreaterThan(l1.gians[0].y); expect(l1.gians[2].y).toBeGreaterThan(l1.gians[1].y);   // KC trên, KA dưới
     const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
     expect(k("KB", 1).x).toBeGreaterThan(k("KB", 2).x); expect(k("KB", 2).x).toBeGreaterThan(k("KB", 3).x); expect(k("KB", 3).x).toBeGreaterThan(k("KB4", 4).x);
     const ray = (so) => l1.khus.find((z) => z.gian === "KBRAY" && z.so === so); expect(l1.khus.filter((z) => z.gian === "KBRAY")).toHaveLength(3);
     for (const so of [1, 2, 3]) { expect(ray(so).x).toBe(k("KB", so).x); expect(ray(so).w).toBe(k("KB", so).w); expect(ray(so).y).toBeLessThan(k("KB", so).y); }   // ray khu n song song, ngay trên khu n
-    expect(l1.nhan.filter((n) => n.loai === "tt").map((n) => n.ten)).toEqual(["NHÀ MÁY\nRECOIL", "NHÀ MÁY\nSKIN"]);
+    expect(l1.nhan.filter((n) => n.loai === "tt").map((n) => n.ten)).toEqual(["NHÀ MÁY\nSKIN", "NHÀ MÁY\nRECOIL"]);
     expect(l1.gians[1].coCuon).toBe(3);                                                     // KB gồm cả KB4 và ray của nó
   });
   it("HRC2 xoay 180°: NA ở góc DƯỚI PHẢI; hàng trên NF · NE · NC · NB, bàn con lăn giữa, hàng dưới NG · ND · NA; ray nằm DƯỚI gian; cửa 01↔09, 02↔08, 03↔07", () => {
@@ -121,7 +121,7 @@ describe("bố cục mặt bằng HRC", () => {
     expect(k("NG").x).toBeLessThan(k("ND").x); expect(k("ND").x).toBeLessThan(k("NA").x);                                           // hàng dưới: NG · ND · NA (NA ngoài cùng bên phải)
     expect(k("NF").x).toBeLessThan(k("NE").x); expect(k("NE").x).toBeLessThan(k("NC").x); expect(k("NC").x).toBeLessThan(k("NB").x);   // hàng trên: NF · NE · NC · NB
     for (const g of ["ND", "NG"]) { expect(k(`${g}RAY`).x).toBe(k(g).x); expect(k(`${g}RAY`).y).toBeGreaterThan(k(g).y + k(g).h - 1); }
-    expect(k("NFRAY").y).toBeGreaterThan(k("NF").y + k("NF").h - 1); expect(k("NFRAY").y).toBeLessThan(bang.y);
+    expect(k("NFRAY").y).toBeLessThan(k("NF").y); expect(k("NFRAY").x).toBe(k("NF").x);   // ray NF nằm TRÊN khu NF
     expect(l2.nhan.filter((n) => n.loai === "cua")).toHaveLength(6); expect(l2.gians).toEqual([]);
     const cua = (t) => l2.nhan.find((n) => n.ten === `CỬA SỐ\n${t}`);
     for (const [tren, duoi] of [["01", "09"], ["02", "08"], ["03", "07"]]) { expect(cua(tren).x).toBe(cua(duoi).x); expect(cua(tren).y).toBeLessThan(cua(duoi).y); }   // cửa đối xứng trên / dưới
@@ -145,6 +145,11 @@ describe("bố cục mặt bằng HRC", () => {
     expect(k("ND").w).toBeGreaterThan(6 * 66 + 100); expect(k("NDRAY").w).toBe(k("ND").w); expect(k("NDRAY").x).toBe(k("ND").x);
     expect(k("NB").w).toBe(k("NA").w);
     const dong = nho.lines.find((l) => l.ma === "ND01"); expect(dong.lblX).toBeGreaterThan(k("ND").x + k("ND").w - 100);   // số line dạt về mép phải khối
+  });
+  it("số line đánh từ DƯỚI lên trên (HRC1 và HRC2): line 01 nằm dưới cùng của khu", () => {
+    const y = (lay, ma) => lay.lines.find((l) => l.ma === ma).y;
+    expect(y(l1, "KB10")).toBeGreaterThan(y(l1, "KB11")); expect(y(l1, "KB11")).toBeGreaterThan(y(l1, "KB18")); expect(y(l1, "KB4.1")).toBeGreaterThan(y(l1, "KB4.6")); expect(y(l1, "KA01")).toBeGreaterThan(y(l1, "KA09"));
+    expect(y(l2, "ND01")).toBeGreaterThan(y(l2, "ND06")); expect(y(l2, "NF01")).toBeGreaterThan(y(l2, "NF09"));
   });
   it("hồ sơ kho theo mã", () => { expect(khoTheoMa("HRC1")).toBe(KHO_HRC1); expect(khoTheoMa("khác").ma).toBe("HSPM"); });
 });
