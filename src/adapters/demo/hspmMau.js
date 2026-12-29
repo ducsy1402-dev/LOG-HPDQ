@@ -42,7 +42,7 @@ export const taoCuonMau = () => {
       }
     }
   }
-  ra.push({ i: "KA9990001", v: "NC02", t: 22.8, n: ngayLui(4), h: hang[0] }, { i: "DA9990002", v: "KA01", t: 23.4, n: ngayLui(8), h: hang[2] }, { i: "EA9990003", v: "", t: 21.9, n: ngayLui(2), h: hang[1] }, { i: "CA9990004", v: "", t: 22.2, n: ngayLui(2), h: hang[3] }, { i: "DA9990005", v: "HC4.02", t: 22.6, n: ngayLui(6), h: hang[0] }); // sai quy định / chưa có vị trí
+  ra.push({ i: "KA9990001", v: "NC02", t: 22.8, n: ngayLui(4), h: hang[0] }, { i: "DA9990002", v: "KA01", t: 23.4, n: ngayLui(8), h: hang[2] }, { i: "EA9990003", v: "", t: 21.9, n: ngayLui(2), h: hang[1] }, { i: "CA9990004", v: "", t: 22.2, n: ngayLui(2), h: hang[3] }, { i: "AA9990006", v: "KA02RAY", t: 22.1, n: ngayLui(3), h: hang[1] }, { i: "AA9990007", v: "KA02RAY", t: 22.3, n: ngayLui(3), h: hang[1] }, { i: "CA9990008", v: "KB03RAY", t: 22.5, n: ngayLui(40), h: hang[2] }, { i: "DA9990005", v: "HC4.02", t: 22.6, n: ngayLui(6), h: hang[0] }); // sai quy định / chưa có vị trí
   ra.push({ i: "5199990", v: "HA01X05", t: 22.4, n: ngayLui(9), h: hang[0] }); // một ô trùng vị trí để xem cảnh báo
   ra.push({ i: "5199991", v: "HZ99", t: 23.1, n: ngayLui(3), h: hang[1] }); // vị trí ghi sai (HSPM)
   return ra;

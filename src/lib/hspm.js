@@ -131,7 +131,7 @@ export function dungSoDo(cuon, { cauTruc, homNay, nguong = NGUONG_TUOI, kho = KH
     if (pl.k === "khongViTri") { khongViTri.push(x); continue; }
     if (pl.k === "khac") { khac.push({ ...x, lyDo: pl.lyDo }); continue; }
     if (pl.k === "sai") { ngoai.push({ ...x, lyDo: pl.lyDo }); continue; }
-    if (pl.k === "xep") { x.xepTheo = pl.gian; xep.push(x); continue; }
+    if (pl.k === "xep") { x.xepTheo = pl.gian; x.xepLine = pl.line; xep.push(x); continue; }
     const vt = pl.vt;
     if (!(vt.lop === "X" ? vt.vt % 2 === 1 : vt.lop === "Y" ? vt.vt % 2 === 0 : vt.vt % 2 === 1 && vt.vt >= 3) || vt.vt > maxVt) { ngoai.push({ ...x, lyDo: vt.vt > maxVt ? `Vị trí quá lớn (tối đa ${maxVt})` : "Vị trí không có trong sơ đồ (X lẻ, Y chẵn, Z lẻ từ 03)" }); continue; }
     x.vt = vt; cho.push(x);
@@ -141,7 +141,7 @@ export function dungSoDo(cuon, { cauTruc, homNay, nguong = NGUONG_TUOI, kho = KH
     let dau = 1;
     return { ma: g.ma, ten: g.ten, nam: g.nam || null, maLine: g.maLine, tuDuLieu: false, khu: g.khu.map((k, ki) => {
       const lines = []; for (let i = 0; i < k.line; i++) lines.push({ line: dau + i, p: k.cot ? k.cot[i] : k.pallet * CUON_MOI_PALLET, ma: maLine(g, dau + i, tienTo) });
-      dau += k.line; return { ten: k.ten, so: k.so ?? ki + 1, soLop: k.lop || 3, lines };
+      dau += k.line; return { ten: k.ten, so: k.so ?? ki + 1, soLop: k.lop || 3, an: !!k.an, lines };
     }) };
   });
   const timGian = (ma) => gian.find((g) => g.ma === ma);
@@ -169,14 +169,14 @@ export function dungSoDo(cuon, { cauTruc, homNay, nguong = NGUONG_TUOI, kho = KH
     }
   }
   // Cuộn chỉ ghi tên gian, không có lớp / vị trí (KB4 của HRC1): xếp LẦN LƯỢT vào gian, lớp X trước (hết các line mới lên lớp Y rồi Z); lên lớp trên là vượt sức chứa → cảnh báo
-  const xepTheo = new Map(); for (const x of xep) (xepTheo.get(x.xepTheo) || xepTheo.set(x.xepTheo, []).get(x.xepTheo)).push(x);
-  for (const [gm, ds] of xepTheo) {
-    const g = timGian(gm), oTrong = [];
-    for (const lop of ["X", "Y", "Z"]) for (const k of g?.khu || []) for (const l of k.lines) for (const v of viTriLop(lop, l.p)) oTrong.push({ l, lop, v });
+  const xepTheo = new Map(); for (const x of xep) { const kh = `${x.xepTheo}|${x.xepLine ?? ""}`; (xepTheo.get(kh) || xepTheo.set(kh, []).get(kh)).push(x); }
+  for (const [kh, ds] of xepTheo) {
+    const [gm, ln] = kh.split("|"), g = timGian(gm), oTrong = []; // ln: chỉ xếp vào line đó (ray của khu n); rỗng: cả gian
+    for (const lop of ["X", "Y", "Z"]) for (const k of g?.khu || []) for (const l of k.lines) { if (ln && l.line !== +ln) continue; if (k.soLop === 1 && lop !== "X") continue; for (const v of viTriLop(lop, l.p)) oTrong.push({ l, lop, v }); }
     ds.forEach((x, i) => {
       const o = oTrong[i];
-      if (!o) { ngoai.push({ ...x, lyDo: `${gm} đã đầy (${oTrong.length} ô), không còn chỗ xếp` }); return; }
-      const { xepTheo: _bo, ...tho } = x, ma = `${o.l.ma}${o.lop}${pad2(o.v)}`, y = { ...tho, vt: { gian: gm, line: o.l.line, lop: o.lop, vt: o.v, ma, xep: true } };
+      if (!o) { ngoai.push({ ...x, lyDo: `${gm}${ln ? ` khu ${ln}` : ""} đã đầy (${oTrong.length} ô), không còn chỗ xếp` }); return; }
+      const { xepTheo: _bo, xepLine: _bo2, ...tho } = x, ma = `${o.l.ma}${o.lop}${pad2(o.v)}`, y = { ...tho, vt: { gian: gm, line: o.l.line, lop: o.lop, vt: o.v, ma, xep: true } };
       if (theoId.has(String(x.i).trim().toLowerCase())) theoId.set(String(x.i).trim().toLowerCase(), y);
       datO.set(ma, y); if (o.lop !== "X") vuot.push(y);
     });
@@ -197,6 +197,7 @@ export function dungSoDo(cuon, { cauTruc, homNay, nguong = NGUONG_TUOI, kho = KH
           const ma = `${l.ma}${lop}${pad2(v)}`, cu = datO.get(ma) || null;
           if (lop === "Z" && k.soLop === 2 && !cu) continue; // khu chỉ có hai lớp: chỉ hiện Z khi thật sự có cuộn
           if (k.soLop === 1 && lop !== "X") continue;         // ray chỉ có lớp X
+          if (k.an && !cu) continue;                          // khu phụ (ray của khu chưa có trong bản vẽ): chỉ hiện ô khi có cuộn
           l.o[lop].push({ vt: v, ma, cuon: cu, trung: trung.has(ma) ? trung.get(ma).length - 1 : 0 });
           if (cu) { dem(l, cu); if (cu.bac === 3) l.lau++; }
         }

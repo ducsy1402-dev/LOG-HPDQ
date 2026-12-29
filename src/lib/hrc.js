@@ -4,8 +4,8 @@
 // (X lẻ, Y chẵn, Z lẻ từ 03; xếp kim tự tháp). Line có p CỘT: X = p ô, Y = p − 1 ô, Z = p − 2 ô.
 //   HRC1: p = số "lớp 1" trong bảng (KA10: lớp 1 = 23 → X 23 + Y 22 + Z 21 = 66 ô, đúng cột "Lưu lớp 3").
 //   HRC2: cột "Số cuộn" của bản vẽ là hai lớp (X + Y = 2p − 1) → p = (số cuộn + 1) / 2; anh Sỹ chốt vẽ 3 LỚP (thêm lớp Z).
-// Ray (anh Sỹ 29/12/2026): mỗi gian có MỘT ray, ray là một line một lớp X (vị trí lẻ), số cột bằng line dài nhất của gian đó. Mã: NDRAYX101, NF Ray21, RAY NG07…
-//   HRC2: ray đặt bên phải gian của nó. HRC1: dải ray tàu hỏa nằm phía trên gian. Mã chỉ ghi "KB03RAY" (không có vị trí trong ray) là sai quy định.
+// Ray (anh Sỹ 29/12/2026). HRC2: mỗi gian một ray, một line một lớp X (vị trí lẻ), số cột bằng line dài nhất của gian; mã NDRAYX101, NF Ray21, RAY NG07…; ray nằm DƯỚI gian của nó.
+//   HRC1: KA02RAY = gian KA · Ray · khu 02; mỗi khu một ray (một line, một lớp X), số cuộn lớp 1 bằng số cột của khu đó; chưa ghi vị trí trong ray thì xếp lần lượt; dải ray nằm phía trên gian.
 // KB4 (HRC1, khu 4 của gian KB): bảng KB4.1 … KB4.6, mỗi dòng tối đa 17 cuộn; SAP chỉ ghi "KB4" nên cuộn xếp LẦN LƯỢT vào ô; vượt sức chứa lớp 1 thì lên lớp trên và có cảnh báo.
 // Cuộn không có vị trí: ID bắt đầu bằng A, C, D → HRC1, còn lại → HRC2 (khoTheoId ở hspm.js). Vị trí không thuộc kho nào (HC4.02, A2, B1…) → "Sai quy định" của kho theo ID.
 import { KHO_HSPM, khoTheoId, pad2 } from "./hspm";
@@ -14,7 +14,7 @@ const GIAN_KHO = { KA: "HRC1", KB: "HRC1", KC: "HRC1", NA: "HRC2", NB: "HRC2", N
 const chuan = (v) => String(v ?? "").toUpperCase().replace(/[\s._\-/]/g, "");
 const G = "K[A-C]|N[A-G]";
 const RE_O = new RegExp(`^(${G})(\\d{1,2})([XYZ])(\\d{1,3})$`);
-const RE_RAY1 = new RegExp(`^(${G})RAY([XYZ]?)(\\d{1,3})$`), RE_RAY2 = new RegExp(`^RAY(${G})([XYZ]?)(\\d{1,3})$`);
+const RE_RAY1 = /^(N[A-G])RAY([XYZ]?)(\d{1,3})$/, RE_RAY2 = /^RAY(N[A-G])([XYZ]?)(\d{1,3})$/, RE_RAYK = /^(K[A-C])(\d{1,2})RAY([XYZ]?)(\d{0,3})$/; // HRC2: NDRAYX101, RAY NG07 · HRC1: KA02RAY (gian KA, ray, khu 02)
 const RE_TIEN_TO = new RegExp(`^(${G})`);
 const RE_HSPM = /^H[A-Z]{1,2}\d{1,2}[XYZ]\d{1,3}$/;
 const RE_KB4 = /^KB\s*4(\s*\.\s*\d)?$/i;
@@ -32,6 +32,14 @@ function phanLoaiHRC(maKho) {
       const kho = GIAN_KHO[m[1]]; if (kho !== maKho) return khac(kho);
       const line = +m[2], vt = +m[4]; if (!line || !vt) return { k: "sai", lyDo: "Line hoặc vị trí bằng 0" };
       return { k: "vt", vt: { gian: m[1], line, lop: m[3], vt, ma: `${m[1]}${pad2(line)}${m[3]}${pad2(vt)}` } };
+    }
+    m = RE_RAYK.exec(v);
+    if (m) { // HRC1: KA02RAY = ray của gian KA, khu 02 (mỗi ray một line một lớp X); chưa ghi vị trí thì xếp lần lượt vào line đó
+      if (maKho !== "HRC1") return khac("HRC1");
+      const khu = +m[2], lop = m[3] || "X", vt = m[4] ? +m[4] : 0;
+      if (!khu) return { k: "sai", lyDo: "Số khu của ray bằng 0" };
+      if (lop !== "X") return { k: "sai", lyDo: "Ray chỉ có lớp X" };
+      return vt ? { k: "vt", vt: { gian: `${m[1]}RAY`, line: khu, lop: "X", vt, ma: `${m[1]}${pad2(khu)}RAYX${pad2(vt)}` } } : { k: "xep", gian: `${m[1]}RAY`, line: khu };
     }
     m = RE_RAY1.exec(v) || RE_RAY2.exec(v);
     if (m) {
@@ -57,13 +65,15 @@ const nhomCot = (...ds) => ds.flat();
 const lap = (p, n) => Array(n).fill(p);
 const BAC = [4, 14, 15, 18, ...lap(20, 5)];            // KA01–09, KC01–09 và KB01–09 (khu 1)
 const khu1 = { ten: "01–09", so: 1, line: 9, cot: BAC };
+// Ray HRC1 (anh Sỹ 29/12/2026): KA02RAY = gian KA · Ray · khu 02; mỗi khu MỘT ray = một line một lớp X, số cuộn lớp 1 bằng số cột của khu đó. Khu `an` = chưa có trong bản vẽ (KA03, KC03 có trong SAP): lấy số cột lớn nhất của gian, chỉ hiện khi có cuộn
+const rayK = (ghep, ps, an = []) => ({ ma: `${ghep}RAY`, ten: `Ray ${ghep}`, nam: { gian: ghep }, maLine: (n) => `${ghep}${pad2(n)}RAY`, khu: ps.map((p, i) => ({ ten: `${ghep}${pad2(i + 1)}RAY`, so: i + 1, line: 1, cot: [p], lop: 1, an: an.includes(i + 1) })) });
 const rayGian = (ma, ten, ghep, p) => ({ ma, ten, nam: { gian: ghep }, maLine: () => ma, khu: [{ ten: ma, so: 1, line: 1, cot: [p], lop: 1 }] });
 export const CAU_TRUC_HRC1 = [
   { ma: "KA", ten: "Gian KA", khu: [{ ...khu1, ten: "KA01–KA09" }, { ten: "KA10–KA18", so: 2, line: 9, cot: nhomCot(lap(23, 8), [11]) }] },
   { ma: "KB", ten: "Gian KB", khu: [{ ...khu1, ten: "KB01–KB09" }, { ten: "KB10–KB18", so: 2, line: 9, cot: lap(21, 9) }, { ten: "KB19–KB27", so: 3, line: 9, cot: nhomCot(lap(20, 5), lap(8, 4)) }] },
   { ma: "KC", ten: "Gian KC", khu: [{ ...khu1, ten: "KC01–KC09" }, { ten: "KC10–KC18", so: 2, line: 9, cot: lap(20, 9) }] },
   { ma: "KB4", ten: "Khu KB4", nam: { gian: "KB" }, maLine: (n) => `KB4.${n}`, khu: [{ ten: "KB4.1–KB4.6", so: 4, line: 6, cot: lap(17, 6) }] },
-  rayGian("KARAY", "Ray KA", "KA", 23), rayGian("KBRAY", "Ray KB", "KB", 21), rayGian("KCRAY", "Ray KC", "KC", 20),
+  rayK("KA", [20, 23, 23], [3]), rayK("KB", [20, 21, 20]), rayK("KC", [20, 20, 20], [3]),
 ];
 const n2 = (ds) => ds.map((n) => (n + 1) / 2);          // "Số cuộn" (hai lớp) → số cột
 const khuN = (ma, ds) => ({ ma, ten: `Khu ${ma}`, khu: [{ ten: `${ma}01–${ma}${pad2(ds.length)}`, so: 1, line: ds.length, cot: n2(ds) }] });
@@ -85,9 +95,9 @@ export const BO_CUC_HRC1 = { nhanGian: true, hang: [
   { gian: "KC", rayTren: "KCRAY", khoi: [{ g: "KC", so: 2 }, { tt: "NHÀ MÁY\nSKIN", w: 150 }, { g: "KC", so: 1 }] },
 ] };
 export const BO_CUC_HRC2 = { nhanGian: false, hang: [
-  { khoi: [{ g: "NA" }, { cua: "CỬA SỐ\n07" }, { g: "ND" }, { g: "NDRAY" }, { cua: "CỬA SỐ\n08" }, { g: "NG" }, { g: "NGRAY" }, { cua: "CỬA SỐ\n09" }] },
+  { khoi: [{ g: "NA" }, { cua: "CỬA SỐ\n07" }, { g: "ND", duoi: "NDRAY" }, { cua: "CỬA SỐ\n08" }, { g: "NG", duoi: "NGRAY" }, { cua: "CỬA SỐ\n09" }] },
   { bang: "BÀN CON LĂN" },
-  { khoi: [{ g: "NB" }, { cua: "CỬA SỐ\n03" }, { g: "NC" }, { tt: "DÂY CHUYỀN\nNM CÁN" }, { g: "NE" }, { cua: "CỬA SỐ\n02" }, { g: "NF" }, { g: "NFRAY" }, { cua: "CỬA SỐ\n01" }] },
+  { khoi: [{ g: "NB" }, { cua: "CỬA SỐ\n03" }, { g: "NC" }, { tt: "DÂY CHUYỀN\nNM CÁN" }, { g: "NE" }, { cua: "CỬA SỐ\n02" }, { g: "NF", duoi: "NFRAY" }, { cua: "CỬA SỐ\n01" }] },
 ] };
 
 const phanLoai1 = phanLoaiHRC("HRC1"), phanLoai2 = phanLoaiHRC("HRC2");

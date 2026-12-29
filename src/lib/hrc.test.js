@@ -78,10 +78,16 @@ describe("kho HRC1: gian KA, KB, KC, KB4 và ray", () => {
     expect(canhBaoViTri(r).filter((x) => x.loai === "vuot")).toHaveLength(3); expect(r.tong.coCuon).toBe(105); expect(doiSoatCuon(r).khop).toBe(true);
     expect(dungSoDo([cu("D1", "KB4")], { homNay: HN, kho: KHO_HRC1 }).vuot).toEqual([]);   // 7 cuộn thực tế (SAP 30/11) nằm gọn trong lớp 1
   });
-  it("ray KA/KB/KC: có ô, nhưng mã 'KB03RAY' (không có vị trí trong ray) là sai quy định", () => {
-    const r = dungSoDo([cu("A1", "KB03RAY"), cu("A2", "KA02Ray"), cu("A3", "KBRAYX05")], { homNay: HN, kho: KHO_HRC1 });
-    expect(r.ngoai.map((x) => x.i).sort()).toEqual(["A1", "A2"]); expect(r.theoMa.get("KBRAYX05").i).toBe("A3");
-    expect(r.gian.find((g) => g.ma === "KBRAY").o).toBe(21);
+  it("ray HRC1: KA02RAY = gian KA, ray, khu 02; mỗi khu một line một lớp X, số cột bằng khu đó; xếp lần lượt", () => {
+    const ds = [cu("A1", "KB03RAY"), cu("A2", "KB03Ray"), cu("A3", "KA02RAY"), cu("A4", "KA03RAY"), cu("A5", "KB02RAYX05"), cu("A6", "KB03RAYY05")];
+    const r = dungSoDo(ds, { homNay: HN, kho: KHO_HRC1 }), kb = r.gian.find((g) => g.ma === "KBRAY");
+    expect(kb.nam).toEqual({ gian: "KB" }); expect(kb.khu.map((k) => [k.so, k.lines[0].p])).toEqual([[1, 20], [2, 21], [3, 20]]);      // = số cột lớn nhất của khu KB1, KB2, KB3
+    expect(r.theoId.get("a1").vt.ma).toBe("KB03RAYX01"); expect(r.theoId.get("a2").vt.ma).toBe("KB03RAYX03"); expect(r.theoId.get("a3").vt.ma).toBe("KA02RAYX01");
+    expect(r.theoId.get("a4").vt.ma).toBe("KA03RAYX01"); expect(r.theoMa.get("KB02RAYX05").i).toBe("A5");
+    expect(r.ngoai.map((x) => x.i)).toEqual(["A6"]);                                                                                 // ray chỉ có lớp X
+    expect(r.gian.find((g) => g.ma === "KARAY").khu[2].an).toBe(true); expect(r.gian.find((g) => g.ma === "KCRAY").o).toBe(40);       // KC03 chưa có cuộn: không tính ô
+    const day = dungSoDo(Array.from({ length: 22 }, (_, i) => cu(`D${i}`, "KB03RAY")), { homNay: HN, kho: KHO_HRC1 });
+    expect(day.ngoai).toHaveLength(2); expect(day.ngoai[0].lyDo).toContain("đã đầy");                                                // ray chỉ 20 ô lớp 1
   });
   it("đối soát: mọi cuộn thuộc đúng một nhóm ở cả 3 kho", () => {
     const ds = [cu("A1", "KA10X03"), cu("K1", "NB01X05"), cu("H1", "HA01X01"), cu("A2", ""), cu("K2", ""), cu("A3", "B1"), cu("K3", "ND02"), cu("A4", "KB4"), cu("A5", "KA10X03")];
@@ -90,7 +96,7 @@ describe("kho HRC1: gian KA, KB, KC, KB4 và ray", () => {
 });
 
 describe("bố cục mặt bằng HRC", () => {
-  const ds = [cu("A1", "KA10X03"), cu("A2", "KB19X01"), cu("A3", "KB4"), cu("K1", "NB01X05"), cu("K2", "NDRAYX101"), cu("K3", "NG03X01")];
+  const ds = [cu("A1", "KA10X03"), cu("A2", "KB19X01"), cu("A3", "KB4"), cu("A9", "KB03RAY"), cu("K1", "NB01X05"), cu("K2", "NDRAYX101"), cu("K3", "NG03X01")];
   const s1 = dungSoDo(ds, { homNay: HN, kho: KHO_HRC1 }), s2 = dungSoDo(ds, { homNay: HN, kho: KHO_HRC2 });
   const l1 = boCucKho(s1.gian, BO_CUC_HRC1, { d: 22, gapLine: 12 }), l2 = boCucKho(s2.gian, BO_CUC_HRC2, { d: 22, gapLine: 12 });
   it("mỗi ô của sơ đồ có đúng một toạ độ", () => {
@@ -100,14 +106,14 @@ describe("bố cục mặt bằng HRC", () => {
     expect(l1.gians.map((g) => g.ma)).toEqual(["KA", "KB", "KC"]); expect(l1.gians[1].y).toBeGreaterThan(l1.gians[0].y);
     const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
     expect(k("KB", 1).x).toBeGreaterThan(k("KB", 2).x); expect(k("KB", 2).x).toBeGreaterThan(k("KB", 3).x); expect(k("KB", 3).x).toBeGreaterThan(k("KB4", 4).x);
-    const ray = l1.khus.find((z) => z.gian === "KBRAY"); expect(ray.y).toBeLessThan(k("KB", 1).y);
+    const ray = l1.khus.find((z) => z.gian === "KBRAY"); expect(ray.y).toBeLessThan(k("KB", 1).y); expect(l1.khus.filter((z) => z.gian === "KBRAY")).toHaveLength(3);
     expect(l1.nhan.filter((n) => n.loai === "tt").map((n) => n.ten)).toEqual(["NHÀ MÁY\nRECOIL", "NHÀ MÁY\nSKIN"]);
-    expect(l1.gians[1].coCuon).toBe(2);                                                     // KB gồm cả KB4 và ray của nó
+    expect(l1.gians[1].coCuon).toBe(3);                                                     // KB gồm cả KB4 và ray của nó
   });
-  it("HRC2: NA, ND, NG hàng trên; bàn con lăn giữa; NB, NC, NE, NF hàng dưới; ray bên phải gian; có cửa", () => {
+  it("HRC2: NA, ND, NG hàng trên; bàn con lăn giữa; NB, NC, NE, NF hàng dưới; ray nằm DƯỚI gian; có cửa", () => {
     const k = (g) => l2.khus.find((z) => z.gian === g), bang = l2.nhan.find((n) => n.loai === "bang");
     expect(bang.ten).toBe("BÀN CON LĂN"); expect(k("NA").y).toBeLessThan(bang.y); expect(bang.y).toBeLessThan(k("NB").y);
-    expect(k("NA").x).toBeLessThan(k("ND").x); expect(k("ND").x).toBeLessThan(k("NG").x); expect(k("NDRAY").x).toBeGreaterThan(k("ND").x); expect(k("NDRAY").x).toBeLessThan(k("NG").x);
+    expect(k("NA").x).toBeLessThan(k("ND").x); expect(k("ND").x).toBeLessThan(k("NG").x); expect(k("NDRAY").x).toBe(k("ND").x); expect(k("NDRAY").y).toBeGreaterThan(k("ND").y + k("ND").h - 1); expect(k("NDRAY").y).toBeLessThan(bang.y);
     expect(k("NB").x).toBeLessThan(k("NC").x); expect(k("NC").x).toBeLessThan(k("NE").x); expect(k("NE").x).toBeLessThan(k("NF").x);
     expect(l2.nhan.filter((n) => n.loai === "cua")).toHaveLength(6); expect(l2.gians).toEqual([]);
   });

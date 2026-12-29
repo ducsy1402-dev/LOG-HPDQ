@@ -70,12 +70,18 @@ export function boCucKho(tatCa, spec, opts = {}) {
     const khoi = hg.khoi.filter((b) => (b.g ? hien(b.g) : !chiGian));
     if (!khoi.some((b) => b.g)) continue;
     const yTop = y;
-    if (hg.rayTren && hien(hg.rayTren)) { const rg = tim(hg.rayTren); y += khoiKhu(ctx, rg.ma, rg.khu[0], x0, y, { tieuDe: "Ray tàu hỏa" }).h + T.gapRay; }
+    if (hg.rayTren && hien(hg.rayTren)) { // dải ray tàu hỏa phía trên gian: mỗi khu một ray (một line), xếp từ khu lớn nhất ở trái; khu phụ (an) chỉ hiện khi có cuộn
+      const rg = tim(hg.rayTren); let rx = x0, rh = 0;
+      for (const k of [...rg.khu].sort((a, b) => b.so - a.so)) { if (k.an && !k.coCuon) continue; const r = khoiKhu(ctx, rg.ma, k, rx, y, { tieuDe: `Ray khu ${k.so}` }); rh = Math.max(rh, r.h); rx += r.w + T.gap; }
+      if (rh) y += rh + T.gapRay; rong = Math.max(rong, rx);
+    }
     const yHang = y, chuThich = []; let x = x0, hMax = 0;
     for (const b of khoi) {
       if (b.g) {
         const g = tim(b.g), k = b.so ? g.khu.find((z) => z.so === b.so) : g.khu[0]; if (!k) continue;
-        const r = khoiKhu(ctx, g.ma, k, x, yHang, { tieuDe: spec.nhanGian ? null : g.ten }); hMax = Math.max(hMax, r.h); x += r.w + T.gap;
+        const r = khoiKhu(ctx, g.ma, k, x, yHang, { tieuDe: spec.nhanGian ? null : g.ten }); let h = r.h, w = r.w;
+        if (b.duoi && hien(b.duoi)) { const rg = tim(b.duoi), r2 = khoiKhu(ctx, rg.ma, rg.khu[0], x, yHang + r.h + T.gapRay, { tieuDe: rg.ten }); h += T.gapRay + r2.h; w = Math.max(w, r2.w); } // ray nằm dưới gian của nó
+        hMax = Math.max(hMax, h); x += w + T.gap;
       } else { const w = b.w || (b.cua ? T.cuaW : T.ttW); chuThich.push({ x, y: yHang, w, ten: b.tt || b.cua, loai: b.cua ? "cua" : "tt" }); x += w + T.gap; }
     }
     for (const c of chuThich) nhan.push({ ...c, h: hMax });
