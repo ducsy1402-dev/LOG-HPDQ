@@ -44,7 +44,7 @@ describe("Đối chiếu tồn SAP với sổ kho", () => {
   it("trạng thái từng gian / lô", () => {
     const t = (k) => r.rows.find((x) => x.ten === k);
     expect(t("F01")).toMatchObject({ tt: "khop", sap: 150.2, so: 150, xuat: 20, hien: 130.2 });   // xuất SAP ngày 11 trừ 20 t
-    expect(t("F02")).toMatchObject({ tt: "sau_sap", sap: 90, so: 103, xuat: 0, hien: 103 });      // F02 có sổ kho sau ngày SAP → hiện tại LẤY SỔ KHO (100 + 7 − 4 = 103), không cộng vào SAP; so với SAP 90 là "sau SAP"
+    expect(t("F02")).toMatchObject({ tt: "sau_sap", sap: 90, so: 103, xuat: 0, hien: 93 });       // sổ kho đã điền xuất F02 ngày 11 → bỏ số xuất SAP (10 t); sổ: nhập 7, xuất 4
     expect(t("Gian CD khu 1/F03")).toMatchObject({ tt: "lech", sap: 30, so: 0 });
     expect(t("F04")).toMatchObject({ tt: "khong_sap", sap: null, so: 40 });
     expect(r.dem).toEqual({ khop: 1, lech: 1, sau_sap: 1, khong_sap: 1 });
