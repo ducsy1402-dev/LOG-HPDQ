@@ -66,7 +66,7 @@ export function boCuc2D(gianHien, rayCua = () => null, opts = {}) {
 export function boCucKho(tatCa, spec, opts = {}) {
   const { chiGian = null, ...rest } = opts, ctx = ctxMoi({ khuMin: 340, ...rest }), T = ctx.T, d = T.d, gians = [], nhan = [], bang = [];
   const tim = (ma) => tatCa.find((g) => g.ma === ma), thuoc = (g) => g.nam?.gian ?? g.ma, hien = (ma) => { const g = tim(ma); return !!g && (!chiGian || thuoc(g) === chiGian); };
-  const tuDuoi = !!spec.lineTuDuoi, x0 = spec.nhanGian ? T.gianW + T.gap : T.gap, hRay = 2 * T.pad + T.hdr + ctx.hLine;
+  const tuDuoi = !!spec.lineTuDuoi, x0 = spec.nhanGian ? T.gianW + T.gap : T.gap, hRay = 2 * T.pad + T.hdr + ctx.hLine, caoK = (k) => 2 * T.pad + T.hdr + k.lines.length * ctx.buoc - T.gapLine; // caoK: chiều cao một khối khu (đúng như khoiKhu tính)
   const rongK = (k) => Math.max(2 * T.pad + Math.max(...k.lines.map((l) => l.p)) * d + T.lblW, T.khuMin);
   // Bước 1: chọn khối của từng hàng, tính bề rộng để dóng cột theo cửa
   const hangs = [];
@@ -77,21 +77,22 @@ export function boCucKho(tatCa, spec, opts = {}) {
       if (!b.g) {
         // khối chữ có ray ở trên (nhà máy = khu 2 của KA, KC): giữ lại khi xem riêng gian của ray đó
         const rayG = b.ray && hien(b.ray) ? tim(b.ray) : null, rt = rayG?.khu.find((z) => z.so === b.so) || null;
-        if (!chiGian || rt) items.push({ loai: b.cua ? "cua" : "tt", ten: b.tt || b.cua, w: Math.max(b.w || (b.cua ? T.cuaW : T.ttW), rt ? rongK(rt) : 0), c: b.c, rayG, rayTren: rt });
+        const rd = b.duoi && hien(b.duoi) ? tim(b.duoi) : null, rdK = rd ? rd.khu.find((z) => z.so === b.so) || null : null; // ray NGAY DƯỚI khối chữ (nhà máy = khu 2 của KA, KC)
+        if (!chiGian || rt || rdK) items.push({ loai: b.cua ? "cua" : "tt", ten: b.tt || b.cua, w: Math.max(b.w || (b.cua ? T.cuaW : T.ttW), rt ? rongK(rt) : 0, rdK ? rongK(rdK) : 0), c: b.c, rayG, rayTren: rt, rd, rdK });
         continue;
       }
       if (!hien(b.g)) continue;
       const g = tim(b.g), k = b.so ? g.khu.find((z) => z.so === b.so) : g.khu[0];
       const rayG = b.ray && hien(b.ray) ? tim(b.ray) : null, rt = rayG?.khu.find((z) => z.so === b.so) || null, rayTren = rt && !(rt.an && !rt.coCuon) ? rt : null; // khu phụ (an) chỉ hiện khi có cuộn
-      const rd = b.duoi && hien(b.duoi) ? tim(b.duoi) : null;
+      const rd = b.duoi && hien(b.duoi) ? tim(b.duoi) : null, rdK = rd ? (b.so ? rd.khu.find((z) => z.so === b.so) : rd.khu[0]) || null : null; // ray ngay DƯỚI khu cùng số (HRC1) / dưới gian (HRC2)
       if (!k && !rayTren) continue;
-      items.push({ loai: "khu", c: b.c, g, k, rayG, rayTren, rd, w: Math.max(k ? rongK(k) : 0, rayTren ? rongK(rayTren) : 0, rd ? rongK(rd.khu[0]) : 0) });
+      items.push({ loai: "khu", c: b.c, g, k, rayG, rayTren, rd, rdK, w: Math.max(k ? rongK(k) : 0, rayTren ? rongK(rayTren) : 0, rdK ? rongK(rdK) : 0) });
     }
     if (!items.some((i) => i.loai === "khu")) continue;
     const seg = [[]], cua = [];
     if (items.some((it) => it.c != null)) { for (const it of items) { while (seg.length <= it.c) seg.push([]); seg[it.c].push(it); } } // cột đánh số sẵn (HRC1): khu cùng số ở các gian nằm CÙNG cột
     else for (const it of items) { if (it.loai === "cua") { cua.push(it); seg.push([]); } else seg[seg.length - 1].push(it); }
-    hangs.push({ hg, seg, cua, coRay: items.some((i) => i.rayTren), rongSeg: seg.map((ds) => ds.reduce((t, it) => t + it.w, 0) + T.gap * Math.max(0, ds.length - 1)) });
+    hangs.push({ hg, seg, cua, coRay: items.some((i) => i.rayTren), hKhu: Math.max(0, ...items.filter((i) => i.k).map((i) => caoK(i.k))), rongSeg: seg.map((ds) => ds.reduce((t, it) => t + it.w, 0) + T.gap * Math.max(0, ds.length - 1)) });
   }
   const soCot = Math.max(0, ...hangs.map((h) => h.seg?.length || 0)), colW = Array(soCot).fill(0), cuaW = Array(soCot).fill(0), colX = [];
   for (const h of hangs) if (h.seg) { h.rongSeg.forEach((w, i) => { colW[i] = Math.max(colW[i], w); }); h.cua.forEach((c, i) => { cuaW[i] = Math.max(cuaW[i], c.w); }); }
@@ -107,19 +108,21 @@ export function boCucKho(tatCa, spec, opts = {}) {
       for (const it of ds) {
         if (it.loai !== "khu") {
           const w = wMin || it.w; if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin, tuDuoi });
-          chu.push({ x, y: it.rayTren ? yK : yTop, w, ten: it.ten, loai: "tt" }); x += w + T.gap; continue;
+          let hFix; // khối chữ có ray ở DƯỚI (rayThang): cao bằng các khu cùng hàng, ray nằm ngay dưới
+          if (it.rdK) { const yRay = spec.rayThang ? yK + h.hKhu + T.gapRay : yK + T.gapRay; if (spec.rayThang) hFix = h.hKhu; yMax = Math.max(yMax, yRay + khoiKhu(ctx, it.rd.ma, it.rdK, x, yRay, { tieuDe: `Ray khu ${it.rdK.so}`, wMin, tuDuoi }).h); }
+          chu.push({ x, y: it.rayTren ? yK : yTop, w, ten: it.ten, loai: "tt", hFix }); x += w + T.gap; continue;
         }
         if (it.rayTren) khoiKhu(ctx, it.rayG.ma, it.rayTren, x, yTop, { tieuDe: `Ray khu ${it.rayTren.so}`, wMin, tuDuoi }); // ray song song, ngay trên khu cùng số
         let cuoi = yK;
         if (it.k) { cuoi = yK + khoiKhu(ctx, it.g.ma, it.k, x, yK, { tieuDe: spec.nhanGian ? null : it.g.ten, wMin, tuDuoi }).h; }
-        if (it.rd) cuoi += T.gapRay + khoiKhu(ctx, it.rd.ma, it.rd.khu[0], x, cuoi + T.gapRay, { tieuDe: it.rd.ten, wMin, tuDuoi }).h; // ray nằm dưới gian của nó
+        if (it.rdK) { const yRay = spec.rayThang ? yK + h.hKhu + T.gapRay : cuoi + T.gapRay; cuoi = yRay + khoiKhu(ctx, it.rd.ma, it.rdK, x, yRay, { tieuDe: spec.rayThang ? `Ray khu ${it.rdK.so}` : it.rd.ten, wMin, tuDuoi }).h; } // ray ngay DƯỚI khối của nó; rayThang: mọi ray cùng hàng thẳng nhau
         yMax = Math.max(yMax, cuoi); x += (wMin || it.w) + T.gap;
       }
       rong = Math.max(rong, colX[i] + h.rongSeg[i]);
     });
     const hMax = yMax - yTop;
     h.cua.forEach((c, i) => { const cx = colX[i] + colW[i] + T.gap; chu.push({ x: cx, y: yTop, w: c.w, ten: c.ten, loai: "cua" }); rong = Math.max(rong, cx + c.w); });
-    for (const c of chu) nhan.push({ ...c, h: yTop + hMax - c.y });
+    for (const c of chu) nhan.push({ ...c, h: c.hFix ?? yTop + hMax - c.y });
     if (spec.nhanGian && h.hg.gian) {
       const g = tim(h.hg.gian), con = tatCa.filter((r) => r.nam?.gian === h.hg.gian), cong = (f) => (g[f] || 0) + con.reduce((s, r) => s + (r[f] || 0), 0);
       gians.push({ ma: g.ma, ten: g.ten, x: 0, y: yTop, w: T.gianW, h: hMax, coCuon: cong("coCuon"), o: cong("o") });

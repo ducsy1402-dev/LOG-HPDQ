@@ -106,12 +106,12 @@ describe("bố cục mặt bằng HRC", () => {
   it("mỗi ô của sơ đồ có đúng một toạ độ", () => {
     for (const [lay, sd] of [[l1, s1], [l2, s2]]) { const tong = sd.gian.reduce((s, g) => s + g.o, 0); expect(lay.cells).toHaveLength(tong); expect(lay.cellByMa.size).toBe(tong); }
   });
-  it("HRC1: gian KC, KB, KA từ trên xuống; khu 1 bên phải, khu 2, 3, 4 sang trái; ray phía trên gian", () => {
+  it("HRC1: gian KC, KB, KA từ trên xuống; khu 1 bên TRÁI rồi 2, 3, 4 sang phải; ray ngay DƯỚI khu cùng số", () => {
     expect(l1.gians.map((g) => g.ma)).toEqual(["KC", "KB", "KA"]); expect(l1.gians[1].y).toBeGreaterThan(l1.gians[0].y); expect(l1.gians[2].y).toBeGreaterThan(l1.gians[1].y);   // KC trên, KA dưới
     const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
-    expect(k("KB", 1).x).toBeGreaterThan(k("KB", 2).x); expect(k("KB", 2).x).toBeGreaterThan(k("KB", 3).x); expect(k("KB", 3).x).toBeGreaterThan(k("KB4", 4).x);
+    expect(k("KB", 1).x).toBeLessThan(k("KB", 2).x); expect(k("KB", 2).x).toBeLessThan(k("KB", 3).x); expect(k("KB", 3).x).toBeLessThan(k("KB4", 4).x);   // 1 · 2 · 3 · 4 từ trái sang phải
     const ray = (so) => l1.khus.find((z) => z.gian === "KBRAY" && z.so === so); expect(l1.khus.filter((z) => z.gian === "KBRAY")).toHaveLength(3);
-    for (const so of [1, 2, 3]) { expect(ray(so).x).toBe(k("KB", so).x); expect(ray(so).w).toBe(k("KB", so).w); expect(ray(so).y).toBeLessThan(k("KB", so).y); }   // ray khu n song song, ngay trên khu n
+    for (const so of [1, 2, 3]) { expect(ray(so).x).toBe(k("KB", so).x); expect(ray(so).w).toBe(k("KB", so).w); expect(ray(so).y).toBeGreaterThan(k("KB", so).y + k("KB", so).h - 1); }   // ray khu n ngay DƯỚI khu n
     expect(l1.nhan.filter((n) => n.loai === "tt").map((n) => n.ten)).toEqual(["NHÀ MÁY\nSKIN", "NHÀ MÁY\nRECOIL"]);
     expect(l1.gians[1].coCuon).toBe(3);                                                     // KB gồm cả KB4 và ray của nó
   });
@@ -135,8 +135,8 @@ describe("bố cục mặt bằng HRC", () => {
   it("HRC1: khu cùng số ở KA, KB, KC nằm cùng cột và cùng bề rộng (đối xứng)", () => {
     const k = (g, so) => l1.khus.find((z) => z.gian === g && z.so === so);
     for (const so of [1, 3]) { const xs = ["KA", "KB", "KC"].map((g) => k(g, so)).filter(Boolean); expect(xs).toHaveLength(3); expect(new Set(xs.map((z) => z.x)).size).toBe(1); expect(new Set(xs.map((z) => z.w)).size).toBe(1); }
-    expect(k("KB4", 4).x).toBeLessThan(k("KA", 3).x);
-    for (const [ten, g] of [["NHÀ MÁY\nRECOIL", "KA"], ["NHÀ MÁY\nSKIN", "KC"]]) { const nm = l1.nhan.find((n) => n.ten === ten); expect(nm.x).toBe(k("KB", 2).x); expect(nm.w).toBe(k("KB", 2).w); expect(k(g, 2)).toBeUndefined(); expect(nm.y).toBeGreaterThan(l1.khus.find((z) => z.gian === `${g}RAY` && z.so === 2).y); }   // nhà máy = khu 2, đối xứng khu 2 của KB, ray khu 2 ở trên
+    expect(k("KB4", 4).x).toBeGreaterThan(k("KB", 3).x);
+    for (const [ten, g] of [["NHÀ MÁY\nRECOIL", "KA"], ["NHÀ MÁY\nSKIN", "KC"]]) { const nm = l1.nhan.find((n) => n.ten === ten); expect(nm.x).toBe(k("KB", 2).x); expect(nm.w).toBe(k("KB", 2).w); expect(k(g, 2)).toBeUndefined(); const ray2 = l1.khus.find((z) => z.gian === `${g}RAY` && z.so === 2); expect(nm.y + nm.h).toBeLessThan(ray2.y + 1); expect(ray2.x).toBe(nm.x); expect(ray2.y).toBeGreaterThan(nm.y); }   // nhà máy = khu 2, đối xứng khu 2 của KB, ray khu 2 ở trên
     const ray = (g, so) => l1.khus.find((z) => z.gian === `${g}RAY` && z.so === so); expect(ray("KB", 1).x).toBe(k("KA", 1).x);
   });
   it("HRC2: khối đứng một mình trong cột được kéo dài cho bằng cột (ND và ray ND không trống bên phải)", () => {
