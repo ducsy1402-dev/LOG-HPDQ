@@ -24,3 +24,13 @@
     new MutationObserver(hen).observe(app,{childList:true,subtree:true});hen();
     new MutationObserver(function(){document.querySelectorAll('[data-gd]').forEach(function(e){e.removeAttribute('data-gd');e.style.removeProperty('background');e.style.removeProperty('color')});hen()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})});
 })();
+
+// Hướng dẫn dài (khối .info) gập lại thành một dòng "Hướng dẫn · bấm để xem" cho gọn (anh Sỹ 30/12/2026); chỉ bọc lại, không đổi nội dung
+(function(){
+  var cho=false;
+  function gap(){cho=false;var app=document.getElementById('app');if(!app)return;
+    app.querySelectorAll('.info:not([data-fold])').forEach(function(e){e.dataset.fold='1';if(e.closest('details.info-fold')||e.textContent.length<170)return;
+      var d=document.createElement('details'),s=document.createElement('summary');d.className='info-fold';s.textContent='Hướng dẫn / lưu ý · bấm để xem';e.parentNode.insertBefore(d,e);d.appendChild(s);d.appendChild(e)})}
+  function hen(){if(!cho){cho=true;requestAnimationFrame(gap)}}
+  document.addEventListener('DOMContentLoaded',function(){var app=document.getElementById('app');if(!app)return;new MutationObserver(hen).observe(app,{childList:true,subtree:true});hen()});
+})();
