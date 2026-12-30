@@ -26,7 +26,7 @@ function parseSalesSheet(wb,name,unit){
 function salesCurrent(){return salesDraft||exportPlanCurrent().salesReport||null}
 function salesRows(report,month=exportPlanMonth){let sum=0;const dates=exportPlanDays(month),end=report?.cutoff||'';return dates.map((date,i)=>{const daily=date<=end&&report?.daily?report.daily[date]||0:null;if(daily!==null)sum+=daily;return {date,daily,cumulative:daily===null?null:sum,target:Number.isFinite(report?.monthlyTarget)?report.monthlyTarget*(i+1)/dates.length:null}})}
 function salesChart(rows){
- const W=1560,H=480,L=72,R=80,T=48,B=52,pw=W-L-R,ph=H-T-B,step=pw/rows.length,x=i=>L+step*(i+.5);
+ const W=1560,H=290,L=72,R=80,T=48,B=52,pw=W-L-R,ph=H-T-B,step=pw/rows.length,x=i=>L+step*(i+.5);
  const nice=n=>{const raw=Math.max(1,n)/4,p=10**Math.floor(Math.log10(raw));return Math.ceil(n/([1,2,2.5,5,10].map(v=>v*p).find(v=>v>=raw)))*([1,2,2.5,5,10].map(v=>v*p).find(v=>v>=raw))||1};
  const a=nice(Math.max(1,...rows.map(r=>r.daily||0))),b=nice(Math.max(1,...rows.flatMap(r=>[r.cumulative||0,r.target||0]))),y=(v,max)=>T+ph*(1-v/max),nf=n=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0}).format(n);
  const kt=n=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(n/1000),labelKT=n=>n>0&&n<100?'&lt;0,1':kt(n);

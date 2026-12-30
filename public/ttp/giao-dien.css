@@ -171,3 +171,49 @@ details.info-fold>.info{background:none!important;padding:.3rem 0 0!important}
 .dashboard-filters label{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:.35rem;margin:0!important}
 .dashboard-filters select{min-width:0!important}
 .panelhead>div:first-child p{margin:0}
+
+/* ---- lượt 3: biểu đồ gọn (anh Sỹ 30/12/2026) ---- */
+.ib-columns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.5rem!important}
+.ib-steel-card{padding:.55rem .7rem!important;border-radius:.6rem!important;background:hsl(var(--gd-card))!important}
+.ib-title{margin:0!important}
+.ib-filters{margin-top:.25rem!important;gap:.35rem!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:none!important}
+.ib-filters label{font-size:.7rem}
+.ib-summary{margin:.2rem 0!important}
+.ib-chart{padding-top:.35rem!important;margin-top:.35rem!important}
+.ib-chart-heading{font-size:.78rem!important}
+.ib-combined-help,.ib-note{display:none!important}
+.ib-vertical-chart{padding-top:24px!important;row-gap:26px!important;margin-top:2px!important}
+.ib-column{grid-template-rows:84px minmax(32px,auto)!important}
+.ib-pair-column{grid-template-rows:84px minmax(38px,auto)!important}
+.ib-stack-legend{margin:.2rem 0!important;font-size:.72rem}
+.ib-bottom{margin-top:.25rem!important}
+/* tổng quan tồn / tuổi tồn / dự báo */
+.dash-columns img,.inventory-capacity img,.capacity-card img,.dash-columns svg.art{max-height:44px!important;width:auto!important}
+.inventory-chart .inventory-bars{min-height:0!important}
+.inventory-chart .empty,.empty{padding:.5rem!important;min-height:0!important;font-size:.78rem}
+.inventory-chart .chart-note{font-size:.72rem;margin:.2rem 0!important}
+/* kiểm tra xuất: vòng tròn và cột so sánh */
+.coverage-layout{gap:.6rem!important}
+.dash-donut,.coverage-donut{width:110px!important;height:110px!important;flex:none}
+.coverage-values{font-size:.8rem}
+.coverage-chips{margin-top:.3rem!important;gap:.3rem!important}
+.coverage-chips>*{padding:.15rem .5rem!important;font-size:.72rem}
+.volume-row{min-height:0!important;padding:.15rem 0!important}
+.volume-chart{gap:.25rem!important}
+.shortage-visual .panelhead p{display:none}
+/* kế hoạch xuất & tồn */
+.ep-chart-scroll svg{max-height:310px}
+.ep-chart-options{margin:.2rem 0!important}
+.ep-legend button{padding:.15rem .5rem!important;font-size:.74rem}
+.ep-note,.ep-footnote{font-size:.72rem!important}
+.ib-vertical-chart,.ib-pair-columns{padding-top:34px!important}
+.ib-chart-heading{margin-bottom:.1rem!important}
+.dash-chart{gap:0!important}
+.dash-chart-row{min-height:0!important;padding:.12rem 0!important;grid-template-rows:auto!important}
+.dash-chart-row .dash-track{height:14px!important}
+.dash-chart-row .dash-code{font-size:.78rem}
+.dash-chart-row .dash-code small{display:inline;margin-left:.4rem}
+.ep-table td,.ep-table th{height:auto!important;padding:.12rem .5rem!important}
+.ep-table tbody tr{height:auto!important}
+.ep-table input{min-height:1.45rem!important;padding:.1rem .3rem!important}
+.simulation-panel img,.warehouse-board img{max-height:34px!important;width:auto!important}
