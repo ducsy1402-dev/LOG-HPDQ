@@ -1,11 +1,11 @@
 // Independent daily planning inputs, stored in tonnes. No stock/order deduction.
 const EXPORT_PLAN_FIELDS=[
- {key:'daily',label:'Tổng lượng xuất bán trong ngày',short:'Xuất trong ngày',color:'#3b82d0'},
- {key:'cumulative',label:'Lũy kế xuất',short:'Lũy kế xuất',color:'#e45050'},
- {key:'target',label:'Kế hoạch tháng',short:'Kế hoạch tháng',color:'#00b9e8'},
- {key:'stock',label:'Tồn kho',short:'Tồn kho',color:'#8b64b1'},
- {key:'capacity',label:'Sức chứa tối đa',short:'Sức chứa tối đa',color:'#f2683b'},
- {key:'safety',label:'Tồn kho an toàn',short:'Tồn kho an toàn',color:'#11ab77',dash:'4 5'}
+ {key:'daily',label:'Tổng lượng xuất bán trong ngày',short:'Xuất trong ngày',color:'#3b82f6'},
+ {key:'cumulative',label:'Lũy kế xuất',short:'Lũy kế xuất',color:'#a78bfa'},
+ {key:'target',label:'Kế hoạch tháng',short:'Kế hoạch tháng',color:'#0ea5e9'},
+ {key:'stock',label:'Tồn kho',short:'Tồn kho',color:'#14b8a6'},
+ {key:'capacity',label:'Sức chứa tối đa',short:'Sức chứa tối đa',color:'#f43f5e'},
+ {key:'safety',label:'Tồn kho an toàn',short:'Tồn kho an toàn',color:'#22c55e',dash:'4 5'}
 ];
 const exportPlanTodayParts=new Intl.DateTimeFormat('en',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).formatToParts(new Date());
 let exportPlanMonth=exportPlanTodayParts.find(p=>p.type==='year').value+'-'+exportPlanTodayParts.find(p=>p.type==='month').value,exportPlanDate='',exportPlanDraft=null,exportPlanLabels=false,exportPlanHidden=new Set(),exportPlanSaving=false;
@@ -24,9 +24,10 @@ function exportPlanChart(rows){
  const max=Math.max(1000,...vals),rough=max/5,power=10**Math.floor(Math.log10(rough)),step=[1,2,2.5,5,10].map(n=>n*power).find(n=>n>=rough),top=Math.ceil(max/step)*step;
  const W=1440,H=300,L=74,R=32,T=38,B=54,pw=W-L-R,ph=H-T-B,x=i=>L+i*pw/Math.max(1,rows.length-1),y=v=>T+ph-v/top*ph;
  let grid='';for(let v=0;v<=top+step/10;v+=step)grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e5edf3"/><text x="${L-12}" y="${y(v)+4}" text-anchor="end" fill="#6b8191" font-size="12">${esc(exportPlanKT(v))}</text>`;
- const paths=fields.map(f=>{let pen=false;let d='';rows.forEach((r,i)=>{if(!Number.isFinite(r[f.key])){pen=false;return}d+=(pen?'L':'M')+x(i)+','+y(r[f.key])+' ';pen=true});return `<path d="${d}" fill="none" stroke="${f.color}" stroke-width="2.8" ${f.dash?`stroke-dasharray="${f.dash}"`:''}/>`+rows.map((r,i)=>{const v=r[f.key];if(!Number.isFinite(v))return '';const offset=f.key==='cumulative'?16:f.key==='safety'?17:-10;return `<g><circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${f.color}"><title>${esc(r.date+' · '+f.label+': '+exportPlanNumber(v)+' tấn')}</title></circle>${exportPlanLabels?`<text x="${x(i)}" y="${y(v)+offset}" text-anchor="middle" fill="${f.color}" font-size="10">${esc(exportPlanKT(v))}</text>`:''}</g>`}).join('')}).join('');
- const hit=rows.map((r,i)=>`<g data-ep-chart-date="${r.date}" class="ep-chart-day" tabindex="0" role="button" aria-label="Xem ngày ${r.date}"><rect x="${x(i)-pw/rows.length/2}" y="${T}" width="${pw/rows.length}" height="${ph}" fill="transparent"/><title>${esc(r.date+'\n'+EXPORT_PLAN_FIELDS.map(f=>f.short+': '+exportPlanNumber(r[f.key])+' t').join('\n'))}</title><text x="${x(i)}" y="${H-24}" text-anchor="middle" fill="#6b8191" font-size="12">${i+1}</text></g>`).join('');
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ kế hoạch xuất bán và tồn kho tháng ${exportPlanMonth}. Đơn vị nghìn tấn; ngày chưa nhập để trống."><text x="${L}" y="18" fill="#6b8191" font-size="12">Đơn vị: KT (1 KT = 1.000 tấn)</text>${grid}${paths}${hit}${!vals.length?`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#7b8fa0" font-size="18">Chưa có số liệu trong tháng này</text>`:''}</svg>`
+ const paths=fields.map(f=>{const seg=[],cur=[];rows.forEach((r,i)=>{if(!Number.isFinite(r[f.key])){if(cur.length)seg.push(cur.splice(0));return}cur.push([x(i),y(r[f.key])])});if(cur.length)seg.push(cur);
+  const area=f.key==='stock'?seg.filter(p=>p.length>1).map(p=>`<path d="${ttpMuot(p)} L${p.at(-1)[0]},${y(0)} L${p[0][0]},${y(0)} Z" fill="url(#epArea)" stroke="none"/>`).join(''):'';
+  return area+seg.map(p=>`<path d="${ttpMuot(p)}" fill="none" stroke="${f.color}" stroke-width="2" stroke-linecap="round" ${f.dash?`stroke-dasharray="${f.dash}"`:''}/>`).join('')+rows.map((r,i)=>{const v=r[f.key];if(!Number.isFinite(v))return '';const offset=f.key==='cumulative'?16:f.key==='safety'?17:-10;return `<g><circle cx="${x(i)}" cy="${y(v)}" r="${exportPlanLabels?2.6:1.8}" fill="${f.color}"><title>${esc(r.date+' · '+f.label+': '+exportPlanNumber(v)+' tấn')}</title></circle>${exportPlanLabels?`<text x="${x(i)}" y="${y(v)+offset}" text-anchor="middle" fill="${f.color}" font-size="10">${esc(exportPlanKT(v))}</text>`:''}</g>`}).join('')}).join(''); const hit=rows.map((r,i)=>`<g data-ep-chart-date="${r.date}" class="ep-chart-day" tabindex="0" role="button" aria-label="Xem ngày ${r.date}"><rect x="${x(i)-pw/rows.length/2}" y="${T}" width="${pw/rows.length}" height="${ph}" fill="transparent"/><title>${esc(r.date+'\n'+EXPORT_PLAN_FIELDS.map(f=>f.short+': '+exportPlanNumber(r[f.key])+' t').join('\n'))}</title><text x="${x(i)}" y="${H-24}" text-anchor="middle" fill="#6b8191" font-size="12">${i+1}</text></g>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ kế hoạch xuất bán và tồn kho tháng ${exportPlanMonth}. Đơn vị nghìn tấn; ngày chưa nhập để trống."><defs><linearGradient id="epArea" x2="0" y2="1"><stop stop-color="#14b8a6" stop-opacity=".22"/><stop offset="1" stop-color="#14b8a6" stop-opacity="0"/></linearGradient></defs><text x="${L}" y="18" fill="#6b8191" font-size="12">Đơn vị: KT (1 KT = 1.000 tấn)</text>${grid}${paths}${hit}${!vals.length?`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#7b8fa0" font-size="18">Chưa có số liệu trong tháng này</text>`:''}</svg>`
 }
 function renderExportPlan(){
  const dates=exportPlanDays(exportPlanMonth);if(!dates.length){exportPlanMonth=new Date().toISOString().slice(0,7);return renderExportPlan()}

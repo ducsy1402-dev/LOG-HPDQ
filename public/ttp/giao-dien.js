@@ -34,3 +34,27 @@
   function hen(){if(!cho){cho=true;requestAnimationFrame(gap)}}
   document.addEventListener('DOMContentLoaded',function(){var app=document.getElementById('app');if(!app)return;new MutationObserver(hen).observe(app,{childList:true,subtree:true});hen()});
 })();
+
+// GỘP TAB (anh Sỹ 30/12/2026): 8 tab → 5 nhóm; nhóm có nhiều tab thì hiện hàng tab con ngay dưới. Chỉ thay lớp vỏ: nút gốc (nav button[data-tab]) vẫn là nơi chuyển tab và giữ trạng thái chọn / ẩn quyền (viewer không thấy "Nhập dữ liệu").
+(function(){
+  var NHOM=[{ten:'Tổng quan',tabs:['dashboard']},{ten:'Kiểm tra & phân bổ',tabs:['check','allocation']},{ten:'Order hàng',tabs:['cargoorder']},{ten:'Kế hoạch xuất & tồn',tabs:['exportplan']},{ten:'Dữ liệu',tabs:['import','dispatch','locationmap']}],
+    TEN={check:'Kiểm tra xuất & hàng thiếu',allocation:'Phân bổ tồn tàu / xe',import:'Nhập dữ liệu',dispatch:'Xuất kho thực tế',locationmap:'Quản lý vị trí'},last={},n2=null,sub=null;
+  function orig(t){return document.querySelector('main>header nav button[data-tab="'+t+'"]')}
+  function vis(t){var o=orig(t);return !!o&&!o.hidden}
+  function go(t){var o=orig(t);if(o)o.click()}
+  function sync(){
+    var a=document.querySelector('main>header nav button.active'),t=a&&a.dataset.tab,gi=-1;
+    NHOM.forEach(function(g,i){if(t&&g.tabs.indexOf(t)>=0)gi=i});
+    if(gi>=0)last[gi]=t;
+    [].forEach.call(n2.children,function(b,i){b.classList.toggle('active',i===gi);b.hidden=!NHOM[i].tabs.some(vis)});
+    var ds=gi>=0?NHOM[gi].tabs.filter(vis):[];sub.innerHTML='';sub.hidden=ds.length<2;
+    ds.forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=TEN[x]||x;b.className=x===t?'active':'';b.onclick=function(){go(x)};sub.appendChild(b)});
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var h=document.querySelector('main>header'),nav=h&&h.querySelector('nav');if(!nav)return;
+    n2=document.createElement('div');n2.className='nav2';
+    NHOM.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g.ten;b.onclick=function(){go(last[i]&&vis(last[i])?last[i]:g.tabs.filter(vis)[0])};n2.appendChild(b)});
+    h.insertBefore(n2,h.firstChild);sub=document.createElement('div');sub.id='subnav';sub.className='subnav';sub.hidden=true;h.parentNode.insertBefore(sub,h.nextSibling);
+    new MutationObserver(sync).observe(nav,{attributes:true,subtree:true,attributeFilter:['class','hidden']});sync();
+  });
+})();

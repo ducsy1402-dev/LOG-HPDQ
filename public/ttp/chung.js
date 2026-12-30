@@ -71,3 +71,6 @@
   }
   window.TTP_CHUNG={tomTatXuat:tomTatXuat,ghep:ghep,ghiDuongBo:ghiDuongBo,lamMoi:lamMoi,tomTatGianLo:tomTatGianLo};
 })();
+
+// Đường mượt cho biểu đồ đường (giống web chính: smooth, mảnh); p = [[x,y],…]
+function ttpMuot(p){if(p.length<3)return p.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ');let d='M'+p[0][0]+','+p[0][1];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c,t=.18;d+=' C'+(b[0]+(c[0]-a[0])*t)+','+(b[1]+(c[1]-a[1])*t)+' '+(c[0]-(e[0]-b[0])*t)+','+(c[1]-(e[1]-b[1])*t)+' '+c[0]+','+c[1]}return d}
