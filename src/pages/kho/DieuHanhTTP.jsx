@@ -23,6 +23,7 @@ export default function DieuHanhTTP({ mo, onDong, kho }) {
       url: cau.url, key: cau.key,
       layToken: () => cau.layToken(),
       nguoiDung: () => ({ id: user?.id, email: user?.email, sua: !!quyen.ttp }),
+      docTon: () => api.docTonThepDai(), // tồn thép dài dùng chung (SQL 48): nhập ở Sơ đồ cuộn, TTP chỉ đọc
       // Số liệu dùng chung với web chính (nhóm hàng TTP: NHOM_TTP): xem lib/ttpChung.js
       docChung: (thang) => docChungTTP(api, thang, kho),
       luuDuongBo: (x) => luuDuongBoTTP(api, x),

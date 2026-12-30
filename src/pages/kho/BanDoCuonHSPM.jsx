@@ -3,18 +3,19 @@ import { Search, Upload, TriangleAlert, Crosshair, Download, Hand, Keyboard, Max
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input, NativeSelect, Field } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Empty } from "@/components/common";
 import { mucDay } from "./khoUi";
 import { so, pct, plain } from "@/lib/format";
 import { ngayStr, NGUONG_KHO } from "@/lib/kho";
 import { cn } from "@/lib/utils";
-import { NGUONG_TUOI, LOAI_CANH_BAO, doiSoatCuon, dungSoDo, cuonTonLau, doanCot, docCuon, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
+import { NGUONG_TUOI, LOAI_CANH_BAO, doiSoatCuon, dungSoDo, cuonTonLau, canhBaoViTri, nhomViTriKhac } from "@/lib/hspm";
 import { DS_KHO, khoTheoMa } from "@/lib/hrc";
 import { xuatExcel } from "@/lib/xuatExcel";
 import { boCuc3D } from "@/lib/hspm3d";
 import { boCuc2D, boCucKho } from "@/lib/hspm2d";
 import CanvasSoDo from "./CanvasSoDo";
+import NhapTonSAP from "./NhapTonSAP";
 import { useKeoTay } from "./useKeoTay";
 
 const CHO_PHEP_3D = false; // 3D đã làm xong nhưng TẠM ẨN (anh Sỹ 23/12/2026: tạm thời chưa dùng); bật true để dùng lại
@@ -87,67 +88,6 @@ function CanhBao({ cb, khac, kho, tab, setTab, onChon, onDinhVi, ngayDL }) {
           {ds.length === 0 && <div className="p-3 text-center text-xs text-muted-foreground">Không có dòng nào.</div>}
         </div>
         <div className="text-xs text-muted-foreground">{ds.length > 500 ? `Hiện 500 / ${so(ds.length, 0)} dòng đầu; lọc hoặc bấm Xuất Excel để xem đủ.` : `${so(ds.length, 0)} dòng.`}</div>
-      </>}
-    </div>
-  );
-}
-
-function NhapFile({ sua, homNay, onXong }) {
-  const { api, toast, fail } = useApp();
-  const [f, setF] = useState(null), [dang, setDang] = useState(false), [anhXa, setAnhXa] = useState({}), [donVi, setDonVi] = useState("tu_dong"), [ngay, setNgay] = useState(homNay);
-  const doc = async (file) => {
-    if (!file) return;
-    setDang(true);
-    try {
-      const XLSX = await import("xlsx");
-      const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
-      const hang = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
-      const dauI = hang.slice(0, 10).findIndex((r) => r.filter((c) => String(c).trim()).length >= 3);
-      if (dauI < 0) throw new Error("Không thấy dòng tiêu đề trong file");
-      const tieuDe = hang[dauI].map((c) => String(c ?? "").trim()), dong = hang.slice(dauI + 1);
-      setF({ ten: file.name, tieuDe, dong }); setAnhXa(doanCot(tieuDe));
-    } catch (e) { fail(e); } finally { setDang(false); }
-  };
-  const cuon = useMemo(() => (f ? docCuon(f.dong, anhXa, { donVi }) : []), [f, anhXa, donVi]);
-  const coNgay = cuon.filter((c) => c.n).length, dsKho = useMemo(() => (cuon.length ? DS_KHO.map((kho) => [kho, doiSoatCuon(dungSoDo(cuon, { homNay, kho }))]) : []), [cuon, homNay]); // cùng cách phân loại với sơ đồ từng kho
-  const luu = async () => {
-    if (!cuon.length) return toast("Chưa có cuộn nào để lưu", "warn");
-    setDang(true);
-    try { await api.luuTonCuonHSPM(ngay, cuon.map((c) => ({ i: c.i, v: c.v, t: c.t, n: c.n, h: c.h }))); toast(`Đã lưu ${cuon.length} cuộn (tồn ngày ${ngayVN(ngay)})`); onXong(); } catch (e) { fail(e); } finally { setDang(false); }
-  };
-  const cot = (k, nhan, goiY) => (
-    <Field label={nhan} hint={goiY}>
-      <NativeSelect value={anhXa[k] ?? ""} onChange={(e) => setAnhXa((a) => ({ ...a, [k]: e.target.value === "" ? undefined : +e.target.value }))} placeholder="(không có)"
-        options={(f?.tieuDe || []).map((t, i) => [i, t || `Cột ${i + 1}`])} />
-    </Field>
-  );
-  return (
-    <div className="grid gap-3 rounded-lg border bg-card p-3">
-      <div className="text-sm font-semibold">Nhập file tồn SAP (dùng chung cho HSPM, HRC1, HRC2)</div>
-      <p className="text-xs text-muted-foreground">File Excel tồn kho theo ID từng cuộn (có cột vị trí dạng <b>HA01X01</b>, <b>KB03X05</b>, <b>NB01X05</b>). Web tự đoán cột, anh kiểm tra lại rồi bấm Lưu. Mỗi ngày lưu một ảnh chụp riêng; các ngày cũ được giữ nguyên.</p>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="inline-flex"><input type="file" accept=".xlsx,.xls,.xlsm" className="sr-only" onChange={(e) => { doc(e.target.files?.[0]); e.target.value = ""; }} />
-          <span className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium shadow-sm hover:bg-accent"><Upload className="h-4 w-4" />{f ? "Chọn file khác" : "Chọn file Excel"}</span></label>
-        {f && <span className="text-xs text-muted-foreground">{f.ten} · {f.dong.length} dòng</span>}
-      </div>
-      {f && <>
-        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {cot("id", "ID cuộn", "mã từng cuộn")}{cot("viTri", "Vị trí", "HA01X01…")}{cot("kg", "Khối lượng")}{cot("ngay", "Ngày lưu chứa", "ngày nhập kho / sản xuất")}{cot("hang", "Tên hàng")}
-          <Field label="Đơn vị khối lượng"><NativeSelect value={donVi} onChange={(e) => setDonVi(e.target.value)} options={[["tu_dong", "Tự nhận"], ["kg", "kg"], ["tan", "tấn"]]} /></Field>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span><b className="text-foreground">{cuon.length}</b> cuộn lấy vào</span>
-          <span className={cn(coNgay < cuon.length && "text-warn")}><b>{coNgay}</b> có ngày lưu chứa</span>
-          <span>Tổng <b className="text-foreground">{T(cuon.reduce((s, c) => s + (c.t || 0), 0), 0)}</b> t</span>
-        </div>
-        <div className="grid gap-0.5 text-xs text-muted-foreground">
-          {dsKho.map(([kho, r]) => <div key={kho.ma}><b className="text-foreground">{kho.ten}</b>: <b className="text-foreground">{so(r.nhom[0].n, 0)}</b> cuộn vẽ được{r.nhom.slice(1).filter((x) => x.n > 0 && x.k !== "khac").map((x) => <span key={x.k} className="text-warn"> · {so(x.n, 0)} {x.ten.toLowerCase()}</span>)}</div>)}
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <Field label="Tồn của ngày"><Input type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} className="w-40" /></Field>
-          <Button onClick={luu} disabled={dang || !sua || !cuon.length || !ngay} title={sua ? undefined : "Cần quyền chỉnh sửa Kho hàng kiện"}>{dang ? "Đang lưu…" : "Lưu ảnh chụp tồn"}</Button>
-          {!sua && <span className="text-xs text-muted-foreground">Cần quyền chỉnh sửa Kho hàng kiện để lưu.</span>}
-        </div>
       </>}
     </div>
   );
@@ -307,7 +247,7 @@ export default function BanDoCuonHSPM({ sua }) {
         <div className="ml-auto flex items-center gap-1">
           <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => setToanMan(true)} title="Xem sơ đồ toàn màn hình (phím M)"><Maximize2 /></Button>
           <Button size="sm" variant={trogiup ? "default" : "outline"} className="h-8 px-2" onClick={() => setTroGiup((v) => !v)} title="Phím tắt (phím ?)"><Keyboard /></Button>
-          <Button size="sm" variant={nhap ? "default" : "outline"} className="h-8" onClick={() => setNhap((v) => !v)}><Upload />Nhập file SAP</Button>
+          <Button size="sm" variant={nhap ? "default" : "outline"} className="h-8" onClick={() => setNhap((v) => !v)}><Upload />Nhập file tồn SAP</Button>
         </div>
       </div>
       {trogiup && (
@@ -320,7 +260,7 @@ export default function BanDoCuonHSPM({ sua }) {
             <div key={ph} className="flex items-baseline gap-2"><kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[0.6875rem]">{ph}</kbd><span className="text-muted-foreground">{nd}</span></div>))}
         </div>
       )}
-      {nhap && <NhapFile sua={sua} homNay={homNay} onXong={() => { setNhap(false); tai(); }} />}
+      {nhap && <NhapTonSAP sua={sua} homNay={homNay} onXong={() => { setNhap(false); tai(); }} />}
 
       {!du && !nhap && <Empty>Chưa có dữ liệu tồn cuộn của {kho.ma}. Bấm <b>Nhập file tồn SAP</b> (file có ID cuộn + vị trí) để xem sơ đồ; sơ đồ bên dưới đang để trống theo cấu trúc kho. Nếu đã nhập mà vẫn trống: cần chạy SQL 46 trong Supabase.</Empty>}
 

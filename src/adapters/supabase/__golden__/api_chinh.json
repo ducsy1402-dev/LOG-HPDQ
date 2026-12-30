@@ -392,6 +392,39 @@
     [
      "from",
      [
+      "ton_thep_dai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ngay,tom_tat"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
       "ttp_trang_thai"
      ]
     ],
@@ -724,6 +757,39 @@
     [
      "from",
      [
+      "ton_thep_dai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ngay,tom_tat"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
       "ttp_trang_thai"
      ]
     ],
@@ -797,6 +863,39 @@
  },
  "loadAll#kho": {
   "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ton_thep_dai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ngay,tom_tat"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
    [
     [
      "from",
@@ -2782,6 +2881,39 @@
     [
      "from",
      [
+      "ton_thep_dai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ngay,tom_tat"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ],
+   [
+    [
+     "from",
+     [
       "ttp_trang_thai"
      ]
     ],
@@ -2946,6 +3078,106 @@
    "chiTieu": [],
    "lich": []
   }
+ },
+ "docTonThepDai": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ton_thep_dai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ngay,dong,so_dong,ten_file,tao_luc"
+     ]
+    ],
+    [
+     "eq",
+     [
+      "ngay",
+      "2026-12-30"
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "docTonThepDaiTT": {
+  "truyVan": [
+   [
+    [
+     "from",
+     [
+      "ton_thep_dai"
+     ]
+    ],
+    [
+     "select",
+     [
+      "ngay,so_dong,ten_file,tao_luc"
+     ]
+    ],
+    [
+     "order",
+     [
+      "ngay",
+      {
+       "ascending": false
+      }
+     ]
+    ],
+    [
+     "limit",
+     [
+      1
+     ]
+    ],
+    [
+     "maybeSingle",
+     []
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
+ },
+ "luuTonThepDai": {
+  "truyVan": [
+   [
+    [
+     "rpc",
+     [
+      "ton_thep_dai_luu",
+      {
+       "p_ngay": "2026-12-30",
+       "p_dong": [
+        {
+         "_cot": [
+          "material"
+         ],
+         "_tu": {}
+        }
+       ],
+       "p_tom_tat": {
+        "ngay": "2026-12-30",
+        "rows": []
+       },
+       "p_ten_file": "ton.xlsx"
+      }
+     ]
+    ]
+   ]
+  ],
+  "loi": null,
+  "ketQua": []
  },
  "docTonCuonHSPM": {
   "truyVan": [

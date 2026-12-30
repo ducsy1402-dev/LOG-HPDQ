@@ -6,7 +6,33 @@ export function taoKho({ sb, now }) {
   return {
     // Điều hành TTP: tồn SAP đã tóm tắt theo Gian/lô (web B ghi khi nhập file tồn kho có cột Gian/lô); null = chưa có / chưa chạy SQL 44
     // Tồn SAP theo Gian/lô + xuất kho thực tế SAP theo Gian/lô (web B tóm tắt khi nhập file); không có thì null, web chạy như cũ
-    async docTonSAP() { try { const r = await sb.from("ttp_trang_thai").select("t:payload->tonGianLo,x:payload->xuatGianLo").eq("id", true).maybeSingle(); return r.error || !r.data?.t ? null : { ...r.data.t, xuat: r.data.x || {} }; } catch { return null; } },
+    // Ưu tiên tóm tắt của ảnh chụp tồn thép dài DÙNG CHUNG (SQL 48, nhập ở Sơ đồ cuộn); chưa có thì quay về tóm tắt cũ web B ghi trong ttp_trang_thai. Xuất kho thực tế vẫn lấy ở ttp_trang_thai
+    async docTonSAP() {
+      try {
+        const [a, x] = await Promise.all([
+          sb.from("ton_thep_dai").select("ngay,tom_tat").order("ngay", { ascending: false }).limit(1).maybeSingle(),
+          sb.from("ttp_trang_thai").select("t:payload->tonGianLo,x:payload->xuatGianLo").eq("id", true).maybeSingle(),
+        ]);
+        const t = (!a.error && a.data?.tom_tat) || (!x.error && x.data?.t) || null;
+        return t ? { ...t, xuat: (!x.error && x.data?.x) || {} } : null;
+      } catch { return null; }
+    },
+    // TỒN THÉP DÀI DÙNG CHUNG (SQL 48): ảnh chụp theo ngày, dòng NÉN (xem lib/tonThepDai.js). docTonThepDai: ảnh MỚI NHẤT (hoặc ngày chỉ định) đủ dòng; docTonThepDaiTT: chỉ thông tin (nhẹ); null = chưa có / chưa chạy SQL 48
+    async docTonThepDai(ngay) {
+      try {
+        let q = sb.from("ton_thep_dai").select("ngay,dong,so_dong,ten_file,tao_luc");
+        q = ngay ? q.eq("ngay", ngay) : q.order("ngay", { ascending: false }).limit(1);
+        const r = await q.maybeSingle();
+        return r.error || !r.data ? null : r.data;
+      } catch { return null; }
+    },
+    async docTonThepDaiTT() {
+      try {
+        const r = await sb.from("ton_thep_dai").select("ngay,so_dong,ten_file,tao_luc").order("ngay", { ascending: false }).limit(1).maybeSingle();
+        return r.error || !r.data ? null : r.data;
+      } catch { return null; }
+    },
+    async luuTonThepDai(ngay, dong, tomTat, tenFile) { return ok(await sb.rpc("ton_thep_dai_luu", { p_ngay: ngay, p_dong: dong, p_tom_tat: tomTat, p_ten_file: tenFile || "" })); },
     // SƠ ĐỒ CUỘN KHO HSPM (SQL 46): ảnh chụp tồn theo ID cuộn + vị trí. Đọc ảnh chụp MỚI NHẤT (hoặc ngày chỉ định); null = chưa có / chưa chạy SQL 46
     async docTonCuonHSPM(ngay) {
       try {

@@ -209,6 +209,10 @@ export function makeDemoApi() {
       return db.hspm[k] ? clone({ ngay: k, cuon: db.hspm[k], so_cuon: db.hspm[k].length, tao_luc: new Date().toISOString() }) : null;
     },
     async luuTonCuonHSPM(ngay, cuon) { can("nhap"); await wait(); await this.docTonCuonHSPM(); db.hspm[ngay] = clone(cuon); return { ngay, so_cuon: cuon.length }; },
+    // Tồn thép dài dùng chung (SQL 48), trong bộ nhớ
+    async docTonThepDai(ngay) { await wait(60); const ks = Object.keys(db.thepDai || {}).sort(), k = ngay || ks[ks.length - 1]; return k && db.thepDai[k] ? clone({ ngay: k, ...db.thepDai[k], tao_luc: new Date().toISOString() }) : null; },
+    async docTonThepDaiTT() { const r = await this.docTonThepDai(); return r ? { ngay: r.ngay, so_dong: r.so_dong, ten_file: r.ten_file, tao_luc: r.tao_luc } : null; },
+    async luuTonThepDai(ngay, dong, tomTat, tenFile) { can("nhap"); await wait(); db.thepDai ||= {}; db.thepDai[ngay] = clone({ dong, so_dong: Math.max(0, dong.length - 1), tom_tat: tomTat, ten_file: tenFile || "" }); return { ngay, so_dong: Math.max(0, dong.length - 1) }; },
     // Điều hành kho bãi CTH (SQL 40), trong bộ nhớ: xem docCth / saveCth ở supabaseApi.js
     async docCth() {
       await wait(60);
