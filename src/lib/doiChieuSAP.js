@@ -35,7 +35,7 @@ export function doiChieuSAP({ tonSAP, kho, giaoDichAll }) {
   const out = { coSAP: rowsSAP.length > 0, ngay: String(tonSAP?.ngay || "").slice(0, 10), soDong: rowsSAP.length, tongSAP: 0, tongKhop: 0, tongChuaKhop: 0, rows: [], chuaKhop: [] };
   if (!out.coSAP || !kho) return out;
   const khoBai = kho.dong.filter((d) => !d.saiBai);
-  const { luot, chuaKhop, xuat } = luotTonSAP(tonSAP, khoBai, { giaoDich: giaoDichAll, hangHoa: kho.hangHoa || [] });
+  const { luot, chuaKhop, xuat } = luotTonSAP(tonSAP, khoBai, { giaoDich: giaoDichAll, hangHoa: kho.hangHoa || [], khongNhuongSoKho: true });
   const sap = new Map(), so = new Map(), xu = new Map();
   for (const l of luot) { const k = kho.gan(l.ten_bai, l.hang, l.ten_khu), m = l.loai === "xuat" ? xu : sap; m.set(k, (m.get(k) || 0) + (+l.so_luong || 0)); }
   // Xuất kho thực tế SAP (web B tra ID cuộn/bó → gian / lô): tấn đã trừ vào tồn, tấn bỏ vì sổ kho đã điền xuất cùng ngày, tấn không tìm được gian / lô

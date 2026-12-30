@@ -21,7 +21,12 @@ function khopGianLo(x, khoBai) {
 export function luotTonSAP(tonSAP, khoBai = [], opts = {}) {
   const luot = [], chuaKhop = [];
   const ngay = String(tonSAP?.ngay || "").slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || !Array.isArray(tonSAP?.rows) || !tonSAP.rows.length) return { luot, chuaKhop, xuat: null };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || !Array.isArray(tonSAP?.rows) || !tonSAP.rows.length) return { luot, chuaKhop, xuat: null, dungSoKho: [] };
+  // LẤY MỘT TRONG HAI, KHÔNG CỘNG DỒN (anh Sỹ 30/12/2026): gian / lô có ghi sổ kho TỪ ngày tồn SAP trở đi (cùng ngày hoặc sau) thì dùng SỔ KHO (bỏ hẳn SAP của gian / lô đó, kể cả xuất thực tế SAP);
+  // còn lại dùng SAP (số sổ kho cũ hơn ngày SAP đã bị bộ máy tồn bỏ qua). opts.khongNhuongSoKho = true: màn hình Đối chiếu tồn SAP cần SAP nguyên số để so với sổ kho.
+  const { gan: ganK } = taoGan(khoBai, opts.hangHoa || []);
+  const soKhoMoi = new Set(), dungSoKho = [];
+  if (!opts.khongNhuongSoKho) for (const g of opts.giaoDich || []) if (g.hang && String(g.ngay).slice(0, 10) >= ngay) soKhoMoi.add(ganK(g.ten_bai, g.hang, g.ten_khu || ""));
   const gop = new Map();
   for (const x of tonSAP.rows) {
     const t = (+x.kg || 0) / 1000;
@@ -29,6 +34,7 @@ export function luotTonSAP(tonSAP, khoBai = [], opts = {}) {
     const kh = khopGianLo(x, khoBai);
     if (!kh.r) { chuaKhop.push({ bai: x.bai || "", gianLo: x.gianLo, desc: x.desc || "", t, lyDo: kh.lyDo }); continue; }
     const r = kh.r;
+    if (soKhoMoi.size && soKhoMoi.has(ganK(r.ten_bai, r.hang || String(x.desc || "").trim() || "Thép (SAP)", tenKhu(r)))) { dungSoKho.push({ bai: x.bai || "", gianLo: x.gianLo, desc: x.desc || "", t }); continue; }
     // Gian / lô cố định hàng: dùng đúng tên hàng đã khai (để số sổ kho và số SAP là CÙNG MỘT dòng hàng, sổ kho điền sau sẽ thay đúng số này); còn lại theo tên hàng của SAP
     const hang = r.hang || String(x.desc || "").trim() || "Thép (SAP)";
     const k = `${plain(r.ten_bai)}|${plain(tenKhu(r))}|${plain(hang)}`;
@@ -78,6 +84,7 @@ export function luotTonSAP(tonSAP, khoBai = [], opts = {}) {
       const kh = khopGianLo(x, khoBai);
       if (!kh.r) { xuat.tChuaKhop += t; xuat.chuaKhop.push({ ngay: day, bai: x.bai || "", gianLo: x.gianLo, t, lyDo: kh.lyDo }); continue; }
       const r = kh.r, hang = r.hang || String(x.desc || "").trim() || "Thép (SAP)", key = ganKhu(r.ten_bai, hang, tenKhu(r));
+      if (soKhoMoi.has(key)) { xuat.tBoQua += t; xuat.boQua.push({ ngay: day, ten_bai: r.ten_bai, ten_khu: tenKhu(r), t }); continue; } // gian / lô đang lấy theo sổ kho: không trừ xuất SAP
       if (daXuatSo.has(`${day}|${key}`)) { xuat.tBoQua += t; xuat.boQua.push({ ngay: day, ten_bai: r.ten_bai, ten_khu: tenKhu(r), t }); continue; }
       const k = `${day}|${plain(r.ten_bai)}|${plain(tenKhu(r))}|${plain(hang)}`, g = gopX.get(k) || { ngay: day, ten_bai: r.ten_bai, ten_khu: tenKhu(r), hang, t: 0 };
       g.t += t; gopX.set(k, g);
@@ -87,5 +94,5 @@ export function luotTonSAP(tonSAP, khoBai = [], opts = {}) {
     const so = Math.round(g.t * 1e6) / 1e6; xuat.t += so;
     luot.push({ id: -(++i), ngay: g.ngay, ca: null, loai: "xuat", ten_bai: g.ten_bai, ten_khu: g.ten_khu, hang: g.hang, so_luong: so, nguon: "SAP xuất thực tế (Điều hành TTP)", ghi_chu: "Xuất kho thực tế theo Gian/lô (tra ID cuộn/bó)" });
   }
-  return { luot, chuaKhop, xuat };
+  return { luot, chuaKhop, xuat, dungSoKho };
 }
