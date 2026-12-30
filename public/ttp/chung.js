@@ -74,3 +74,26 @@
 
 // Đường mượt cho biểu đồ đường (giống web chính: smooth, mảnh); p = [[x,y],…]
 function ttpMuot(p){if(p.length<3)return p.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ');let d='M'+p[0][0]+','+p[0][1];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c,t=.18;d+=' C'+(b[0]+(c[0]-a[0])*t)+','+(b[1]+(c[1]-a[1])*t)+' '+(c[0]-(e[0]-b[0])*t)+','+(c[1]-(e[1]-b[1])*t)+' '+c[0]+','+c[1]}return d}
+
+// NÉN DỮ LIỆU KHI LƯU (anh Sỹ 30/12/2026: file tồn 46.258 dòng lưu báo "Supabase xử lý quá thời gian cho phép"): mỗi dòng tồn / lệnh / xuất lưu dạng MẢNG GIÁ TRỊ theo thứ tự cột
+// thay vì đối tượng lặp lại tên cột 17 lần → nhỏ hơn khoảng 2–3 lần, ghi và đọc nhanh hơn. Dạng nén vẫn là mảng nên các kiểm tra "stock là mảng" (web B, hàm SQL 44) không đổi;
+// phần tử đầu là { _cot: [tên cột…] }. Đọc lên tự bung lại đúng dạng cũ; dữ liệu cũ chưa nén vẫn đọc được. Web chính chỉ đọc tonGianLo / xuatGianLo nên không bị ảnh hưởng.
+(function(){
+  var KHOA=['stock','orders','dispatch'];
+  function nen(rows){
+    if(!Array.isArray(rows)||rows.length<50||!rows.every(function(r){return r&&typeof r==='object'&&!Array.isArray(r)}))return rows;
+    var cot=[],thay={};rows.forEach(function(r){Object.keys(r).forEach(function(k){if(!thay[k]){thay[k]=1;cot.push(k)}})});
+    // cột toàn chuỗi mà giá trị lặp nhiều (tên hàng, gian / lô, thị trường, batch…) → lưu một bảng từ + số thứ tự
+    var tu={},chi={};
+    cot.forEach(function(k){var m={},ds=[],ok=true;for(var i=0;i<rows.length;i++){var v=rows[i][k];if(v===undefined||v===null)continue;if(typeof v!=='string'){ok=false;break}if(!(v in m)){m[v]=ds.length;ds.push(v);if(ds.length*3>rows.length){ok=false;break}}}
+      if(ok&&ds.length){tu[k]=ds;chi[k]=m}});
+    var ra=[{_cot:cot,_tu:tu}];
+    rows.forEach(function(r){ra.push(cot.map(function(k){var v=r[k];if(v===undefined||v===null)return null;return chi[k]?chi[k][v]:v}))});return ra;
+  }
+  function mo(rows){
+    if(!Array.isArray(rows)||!rows.length||!rows[0]||!Array.isArray(rows[0]._cot))return rows;
+    var cot=rows[0]._cot,tu=rows[0]._tu||{},ra=[];for(var i=1;i<rows.length;i++){var a=rows[i],o={};for(var j=0;j<cot.length;j++){var v=a[j];if(v===null||v===undefined)continue;o[cot[j]]=tu[cot[j]]?tu[cot[j]][v]:v}ra.push(o)}return ra;
+  }
+  function doiKhoa(p,f){if(!p||typeof p!=='object')return p;var ra=Object.assign({},p);KHOA.forEach(function(k){if(k in ra)ra[k]=f(ra[k])});return ra}
+  window.TTP_NEN={nen:nen,mo:mo,nenTrang:function(p){return doiKhoa(p,nen)},moTrang:function(p){return doiKhoa(p,mo)}};
+})();
