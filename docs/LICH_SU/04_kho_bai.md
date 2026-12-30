@@ -212,3 +212,9 @@ Nguyên tắc như kho HSPM, thêm hai kho dùng CHUNG một file tồn SAP (đ�
 
 ## Điều hành TTP: ẩn email + vai trò ở góc phải (anh Sỹ 30/12/2026, không cần SQL)
 - Khung web B không còn hiện "email · Admin / Viewer" ở góc phải thanh tab (`#accountbadge` ẩn bằng `public/ttp/giao-dien.css`): Điều hành TTP chỉ là một tab của web chính, dùng chung đăng nhập nên không cần hiện lại tài khoản. Quyền sửa (Admin / Viewer) vẫn được áp dụng như cũ ở `auth-cloud.js`, chỉ đổi phần hiển thị.
+
+## Điều hành TTP: thông báo gọn như web chính, hộp "Tải lại" chỉ khi đang lưu, ngày nhập rõ ràng (anh Sỹ 30/12/2026, không cần SQL)
+- **Hai khung thông báo xanh to** (dòng "Tồn kho … Nhu cầu …" + "Đã tải dữ liệu chung · Phiên bản …") thành: (1) **một dòng trạng thái nhỏ** dưới thanh tab, chỉ ghi NGÀY NHẬP từng bảng (`Tồn kho 30/12/2026 09:26 · Nhu cầu xuất 20/12/2026 10:36 (cũ 10 ngày)`; bảng cũ từ 3 ngày thì đánh dấu màu cam, chưa có bảng nào thì ghi "chưa có"; chi tiết lần nhập ở title); (2) **thông báo nổi (toast) tự tắt sau 4,5 giây** cho "Đã lưu…", giữ nguyên khi "Đang lưu…" hoặc lỗi. Tự làm mới dữ liệu không còn hiện thông báo. Mã: `public/ttp/index.html`, `app.js` (`statusLine`), `auth-cloud.js` (`statusText`), `giao-dien.css`.
+- **Ô giải thích "Đang xem: …"** ở Dashboard thành một dòng bấm mở; bỏ dòng nhãn nhỏ "TỔNG QUAN ĐIỀU ĐỘ"; thông báo "Cần bổ sung dữ liệu phân bổ" rút còn một dòng.
+- **Hộp "Tải lại ứng dụng? Các thay đổi bạn đã thực hiện có thể không được lưu"** là hộp của trình duyệt (`beforeunload`) do web B tự đăng ký khi đang ghi dữ liệu lên máy chủ (file tồn 46.258 dòng khá nặng). Nay chỉ hỏi khi ĐANG ghi (`busy`); các trường hợp khác đã có báo lỗi trong trang.
+- **Ngày "20/12" sau khi nhập tồn mới**: đó là ngày nhập **Nhu cầu xuất** (file lệnh xuất, nhập 20/12 và chưa nhập lại); ngày nhập **Tồn kho** là 30/12. TTP ghi thời điểm NHẬP file (không đọc ngày trong file). Nay hai ngày ghi riêng, rõ nhãn.
